@@ -331,7 +331,7 @@ function get(key){
   }
   return mem[key];
 }
-function touch(key){const o=get(key);o._t=Date.now();lsSave(key);schedulePush(key)}
+function touch(key){const o=get(key);o._t=Date.now();lsSave(key);schedulePush(key);driveSoon()}
 const ref=key=>db.collection("data/users/"+me).doc(key);
 function schedulePush(key){if(!db||!me||!pulled[key])return;clearTimeout(timers[key]);timers[key]=setTimeout(()=>push(key),1500)}
 async function push(key){
@@ -488,7 +488,8 @@ function rCal(){
   if(!clientId()){el.innerHTML='<div class="empty">Paste your Google client ID to switch on calendar sync.</div><form class="addrow" data-form="gclient"><input class="field" id="gclient" name="id" placeholder="…apps.googleusercontent.com" autocomplete="off" autocapitalize="off"><button class="btn solid">Save</button></form>';return}
   const was=!!lsGet(LS+"gon");let h="";
   if(!gToken())h+='<div class="empty">'+(was?"Google signs the planner out after about an hour. Reconnect to refresh events or add new ones. Events loaded earlier stay visible.":"Connect Google Calendar to see your events in the planner and send plans back to it.")+'</div><div class="addrow" style="margin-bottom:12px"><button class="btn solid" data-act="gConnect">'+(was?"Reconnect":"Connect Google Calendar")+'</button></div>';
-  else if(GC.err)h+='<div class="empty" role="status">'+esc(GC.err)+'</div><div class="addrow" style="margin-bottom:12px"><button class="btn solid" data-act="gcRetry">Retry</button></div>';
+  else if(!hasDrive())h+='<div class="empty">Reconnect once to switch on sync between your devices.</div><div class="addrow" style="margin-bottom:12px"><button class="btn solid" data-act="gConnect">Reconnect</button></div>';
+  if(gToken()&&GC.err)h+='<div class="empty" role="status">'+esc(GC.err)+'</div><div class="addrow" style="margin-bottom:12px"><button class="btn solid" data-act="gcRetry">Retry</button></div>';
   if(GC.cals&&GC.cals.length){
     const on={};(g.cals||[]).forEach(c=>{on[c.id]=1});
     h+='<p class="small" style="margin:0 0 8px">Showing '+esc(g.cals&&g.cals.length?g.cals.map(c=>c.name).join(", "):"your primary calendar")+'.</p><div class="addrow" style="margin:0 0 10px"><button class="btn" data-act="gcPick">'+(GC.pick?"Done choosing":"Choose calendars")+'</button><button class="btn" data-act="gcRefresh">Refresh events</button></div>'+
@@ -507,22 +508,23 @@ document.addEventListener("change",e=>{
 
 /* ---------- standalone app: Google Calendar straight from Google ---------- */
 const GOOGLE_CLIENT_ID="143305233619-334ff93pkua1up4a4n6c0tvlcl1malfr.apps.googleusercontent.com";
-const GSCOPE="https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly";
+const GSCOPE="https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/drive.appdata";
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
 const clientId=()=>(GOOGLE_CLIENT_ID.indexOf("__")<0&&GOOGLE_CLIENT_ID)||lsGet(LS+"gclient")||"";
 const gToken=()=>{const t=lsGet(LS+"gtok"),x=+lsGet(LS+"gexp")||0;return t&&Date.now()<x-60000?t:""};
 function gConnect(){
   const id=clientId();if(!id)return;
-  const stt=uid6()+uid6();lsSet(LS+"gstate",stt);
+  const stt=uid6()+uid6();lsSet(LS+"gstate",stt);lsSet(LS+"gback",location.hash||"#today");
   location.href="https://accounts.google.com/o/oauth2/v2/auth?client_id="+encodeURIComponent(id)+"&redirect_uri="+encodeURIComponent(location.origin+location.pathname)+"&response_type=token&scope="+encodeURIComponent(GSCOPE)+"&include_granted_scopes=true&state="+stt;
 }
 function gReturn(){
   const h=location.hash.slice(1);if(h.indexOf("access_token=")<0&&h.indexOf("error=")<0)return;
   const p=new URLSearchParams(h);
-  if(p.get("access_token")&&p.get("state")&&p.get("state")===lsGet(LS+"gstate")){lsSet(LS+"gtok",p.get("access_token"));lsSet(LS+"gexp",String(Date.now()+(+p.get("expires_in")||3600)*1000));lsSet(LS+"gon","1")}
+  if(p.get("access_token")&&p.get("state")&&p.get("state")===lsGet(LS+"gstate")){lsSet(LS+"gtok",p.get("access_token"));lsSet(LS+"gexp",String(Date.now()+(+p.get("expires_in")||3600)*1000));lsSet(LS+"gon","1");lsSet(LS+"gscope",p.get("scope")||"")}
   lsSet(LS+"gstate",null);
-  try{history.replaceState(null,"",location.pathname+"#month")}catch(e){location.hash="month"}
+  const back=lsGet(LS+"gback");lsSet(LS+"gback",null);const hh=/^#(today|week|month|study|body)$/.test(back||"")?back:"#today";
+  try{history.replaceState(null,"",location.pathname+hh)}catch(e){location.hash=hh.slice(1)}
 }
 async function gFetch(path,opt){
   const t=gToken();if(!t)throw{code:"needs_reauth"};
@@ -548,6 +550,67 @@ function pwaCalInit(){
   GC.mcp=gApi;GC.state="on";
   try{const c=JSON.parse(lsGet(LS+"gcache")||"{}");if(c&&typeof c==="object")GC.months=c}catch(e){}
   if(clientId()&&gToken())startCal();else requestRender();
+}
+
+/* ---------- sync between devices: one private file in the app-data folder of Google Drive ---------- */
+const DRIVE="https://www.googleapis.com/drive/v3/files",DUP="https://www.googleapis.com/upload/drive/v3/files";
+const hasDrive=()=>(lsGet(LS+"gscope")||"").indexOf("drive.appdata")>=0;
+const SY={busy:false,again:false,at:0,err:"",timer:0};
+const isDoc=k=>/^(core|hw|grades|cycle|m-\d{4}-\d{2})$/.test(k);
+function localDocs(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(LS)===0&&isDoc(k.slice(LS.length))){try{const v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==="object")o[k.slice(LS.length)]=v}catch(e){}}}}catch(e){}return o}
+async function gReq(url,opt){
+  const t=gToken();if(!t)throw{code:"needs_reauth"};
+  let r;try{r=await fetch(url,Object.assign({},opt||{},{headers:Object.assign({Authorization:"Bearer "+t},(opt&&opt.headers)||{})}))}catch(e){throw{code:"server_unavailable"}}
+  if(r.status===401){lsSet(LS+"gtok",null);throw{code:"needs_reauth"}}
+  if(!r.ok)throw{code:r.status===403?"forbidden":r.status===404?"not_found":"server_unavailable"};
+  return r.json();
+}
+async function driveSync(){
+  if(!clientId()||!gToken()||!hasDrive()){syncStatus();return}
+  if(SY.busy){SY.again=true;return}
+  SY.busy=true;SY.again=false;
+  try{
+    let id=lsGet(LS+"gfile")||"",remote={};
+    if(!id){const l=await gReq(DRIVE+"?spaces=appDataFolder&fields=files(id)&q="+encodeURIComponent("name='planner.json'"));id=l.files&&l.files[0]?l.files[0].id:"";if(id)lsSet(LS+"gfile",id)}
+    if(id){try{const j=await gReq(DRIVE+"/"+id+"?alt=media");remote=j&&j.docs&&typeof j.docs==="object"?j.docs:{}}catch(e){if(e&&e.code==="not_found"){id="";lsSet(LS+"gfile",null)}else throw e}}
+    const local=localDocs(),out={};let pull=false,push=!id;
+    Object.keys(remote).forEach(k=>{
+      if(!isDoc(k)||!remote[k]||typeof remote[k]!=="object")return;
+      const rt=+remote[k]._t||0,lt=local[k]?+local[k]._t||0:0;
+      if(rt>lt){mem[k]=remote[k];lsSave(k);out[k]=remote[k];pull=true}else out[k]=lt>0?local[k]:remote[k];
+    });
+    Object.keys(local).forEach(k=>{const lt=+local[k]._t||0,rt=remote[k]?+remote[k]._t||0:0;if(lt>rt){out[k]=local[k];push=true}});
+    if(push){
+      const body=JSON.stringify({v:1,docs:out});
+      if(id)await gReq(DUP+"/"+id+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"application/json"},body:body});
+      else{const b="pl"+uid6(),multi="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name:"planner.json",parents:["appDataFolder"]})+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+body+"\r\n--"+b+"--";
+        const c=await gReq(DUP+"?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:multi});if(c&&c.id)lsSet(LS+"gfile",c.id)}
+    }
+    SY.at=Date.now();SY.err="";
+    if(pull)requestRender();
+  }catch(e){SY.err=e&&e.code==="forbidden"?"drive":e&&e.code==="needs_reauth"?"":"net"}
+  SY.busy=false;syncStatus();
+  if(SY.again)driveSoon();
+}
+function driveSoon(){if(SY.busy)SY.again=true;clearTimeout(SY.timer);SY.timer=setTimeout(driveSync,3000)}
+function syncStatus(){
+  const f=$("#status");let ok=false,t="Saved on this device";
+  if(clientId()){
+    if(!gToken())t=lsGet(LS+"gon")?"Sync paused. Tap here to reconnect Google":"Saved on this device. Connect Google in Month to sync";
+    else if(!hasDrive())t="Tap here and reconnect Google once to sync between devices";
+    else if(SY.err==="drive")t="Sync is off: Google Drive API isn’t switched on yet";
+    else if(SY.err==="net")t="Couldn’t reach Google Drive. Trying again soon";
+    else if(SY.at){ok=true;t="Synced across your devices · "+tfmt(new Date(SY.at))}
+    else t="Syncing…";
+  }
+  f.className=ok?"ok":"";f.lastElementChild.textContent=t;
+}
+function driveInit(){
+  $("#status").style.cursor="pointer";
+  $("#status").addEventListener("click",()=>{if(clientId()&&(!gToken()||!hasDrive()))gConnect();else driveSync()});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)driveSync()});
+  setInterval(()=>{if(!document.hidden)driveSync()},60000);
+  driveSync();
 }
 
 /* ---------- view state ---------- */
@@ -821,7 +884,7 @@ document.addEventListener("submit",e=>{
 gReturn();
 window.addEventListener("hashchange",route);
 ["core","hw","grades","cycle"].forEach(get);
-route();render();pwaCalInit();
+route();render();pwaCalInit();driveInit();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 (get("core").playlists||[]).forEach(p=>{if(!p.thumb||!p.name)fetchTitle(p.id,p.url)});
 
