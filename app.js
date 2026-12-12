@@ -415,13 +415,13 @@ function rToday(){
   $("#dayhead").innerHTML='<h1><span>'+(ds===TODAY?"Today":DOW[d.getDay()])+'</span>'+esc((ds===TODAY?DOW[d.getDay()]+", ":"")+MONTHS[d.getMonth()]+" "+d.getDate()+(d.getFullYear()!==2027?", "+d.getFullYear():""))+'</h1>'+
     (p?'<a href="#body" class="chip" style="background:'+PH[p.key].color+';border-color:'+PH[p.key].color+';text-decoration:none;color:'+PH[p.key].fg+'">'+PH[p.key].name+' · day '+p.day+'</a>':'')+
     '<button class="btn round" data-act="dprev" aria-label="Previous day">‹</button>'+(ds!==clamp(TODAY)?'<button class="btn" data-act="dtoday">Today</button>':'')+'<button class="btn round" data-act="dnext" aria-label="Next day">›</button>';
-  let h="";const sc=day.sched||{},gc=day.gc||{},tms=day.times||{},evs=eventsOn(ds);
+  let h="";const sc=day.sched||{},gc=day.gc||{},tms=day.times||{},ends=day.ends||{},evs=eventsOn(ds);
   const evRow=e=>{const pr=String(e.time).split(" – "),nm=e.link?'<a href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer">'+esc(e.title)+'</a>':esc(e.title);
     return '<div class="hr evr"><span class="evt">'+esc(pr[0])+'</span><span class="evx">'+nm+(pr[1]?' <small>until '+esc(pr[1])+'</small>':'')+'</span></div>'};
   const mineIds={};Object.keys(gc).forEach(k=>{mineIds[String(gc[k])]=1});
   for(let i=6;i<=23;i++){const tx=String(sc[i]||"").trim().toLowerCase();if(tx)mineIds[tx+"|"+(/^\d\d:\d\d$/.test(tms[i]||"")?tms[i]:pad(i)+":00")]=1}
   const evH={};evs.forEach(e=>{if(mineIds[e.id])return;if(e.ts){const sd=new Date(e.ts);if(mineIds[String(e.title).trim().toLowerCase()+"|"+pad(sd.getHours())+":"+pad(sd.getMinutes())])return}if(!e.ts){h+=evRow(e);return}const hr=Math.max(6,Math.min(23,new Date(e.ts).getHours()));(evH[hr]=evH[hr]||[]).push(e)});
-  for(let i=6;i<=23;i++){const lab=(i%12||12)+(i<12?" am":" pm");if(evH[i])h+=evH[i].map(evRow).join("");h+='<div class="hr"><input type="time" class="tm" id="t'+i+'" data-in="stime" data-h="'+i+'" value="'+esc(/^\d\d:\d\d$/.test(tms[i]||"")?tms[i]:pad(i)+":00")+'" aria-label="Start time for the '+lab+' row"><input class="line" id="h'+i+'" data-in="sched" data-h="'+i+'" value="'+esc(sc[i]||"")+'" placeholder="…" aria-label="Plan for this time">'+(GC.mcp?'<button class="cb" data-act="gcAdd" data-h="'+i+'"'+(gc[i]?' disabled aria-label="'+lab+' is in Google Calendar">✓':' aria-label="Add '+lab+' to Google Calendar">+ cal')+'</button>':'')+'</div>'}
+  for(let i=6;i<=23;i++){const lab=(i%12||12)+(i<12?" am":" pm");if(evH[i])h+=evH[i].map(evRow).join("");h+='<div class="hr"><input type="time" class="tm" id="t'+i+'" data-in="stime" data-h="'+i+'" value="'+esc(/^\d\d:\d\d$/.test(tms[i]||"")?tms[i]:pad(i)+":00")+'" aria-label="Start time for the '+lab+' row"><input class="line" id="h'+i+'" data-in="sched" data-h="'+i+'" value="'+esc(sc[i]||"")+'" placeholder="…" aria-label="Plan for this time">'+(GC.mcp?'<button class="cb" data-act="gcAdd" data-h="'+i+'"'+(gc[i]?' disabled aria-label="'+lab+' is in Google Calendar">✓':' aria-label="Add '+lab+' to Google Calendar">+ cal')+'</button>':'')+'</div>';if(sc[i]||okT(ends[i]))h+='<div class="hr hrend"><span></span><label class="small" for="e'+i+'">until <input type="time" class="tm" id="e'+i+'" data-in="etime" data-h="'+i+'" value="'+(okT(ends[i])?ends[i]:"")+'" aria-label="End time, optional"></label></div>'}
   $("#sched").innerHTML=h;
   const top=day.top||[];h='<p class="sub">Top 3</p>';
   for(let i=0;i<3;i++){const t=top[i]||{};h+='<div class="row"><input type="checkbox" class="check" id="tc'+i+'" data-act="top" data-i="'+i+'" aria-label="Done"'+(t.d?" checked":"")+'><input class="line'+(t.d?" done":"")+'" id="tt'+i+'" data-in="top" data-i="'+i+'" value="'+esc(t.t||"")+'" placeholder="Priority '+(i+1)+'"></div>'}
@@ -930,7 +930,8 @@ document.addEventListener("click",e=>{
     case"gcAdd":{const h=+el.dataset.h,ds=st.date,txt=String((dayR(ds).sched||{})[h]||"").trim();
       if(!txt){toast("Write something for that hour first.");return}
       const tv=(dayR(ds).times||{})[h],t0=/^\d\d:\d\d$/.test(tv||"")?tv:pad(h)+":00",m1=(+t0.slice(0,2))*60+(+t0.slice(3))+60,e1=m1>=1440?addDays(ds,1)+"T"+pad(Math.floor((m1-1440)/60))+":"+pad(m1%60)+":00":ds+"T"+pad(Math.floor(m1/60))+":"+pad(m1%60)+":00";
-      gcCreate("s"+ds+h,{summary:txt,startTime:ds+"T"+t0+":00",endTime:e1},gid=>{const d=dayW(ds);(d.gc=d.gc||{})[h]=gid;saveDay(ds)});return}
+      const en=(dayR(ds).ends||{})[h],e2=okT(en)&&en>t0?ds+"T"+en+":00":e1;
+      gcCreate("s"+ds+h,{summary:txt,startTime:ds+"T"+t0+":00",endTime:e2},gid=>{const d=dayW(ds);(d.gc=d.gc||{})[h]=gid;saveDay(ds)});return}
     case"hwCal":{const x=get("hw").items.filter(y=>y.id===id)[0];if(!x||!x.due)return;
       const name=x.title+(x.course?" · "+x.course:""),done=gid=>{x.gc=gid;touch("hw")};
       if(GC.tasks){if(GC.preTask&&!GC.preTask())return;gcCreate("h"+id,{title:name+(okT(x.time)?" (due "+fmtT(x.time)+")":""),due:x.due},done,"create_task");return}
@@ -954,6 +955,7 @@ document.addEventListener("input",e=>{
   switch(k){
     case"sched":day=dayW(st.date);day.sched=day.sched||{};if(v)day.sched[el.dataset.h]=v;else delete day.sched[el.dataset.h];saveDay(st.date);break;
     case"stime":{day=dayW(st.date);day.times=day.times||{};const h=el.dataset.h;if(/^\d\d:\d\d$/.test(v)&&v!==pad(+h)+":00")day.times[h]=v;else delete day.times[h];saveDay(st.date);break}
+    case"etime":{day=dayW(st.date);day.ends=day.ends||{};if(okT(v))day.ends[el.dataset.h]=v;else delete day.ends[el.dataset.h];saveDay(st.date);break}
     case"top":{day=dayW(st.date);day.top=day.top||[];for(let i=0;i<3;i++)day.top[i]=day.top[i]||{t:"",d:false};day.top[+el.dataset.i].t=v;saveDay(st.date);break}
     case"todo":day=dayW(st.date);(day.todo||[]).forEach(t=>{if(t.id===el.dataset.id)t.t=v});saveDay(st.date);break;
     case"focus":dayW(el.dataset.d).focus=v;saveDay(el.dataset.d);break;
@@ -986,7 +988,7 @@ document.addEventListener("submit",e=>{
   if(refocus){const r=$(refocus);if(r)r.focus()}
 });
 
-document.addEventListener("change",e=>{if(e.target&&e.target.dataset&&e.target.dataset.in==="food")setTimeout(()=>{pendingRender=false;requestRender()},80)});
+document.addEventListener("change",e=>{if(e.target&&e.target.dataset&&(e.target.dataset.in==="food"||e.target.dataset.in==="sched"))setTimeout(()=>{pendingRender=false;requestRender()},80)});
 gReturn();
 window.addEventListener("hashchange",route);
 ["core","hw","grades","cycle"].forEach(get);
