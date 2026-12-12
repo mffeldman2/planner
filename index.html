@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planner</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://i.ytimg.com https://*.scdn.co https://*.spotifycdn.com; connect-src 'self' https://www.googleapis.com https://noembed.com https://www.youtube.com https://open.spotify.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://i.ytimg.com https://*.scdn.co https://*.spotifycdn.com; connect-src 'self' https://www.googleapis.com https://tasks.googleapis.com https://noembed.com https://www.youtube.com https://open.spotify.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#CCE5FF">
@@ -98,8 +98,8 @@ footer.ok i{background:var(--green)}
 .today2{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:760px){.today2{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.today2 .lists{border-left:1px solid var(--line);padding-left:18px}}
 .hr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 6px}
-.hr .tm{border:0;border-bottom:1px dashed transparent;background:none;padding:4px 0;margin:0;min-width:64px;font:700 12px var(--head);color:var(--coffee);font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;border-radius:0}
-.hr .tm:focus{outline:none;border-bottom-color:var(--coffee)}
+.tm{border:0;border-bottom:1px dashed transparent;background:none;padding:4px 0;margin:0;min-width:64px;font:700 12px var(--head);color:var(--coffee);font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;border-radius:0}
+.tm:focus{outline:none;border-bottom-color:var(--coffee)}
 .hr label{font:700 11.5px var(--head);color:var(--muted);text-align:right;padding-right:10px;font-variant-numeric:tabular-nums}
 .sub{font:800 10.5px var(--head);letter-spacing:.16em;text-transform:uppercase;color:var(--coffee);margin:14px 0 4px}
 .sub:first-child{margin-top:0}
@@ -288,7 +288,7 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 
 <div id="toast" role="status" hidden></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 7</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 8</p>
 
 </div>
 
