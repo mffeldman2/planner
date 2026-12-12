@@ -91,15 +91,25 @@ const PH={
   ovu:{name:"Ovulatory",season:"Inner summer",color:"var(--ice)",fg:"var(--coffee)",now:"Often the peak for energy and for being around people. Good days for presentations, group work and big sessions at the gym.",soon:"Often the most energetic, social days of the cycle."},
   lut:{name:"Luteal",season:"Inner autumn",color:"var(--coffee)",fg:"var(--oat)",now:"Energy may taper, and the last days can bring PMS. Finish what’s open, plan steadier workouts, sleep a little more.",soon:"Energy often starts to taper. A good moment to wrap things up."}
 };
-function cyc(){const c=get("cycle");return{starts:(Array.isArray(c.starts)?c.starts:[]).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)).sort(),len:numIn(c.len,20,45,28),pl:numIn(c.plen,2,10,5)}}
+function cyc(){
+  const c=get("cycle"),starts=(Array.isArray(c.starts)?c.starts:[]).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)).sort(),setLen=numIn(c.len,20,45,28),setPl=numIn(c.plen,2,10,5);
+  /* predictions learn from the last six cycles once two full ones are logged; the settings are the fallback */
+  const lens=[];for(let i=0;i<starts.length-1;i++){const n=diffDays(starts[i+1],starts[i]);if(n>=15&&n<=60)lens.push(n)}
+  const lastL=lens.slice(-6),pls=[];
+  starts.slice(-6).forEach(x=>{let n=0;for(let k=0;k<14;k++){if(hasFlow(dayR(addDays(x,k)).flow))n++;else break}if(n)pls.push(n)});
+  const mean=a=>Math.round(a.reduce((p,q)=>p+q,0)/a.length);
+  const autoLen=lastL.length>=2?Math.max(20,Math.min(45,mean(lastL))):0,autoPl=pls.length>=2?Math.max(1,Math.min(10,mean(pls))):0;
+  return{starts:starts,len:autoLen||setLen,pl:autoPl||setPl,setLen:setLen,setPl:setPl,autoLen:autoLen,autoPl:autoPl,nLen:lastL.length,nPl:pls.length};
+}
 function phaseOf(ds,c){
   c=c||cyc();if(!c.starts.length)return null;
   let s=null;for(const x of c.starts)if(x<=ds)s=x;
   if(!s)return null;
-  const diff=diffDays(ds,s),last=s===c.starts[c.starts.length-1];
-  const day=last?(diff%c.len)+1:diff+1,ovu=c.len-14;
+  const diff=diffDays(ds,s),idx=c.starts.indexOf(s),last=idx===c.starts.length-1;
+  let len=c.len;if(!last){const real=diffDays(c.starts[idx+1],s);if(real>=15&&real<=60)len=real}
+  const day=last?(diff%len)+1:diff+1,ovu=len-14;
   const key=day<=c.pl?"men":day<ovu-1?"fol":day<=ovu+1?"ovu":"lut";
-  return{key:key,day:day,len:c.len,predicted:last&&diff>=c.len};
+  return{key:key,day:day,len:len,predicted:last&&diff>=len};
 }
 function ahead(ds,c){
   const cur=phaseOf(ds,c);if(!cur)return null;
@@ -540,7 +550,7 @@ function rHistory(c){
   let h="";
   if(lens.length){const avg=Math.round(lens.reduce((a,b)=>a+b,0)/lens.length);$("#histsum").textContent=lens.length+(lens.length===1?" cycle":" cycles");
     h+='<div class="stats"><div><b>'+avg+'</b><span>average days</span></div><div><b>'+Math.min.apply(null,lens)+'</b><span>shortest</span></div><div><b>'+Math.max.apply(null,lens)+'</b><span>longest</span></div></div>'+
-      (avg!==c.len?'<p class="small" style="margin:0 0 4px">Your logged average is '+avg+' days, and predictions use '+c.len+'. Change “Cycle length” in Period log if you want them to match.</p>':'')}
+      '<p class="small" style="margin:0 0 4px">'+(c.autoLen?'Predictions use '+c.len+' days, the average of your last '+c.nLen+' cycles.':'Predictions use the Cycle length setting ('+c.len+' days) until two full cycles are logged.')+'</p>'}
   const rows=c.starts.slice().reverse().slice(0,12);
   h+=rows.map((s,i)=>{
     const next=i>0?rows[i-1]:null,len=next?diffDays(next,s):null,span=Math.min(len||diffDays(TODAY,s)+1,60);
@@ -576,6 +586,7 @@ function rBody(){
   if(act==="cyLen"||act==="cyPlen")return;
   $("#cycleLog").innerHTML='<form class="addrow" data-form="cycle" style="margin:0 0 12px"><input class="field" id="cyDate" name="d" type="date" max="'+TODAY+'" value="'+TODAY+'" aria-label="First day of period" required><button class="btn solid">Log start</button></form>'+
     '<div class="set"><label for="cyLen">Cycle length, days<input class="field" id="cyLen" data-in="cyLen" type="number" min="20" max="45" value="'+esc(raw.len==null?28:raw.len)+'"></label><label for="cyPlen">Period length, days<input class="field" id="cyPlen" data-in="cyPlen" type="number" min="2" max="10" value="'+esc(raw.plen==null?5:raw.plen)+'"></label></div>'+
+    '<p class="small" style="margin:10px 0 0">'+(c.autoLen||c.autoPl?'Predictions now follow your own history: '+c.len+'-day cycle'+(c.autoLen?"":" (setting)")+', '+c.pl+'-day period'+(c.autoPl?"":" (setting)")+'. These two fields are only the fallback.':'These are used for predictions until two full cycles are logged. After that the planner uses your own averages.')+'</p>'+
     '<p class="sub" style="margin-top:16px">Logged starts</p>'+(c.starts.length?c.starts.slice().reverse().map((s,i,arr)=>{const prev=arr[i+1];return '<div class="row" style="padding:6px 0;border-bottom:1px dashed var(--line)"><b>'+niceDate(s)+", "+s.slice(0,4)+'</b><span class="small muted" style="margin-left:auto">'+(prev?diffDays(s,prev)+"-day cycle":"")+'</span><button class="x" data-act="cyDel" data-d="'+s+'" aria-label="Remove">×</button></div>'}).join(""):'<div class="empty">Nothing logged yet.</div>')+
     '<p class="small muted" style="margin:12px 0 0">Only you can see this. It’s stored in your private part of the planner.</p>';
 }
