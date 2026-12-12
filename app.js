@@ -418,7 +418,8 @@ function rToday(){
   let h="";const sc=day.sched||{},gc=day.gc||{},tms=day.times||{},evs=eventsOn(ds);
   const evRow=e=>{const pr=String(e.time).split(" – "),nm=e.link?'<a href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer">'+esc(e.title)+'</a>':esc(e.title);
     return '<div class="hr evr"><span class="evt">'+esc(pr[0])+'</span><span class="evx">'+nm+(pr[1]?' <small>until '+esc(pr[1])+'</small>':'')+'</span></div>'};
-  const evH={};evs.forEach(e=>{if(!e.ts){h+=evRow(e);return}const hr=Math.max(6,Math.min(23,new Date(e.ts).getHours()));(evH[hr]=evH[hr]||[]).push(e)});
+  const mineIds={};Object.keys(gc).forEach(k=>{mineIds[String(gc[k])]=1});
+  const evH={};evs.forEach(e=>{if(mineIds[e.id])return;if(!e.ts){h+=evRow(e);return}const hr=Math.max(6,Math.min(23,new Date(e.ts).getHours()));(evH[hr]=evH[hr]||[]).push(e)});
   for(let i=6;i<=23;i++){const lab=(i%12||12)+(i<12?" am":" pm");if(evH[i])h+=evH[i].map(evRow).join("");h+='<div class="hr"><input type="time" class="tm" id="t'+i+'" data-in="stime" data-h="'+i+'" value="'+esc(/^\d\d:\d\d$/.test(tms[i]||"")?tms[i]:pad(i)+":00")+'" aria-label="Start time for the '+lab+' row"><input class="line" id="h'+i+'" data-in="sched" data-h="'+i+'" value="'+esc(sc[i]||"")+'" placeholder="…" aria-label="Plan for this time">'+(GC.mcp?'<button class="cb" data-act="gcAdd" data-h="'+i+'"'+(gc[i]?' disabled aria-label="'+lab+' is in Google Calendar">✓':' aria-label="Add '+lab+' to Google Calendar">+ cal')+'</button>':'')+'</div>'}
   $("#sched").innerHTML=h;
   const top=day.top||[];h='<p class="sub">Top 3</p>';
