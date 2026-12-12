@@ -380,7 +380,7 @@ function driveInit(){
 }
 
 /* ---------- view state ---------- */
-const st={date:clamp(TODAY),week:weekStart(clamp(TODAY)),month:clamp(TODAY).slice(0,7)};
+const st={sym:TODAY,date:clamp(TODAY),week:weekStart(clamp(TODAY)),month:clamp(TODAY).slice(0,7)};
 const VIEWS=["today","week","month","study","body"];
 function route(){
   const h=(location.hash||"").slice(1),v=VIEWS.indexOf(h)>=0?h:"today";
@@ -491,6 +491,38 @@ function rStudy(){
 }
 
 /* ---------- render: body ---------- */
+const FLOWS=[["none","None"],["spot","Spotting"],["light","Light"],["medium","Medium"],["heavy","Heavy"]];
+const SYMS=[["cramps","Cramps"],["headache","Headache"],["back","Back pain"],["bloat","Bloating"],["breasts","Tender breasts"],["fatigue","Fatigue"],["nausea","Nausea"],["acne","Acne"],["cravings","Cravings"],["mood","Mood swings"],["low","Low mood"],["anxious","Anxious"],["sleep","Poor sleep"]];
+const symName={};SYMS.forEach(x=>{symName[x[0]]=x[1]});
+const hasFlow=f=>f==="spot"||f==="light"||f==="medium"||f==="heavy";
+function rSymptoms(c){
+  const ds=st.sym,d=parse(ds),day=dayR(ds),p=phaseOf(ds,c),sy=Array.isArray(day.sym)?day.sym:[];
+  $("#symptoms").innerHTML='<div class="row" style="margin-bottom:6px"><button class="btn round" data-act="symPrev" aria-label="Previous day">‹</button><b style="flex:1;text-align:center">'+(ds===TODAY?"Today · ":"")+DOW[d.getDay()].slice(0,3)+", "+niceDate(ds)+'</b><button class="btn round" data-act="symNext" aria-label="Next day"'+(ds>=TODAY?" disabled":"")+'>›</button></div>'+
+    (p?'<p class="small" style="margin:0;text-align:center">'+PH[p.key].name+' phase · day '+p.day+'</p>':'')+
+    '<p class="sub">Flow</p><div class="chips">'+FLOWS.map(f=>'<button class="tg'+(day.flow===f[0]?" on":"")+'" data-act="flow" data-v="'+f[0]+'" aria-pressed="'+(day.flow===f[0])+'">'+f[1]+'</button>').join("")+'</div>'+
+    '<p class="sub">Symptoms</p><div class="chips">'+SYMS.map(x=>{const on=sy.indexOf(x[0])>=0;return '<button class="tg'+(on?" on":"")+'" data-act="sym" data-k="'+x[0]+'" aria-pressed="'+on+'">'+x[1]+'</button>'}).join("")+'</div>'+
+    '<p class="small" style="margin:12px 0 0">Tap to log for this day. Use the arrows to fill in earlier days.</p>';
+}
+function rHistory(c){
+  const el=$("#history");$("#histsum").textContent="";
+  if(!c.starts.length){el.innerHTML='<div class="empty">Each cycle will be listed here once you log a period start: how long it lasted, how long the period was and which symptoms came with it.</div>';return}
+  const lens=[];for(let i=0;i<c.starts.length-1;i++){const n=diffDays(c.starts[i+1],c.starts[i]);if(n>=15&&n<=60)lens.push(n)}
+  let h="";
+  if(lens.length){const avg=Math.round(lens.reduce((a,b)=>a+b,0)/lens.length);$("#histsum").textContent=lens.length+(lens.length===1?" cycle":" cycles");
+    h+='<div class="stats"><div><b>'+avg+'</b><span>average days</span></div><div><b>'+Math.min.apply(null,lens)+'</b><span>shortest</span></div><div><b>'+Math.max.apply(null,lens)+'</b><span>longest</span></div></div>'+
+      (avg!==c.len?'<p class="small" style="margin:0 0 4px">Your logged average is '+avg+' days, and predictions use '+c.len+'. Change “Cycle length” in Period log if you want them to match.</p>':'')}
+  const rows=c.starts.slice().reverse().slice(0,12);
+  h+=rows.map((s,i)=>{
+    const next=i>0?rows[i-1]:null,len=next?diffDays(next,s):null,span=Math.min(len||diffDays(TODAY,s)+1,60);
+    let pl=0;for(let k=0;k<14;k++){if(hasFlow(dayR(addDays(s,k)).flow))pl++;else break}
+    const cnt={};for(let k=0;k<span;k++){const sy=dayR(addDays(s,k)).sym;if(Array.isArray(sy))sy.forEach(x=>{if(symName[x])cnt[x]=(cnt[x]||0)+1})}
+    const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,4).map(x=>symName[x]+(cnt[x]>1?" ×"+cnt[x]:"")),shown=pl||c.pl,w=Math.min(100,(len||span)/45*100);
+    return '<div class="cyc"><div class="top"><b>'+niceDate(s)+", "+s.slice(0,4)+'</b><span class="chip">'+(len?len+"-day cycle":"Current · day "+(diffDays(TODAY,s)+1))+'</span></div>'+
+      '<div class="cbar" style="width:'+w+'%"><i style="width:'+Math.min(100,shown/(len||span)*100)+'%"></i><em style="flex:1"></em></div>'+
+      '<div class="small">'+(pl?"Period "+pl+(pl===1?" day":" days"):"Period length not logged, showing your usual "+c.pl+" days")+(top.length?" · "+top.join(", "):"")+'</div></div>'}).join("");
+  if(c.starts.length>12)h+='<p class="small" style="margin:10px 0 0">Showing the latest 12 of '+c.starts.length+' cycles.</p>';
+  el.innerHTML=h;
+}
 function rBody(){
   const c=cyc(),p=phaseOf(TODAY,c),raw=get("cycle");
   if(!p){$("#cycleNow").innerHTML='<div class="empty">Log the first day of your last period in the Period log card. The planner will then show which phase you are in, what tends to come with it, and when the next one starts.</div>'}
@@ -503,6 +535,7 @@ function rBody(){
       '<div class="two" style="margin-top:14px"><div><h3>Right now</h3>'+P.now+'</div><div><h3>What’s ahead</h3>'+(a.next?'<b>'+PH[a.next.key].name+'</b> starts '+inDays(a.next.inDays)+'. '+PH[a.next.key].soon:'')+(a.period?'<br><br>Next period expected <b>'+niceDate(a.period.date)+'</b>, '+inDays(a.period.inDays)+'.':'')+'</div></div></div>'+
       '<p class="small muted" style="margin:12px 0 0">Estimated from your logged dates and cycle length. Real cycles shift, so treat this as a guide to notice patterns.</p>';
   }
+  rSymptoms(c);rHistory(c);
   {const ws=weekStart(clamp(TODAY));let sum=0,cnt=0,h='<div class="ew">';
     for(let i=0;i<7;i++){const ds=addDays(ws,i),d=parse(ds),raw=dayR(ds).energy,e=raw==null?null:Math.max(0,Math.min(100,Math.round(+raw)||0));
       if(e!=null){sum+=e;cnt++}
@@ -606,6 +639,10 @@ document.addEventListener("click",e=>{
     case"tset":if(T.run)clearInterval(T.int);T.run=false;T.paused=false;core.timerMin=+el.dataset.m;touch("core");rPresets();return;
     case"tgo":audio();if(T.run){clearInterval(T.int);T.run=false;T.paused=true}else{if(T.left<=0)T.left=(core.timerMin||25)*60;T.end=Date.now()+T.left*1000;T.run=true;T.paused=false;T.int=setInterval(tTick,250)}tDraw();return;
     case"treset":clearInterval(T.int);T.run=false;T.paused=false;T.left=(core.timerMin||25)*60;tDraw();return;
+    case"symPrev":st.sym=addDays(st.sym,-1);break;
+    case"symNext":if(st.sym<TODAY)st.sym=addDays(st.sym,1);break;
+    case"flow":{day=dayW(st.sym);if(day.flow===el.dataset.v)delete day.flow;else day.flow=el.dataset.v;saveDay(st.sym);break}
+    case"sym":{day=dayW(st.sym);const a=Array.isArray(day.sym)?day.sym:[],k=el.dataset.k,i=a.indexOf(k);if(i>=0)a.splice(i,1);else if(symName[k])a.push(k);day.sym=a;saveDay(st.sym);break}
     case"bgo":breathe();return;
     case"gConnect":gConnect();return;
     case"gcPick":GC.pick=!GC.pick;rCal();return;
