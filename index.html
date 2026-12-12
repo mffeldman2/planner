@@ -286,7 +286,7 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 
 <div id="toast" role="status" hidden></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 5</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 6</p>
 
 </div>
 
@@ -327,12 +327,12 @@ function lsSave(key){try{localStorage.setItem(LS+key,JSON.stringify(mem[key]))}c
 function get(key){
   if(!mem[key]){
     let v=null;try{v=JSON.parse(localStorage.getItem(LS+key))}catch(e){}
-    mem[key]=v&&typeof v==="object"?v:Object.assign(defaults(key),{_t:0});
+    mem[key]=v&&typeof v==="object"?v:Object.assign(defaults(key),{_t:0});snapDoc(key);
     if(db&&me)pull(key);
   }
   return mem[key];
 }
-function touch(key){const o=get(key);o._t=Date.now();lsSave(key);schedulePush(key);driveSoon()}
+function touch(key){const o=get(key);stampFields(key,o);o._t=Date.now();lsSave(key);schedulePush(key);driveSoon()}
 const ref=key=>db.collection("data/users/"+me).doc(key);
 function schedulePush(key){if(!db||!me||!pulled[key])return;clearTimeout(timers[key]);timers[key]=setTimeout(()=>push(key),1500)}
 async function push(key){
@@ -559,6 +559,28 @@ const hasDrive=()=>(lsGet(LS+"gscope")||"").indexOf("drive.appdata")>=0;
 const SY={busy:false,again:false,at:0,err:"",timer:0};
 const isDoc=k=>/^(core|hw|grades|cycle|m-\d{4}-\d{2})$/.test(k);
 function localDocs(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(LS)===0&&isDoc(k.slice(LS.length))){try{const v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==="object")o[k.slice(LS.length)]=v}catch(e){}}}}catch(e){}return o}
+/* merge by part (each list in settings, each day of a month), so two devices editing different parts both keep their changes */
+const SNAP={};
+function fieldsOf(k,o){const f={};if(!o)return f;if(k.indexOf("m-")===0){const d=o.days||{};Object.keys(d).forEach(x=>{f["d"+x]=d[x]})}else Object.keys(o).forEach(x=>{if(x!=="_t"&&x!=="_ft"&&x!=="_ft0")f[x]=o[x]});return f}
+function setField(k,o,p,v){if(k.indexOf("m-")===0){o.days=o.days||{};o.days[p.slice(1)]=v}else o[p]=v}
+function snapDoc(k){const f=fieldsOf(k,mem[k]),s={};Object.keys(f).forEach(p=>{s[p]=JSON.stringify(f[p])});SNAP[k]=s}
+function stampFields(k,o){if(!o._ft){o._ft={};o._ft0=+o._t||0}const f=fieldsOf(k,o),s=SNAP[k]||(SNAP[k]={}),now=Date.now();Object.keys(f).forEach(p=>{const j=JSON.stringify(f[p]);if(j!==s[p]){o._ft[p]=now;s[p]=j}})}
+const stamped=(o,p)=>!!(o&&o._ft&&o._ft[p]);
+const ftime=(o,p,has)=>!o||!has?0:(o._ft&&o._ft[p])||(o._ft0!=null?+o._ft0:+o._t||0);
+const emptyVal=v=>v==null||v===""||(Array.isArray(v)&&!v.length)||(typeof v==="object"&&!Array.isArray(v)&&!Object.keys(v).length);
+function mergeDoc(k,L,R){
+  if(!L)return{doc:R,pull:true,push:false};
+  const lf=fieldsOf(k,L),rf=fieldsOf(k,R),doc=JSON.parse(JSON.stringify(L));let pull=false,push=false;
+  if(!doc._ft){doc._ft={};doc._ft0=+doc._t||0}
+  const all={};Object.keys(lf).forEach(p=>{all[p]=1});Object.keys(rf).forEach(p=>{all[p]=1});
+  Object.keys(all).forEach(p=>{
+    let tl=ftime(L,p,p in lf),tr=ftime(R,p,p in rf);
+    if(!stamped(L,p)&&!stamped(R,p)&&(p in lf)&&(p in rf)){if(emptyVal(rf[p])&&!emptyVal(lf[p]))tr=-1;else if(emptyVal(lf[p])&&!emptyVal(rf[p]))tl=-1}
+    if(tr>tl){setField(k,doc,p,rf[p]);doc._ft[p]=Math.max(tr,1);pull=true}else if(tl>tr){if(!doc._ft[p])doc._ft[p]=Math.max(tl,1);push=true}
+  });
+  doc._t=Math.max(+L._t||0,+R._t||0);
+  return{doc:doc,pull:pull,push:push};
+}
 async function gReq(url,opt){
   const t=gToken();if(!t)throw{code:"needs_reauth"};
   let r;try{r=await fetch(url,Object.assign({},opt||{},{headers:Object.assign({Authorization:"Bearer "+t},(opt&&opt.headers)||{})}))}catch(e){throw{code:"server_unavailable"}}
@@ -577,10 +599,11 @@ async function driveSync(){
     const local=localDocs(),out={};let pull=false,push=!id;
     Object.keys(remote).forEach(k=>{
       if(!isDoc(k)||!remote[k]||typeof remote[k]!=="object")return;
-      const rt=+remote[k]._t||0,lt=local[k]?+local[k]._t||0:0;
-      if(rt>lt){mem[k]=remote[k];lsSave(k);out[k]=remote[k];pull=true}else out[k]=lt>0?local[k]:remote[k];
+      const m=mergeDoc(k,local[k],remote[k]);out[k]=m.doc;
+      if(m.pull||m.push){mem[k]=m.doc;lsSave(k);snapDoc(k)}
+      if(m.pull)pull=true;if(m.push)push=true;
     });
-    Object.keys(local).forEach(k=>{const lt=+local[k]._t||0,rt=remote[k]?+remote[k]._t||0:0;if(lt>rt){out[k]=local[k];push=true}});
+    Object.keys(local).forEach(k=>{if(!remote[k]&&(+local[k]._t||0)>0){out[k]=local[k];push=true}});
     if(push){
       const body=JSON.stringify({v:1,docs:out});
       if(id)await gReq(DUP+"/"+id+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"application/json"},body:body});
