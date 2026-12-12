@@ -683,13 +683,21 @@ function render(){rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal()}
 
 /* ---------- link titles: asks YouTube / Spotify for the title and cover ---------- */
 const titleTried={};
+const ytId=u=>{const m=/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})/.exec(u);return m?m[1]:""};
+function jsonp(u){return new Promise((res,rej)=>{const cb="__t"+uid6(),sc=document.createElement("script");let fin=false;const done=()=>{fin=true;try{delete window[cb]}catch(e){}sc.remove()};window[cb]=d=>{done();res(d)};sc.onerror=()=>{done();rej()};sc.src=u+"&callback="+cb;document.head.appendChild(sc);setTimeout(()=>{if(!fin){done();rej()}},8000)})}
 async function fetchTitle(id,url){
   if(titleTried[id])return;titleTried[id]=1;
-  const eps=[];if(/youtu\.?be/.test(url))eps.push("https://www.youtube.com/oembed?format=json&url=");if(/spotify\.com/.test(url))eps.push("https://open.spotify.com/oembed?url=");eps.push("https://noembed.com/embed?url=");
-  for(const ep of eps){
-    try{const r=await fetch(ep+encodeURIComponent(url));if(!r.ok)continue;const j=await r.json();
-      if(j&&typeof j.title==="string"&&j.title){const p=(get("core").playlists||[]).filter(x=>x.id===id)[0];if(!p)return;
-        if(!p.name)p.name=j.title.slice(0,140);if(typeof j.thumbnail_url==="string"&&/^https:\/\//.test(j.thumbnail_url))p.thumb=j.thumbnail_url;
+  const item=()=>(get("core").playlists||[]).filter(x=>x.id===id)[0];
+  const yt=ytId(url),canon=yt?"https://www.youtube.com/watch?v="+yt:url,q=encodeURIComponent(canon);
+  if(yt){const p=item();if(p&&!p.thumb){p.thumb="https://i.ytimg.com/vi/"+yt+"/hqdefault.jpg";touch("core");requestRender()}}
+  const tries=[()=>fetch("https://noembed.com/embed?url="+q).then(r=>r.json())];
+  if(/youtu/.test(url))tries.push(()=>fetch("https://www.youtube.com/oembed?format=json&url="+q).then(r=>r.json()));
+  if(/spotify\.com/.test(url))tries.push(()=>fetch("https://open.spotify.com/oembed?url="+q).then(r=>r.json()));
+  tries.push(()=>jsonp("https://noembed.com/embed?url="+q));
+  for(const t of tries){
+    try{const j=await t();
+      if(j&&typeof j.title==="string"&&j.title){const p=item();if(!p)return;
+        if(!p.name)p.name=j.title.slice(0,140);if(!p.thumb&&typeof j.thumbnail_url==="string"&&/^https:\/\//.test(j.thumbnail_url))p.thumb=j.thumbnail_url;
         touch("core");requestRender();return}}catch(e){}
   }
 }
