@@ -278,6 +278,11 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 .two div{background:var(--oat);color:var(--coffee);border-radius:12px;padding:12px}
 .two h3{font:800 10.5px var(--head);letter-spacing:.16em;text-transform:uppercase;margin-bottom:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+[hidden]{display:none!important}
+.optrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border:1px dashed var(--coffee);border-radius:14px;font-size:13.5px}
+.optrow span{flex:1 1 200px}
+.meal .field{font-weight:400;font-size:15px}
+.meal{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:8px;font-weight:700;font-size:13px}
 .bcal button.per{background:var(--mango);border-color:var(--mango);color:var(--oat)}
 .bcal button.asm{border:2px solid var(--mango)}
 .bcal button.pre{border:2px dashed var(--mango)}
@@ -325,14 +330,16 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
     <div class="card c6 k2"><p class="eyebrow">Medication <span class="sp" id="medsum"></span></p><div id="meds"></div></div>
     <div class="card c6 k5"><p class="eyebrow">Symptoms</p><div id="symptoms"></div></div>
     <div class="card c6 k4"><p class="eyebrow">Period history <span class="sp" id="histsum"></span></p><div id="history"></div></div>
+    <div class="card k1" id="foodCard" hidden><p class="eyebrow">Food log</p><div id="food"></div></div>
     <div class="card k1"><p class="eyebrow">Energy this week <span class="sp" id="ewsum"></span></p><div id="energyWeek"></div></div>
   </div>
 </section>
 
 <div id="toast" role="status" hidden></div>
 <div id="fx" aria-hidden="true"></div>
+<div id="foodOff" class="optrow" hidden><span><b>Food log</b> is off. It’s optional: meals and how you felt, no calories.</span><button class="btn" data-act="foodOn">Turn on</button></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 19</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 20</p>
 
 </div>
 

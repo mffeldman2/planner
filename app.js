@@ -391,12 +391,13 @@ function driveInit(){
 }
 
 /* ---------- view state ---------- */
-const st={bm:TODAY.slice(0,7),bmode:"per",sym:TODAY,date:clamp(TODAY),week:weekStart(clamp(TODAY)),month:clamp(TODAY).slice(0,7)};
+const st={food:TODAY,bm:TODAY.slice(0,7),bmode:"per",sym:TODAY,date:clamp(TODAY),week:weekStart(clamp(TODAY)),month:clamp(TODAY).slice(0,7)};
 const VIEWS=["today","week","month","study","body"];
 function route(){
   const h=(location.hash||"").slice(1),v=VIEWS.indexOf(h)>=0?h:"today";
   VIEWS.forEach(n=>{$("#v-"+n).classList.toggle("on",n===v)});
   document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+v));
+  const fo=document.getElementById("foodOff");if(fo)fo.hidden=v!=="body"||!!get("core").foodOn;
 }
 function go(v){if(location.hash==="#"+v)route();else location.hash=v}
 function requestRender(){
@@ -535,6 +536,19 @@ function rMeds(){
   $("#meds").innerHTML=(meds.length?medRows(TODAY,true):'<div class="empty">Nothing here yet. Add what you take and when, and a daily checkbox appears here and on Today.</div>')+
     '<form class="addrow" data-form="med"><input class="field" id="medName" name="name" placeholder="Name, e.g. Vitamin D" autocomplete="off" required><input class="field" id="medTime" name="time" type="time" aria-label="Time you take it, optional" style="flex:1 1 110px"><button class="btn solid">Add</button></form>';
 }
+const MEALS=[["b","Breakfast"],["l","Lunch"],["d","Dinner"],["s","Snacks"]];
+const FEELS=[["energised","Energised"],["satisfied","Satisfied"],["hungry","Still hungry"],["heavy","Heavy"],["bloated","Bloated"],["sleepy","Sleepy"],["queasy","Queasy"]];
+function rFood(){
+  const on=!!get("core").foodOn,inBody=(location.hash||"")==="#body";
+  $("#foodCard").hidden=!on;$("#foodOff").hidden=on||!inBody;if(!on)return;
+  const a=document.activeElement;if(a&&a.dataset&&a.dataset.in==="food")return;
+  const ds=st.food,d=parse(ds),f=dayR(ds).food||{},fl=Array.isArray(f.feel)?f.feel:[];
+  $("#food").innerHTML='<div class="row" style="margin-bottom:12px"><button class="btn round" data-act="foodPrev" aria-label="Previous day">‹</button><b style="flex:1;text-align:center">'+(ds===TODAY?"Today · ":"")+DOW[d.getDay()].slice(0,3)+", "+niceDate(ds)+'</b><button class="btn round" data-act="foodNext" aria-label="Next day"'+(ds>=TODAY?" disabled":"")+'>›</button></div>'+
+    MEALS.map(m=>'<label class="meal" for="fd'+m[0]+'"><span>'+m[1]+'</span><input class="field" id="fd'+m[0]+'" data-in="food" data-k="'+m[0]+'" value="'+esc(f[m[0]]||"")+'" placeholder="What did you have?" autocomplete="off"></label>').join("")+
+    '<p class="sub">How I felt</p><div class="chips">'+FEELS.map(x=>{const o=fl.indexOf(x[0])>=0;return '<button class="tg'+(o?" on":"")+'" data-act="feel" data-k="'+x[0]+'" aria-pressed="'+o+'">'+x[1]+'</button>'}).join("")+'</div>'+
+    '<label class="meal" for="fdnote" style="margin-top:12px"><span>Note</span><input class="field" id="fdnote" data-in="food" data-k="note" value="'+esc(f.note||"")+'" placeholder="Anything worth remembering" autocomplete="off"></label>'+
+    '<div class="addrow"><button class="btn" data-act="foodOff">Turn off food log</button></div><p class="small" style="margin:8px 0 0">Turning it off only hides this card. Your entries are kept.</p>';
+}
 function rSymptoms(c){
   const ds=st.sym,d=parse(ds),day=dayR(ds),p=phaseOf(ds,c),sy=Array.isArray(day.sym)?day.sym:[];
   $("#symptoms").innerHTML='<div class="row" style="margin-bottom:6px"><button class="btn round" data-act="symPrev" aria-label="Previous day">‹</button><b style="flex:1;text-align:center">'+(ds===TODAY?"Today · ":"")+DOW[d.getDay()].slice(0,3)+", "+niceDate(ds)+'</b><button class="btn round" data-act="symNext" aria-label="Next day"'+(ds>=TODAY?" disabled":"")+'>›</button></div>'+
@@ -575,7 +589,7 @@ function rBody(){
       '<div class="two" style="margin-top:14px"><div><h3>Right now</h3>'+P.now+'</div><div><h3>What’s ahead</h3>'+(a.next?'<b>'+PH[a.next.key].name+'</b> starts '+inDays(a.next.inDays)+'. '+PH[a.next.key].soon:'')+(a.period?'<br><br>Next period expected <b>'+niceDate(a.period.date)+'</b>, '+inDays(a.period.inDays)+'.':'')+'</div></div></div>'+
       '<p class="small muted" style="margin:12px 0 0">Estimated from your logged dates and cycle length. Real cycles shift, so treat this as a guide to notice patterns.</p>';
   }
-  rBodyCal(c);rMeds();rSymptoms(c);rHistory(c);
+  rBodyCal(c);rMeds();rSymptoms(c);rHistory(c);rFood();
   {const ws=weekStart(clamp(TODAY));let sum=0,cnt=0,h='<div class="ew">';
     for(let i=0;i<7;i++){const ds=addDays(ws,i),d=parse(ds),raw=dayR(ds).energy,e=raw==null?null:Math.max(0,Math.min(100,Math.round(+raw)||0));
       if(e!=null){sum+=e;cnt++}
@@ -691,6 +705,11 @@ document.addEventListener("click",e=>{
     case"tset":if(T.run)clearInterval(T.int);T.run=false;T.paused=false;core.timerMin=+el.dataset.m;touch("core");rPresets();return;
     case"tgo":audio();if(T.run){clearInterval(T.int);T.run=false;T.paused=true}else{if(T.left<=0)T.left=(core.timerMin||25)*60;T.end=Date.now()+T.left*1000;T.run=true;T.paused=false;T.int=setInterval(tTick,250)}tDraw();return;
     case"treset":clearInterval(T.int);T.run=false;T.paused=false;T.left=(core.timerMin||25)*60;tDraw();return;
+    case"foodOn":core.foodOn=true;touch("core");break;
+    case"foodOff":core.foodOn=false;touch("core");break;
+    case"foodPrev":st.food=addDays(st.food,-1);break;
+    case"foodNext":if(st.food<TODAY)st.food=addDays(st.food,1);break;
+    case"feel":{day=dayW(st.food);day.food=day.food&&typeof day.food==="object"?day.food:{};const fa=Array.isArray(day.food.feel)?day.food.feel:[],k=el.dataset.k,i=fa.indexOf(k);if(i>=0)fa.splice(i,1);else if(FEELS.some(x=>x[0]===k))fa.push(k);day.food.feel=fa;saveDay(st.food);break}
     case"symPrev":st.sym=addDays(st.sym,-1);break;
     case"symNext":if(st.sym<TODAY)st.sym=addDays(st.sym,1);break;
     case"flow":{day=dayW(st.sym);const was=hasFlow(day.flow);if(day.flow===el.dataset.v)delete day.flow;else day.flow=el.dataset.v;saveDay(st.sym);periodMark(st.sym,was,hasFlow(day.flow));break}
@@ -735,6 +754,7 @@ document.addEventListener("input",e=>{
     case"focus":dayW(el.dataset.d).focus=v;saveDay(el.dataset.d);break;
     case"habitName":get("core").habits.forEach(h=>{if(h.id===el.dataset.id)h.name=v});touch("core");break;
     case"focusText":get("core").focusText=v;touch("core");break;
+    case"food":{const k=el.dataset.k;if(["b","l","d","s","note"].indexOf(k)<0)break;day=dayW(st.food);day.food=day.food&&typeof day.food==="object"?day.food:{};if(v)day.food[k]=v.slice(0,300);else delete day.food[k];saveDay(st.food);break}
     case"hwTime":get("hw").items.forEach(x=>{if(x.id===el.dataset.id)x.time=okT(v)?v:""});touch("hw");break;
     case"energy":{const n=+v;dayW(st.date).energy=n;saveDay(st.date);const f=$("#efill");f.style.width=n+"%";f.textContent=n+"%";$("#eword").textContent=eword(n);break}
     case"cyLen":get("cycle").len=v===""?28:+v;touch("cycle");rBody();rMonth();break;
