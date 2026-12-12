@@ -639,10 +639,21 @@ function noise(kind){
 }
 $("#nvol").addEventListener("input",e=>{if(N.gain)N.gain.gain.value=e.target.value/100});
 
+/* ---------- little celebrations ---------- */
+const FXC=["#F24E07","#F3619C","#B494F8","#DBFA40","#93ABD8","#26422B","#FB4645"];
+function burst(x,y,n){
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const box=$("#fx");
+  for(let i=0;i<n;i++){const p=document.createElement("i"),ang=Math.random()*Math.PI*2,dist=28+Math.random()*(n>20?95:55);
+    p.style.left=x+"px";p.style.top=y+"px";p.style.background=FXC[i%FXC.length];if(i%3===0)p.style.borderRadius="50%";
+    p.style.setProperty("--dx",Math.cos(ang)*dist+"px");p.style.setProperty("--dy",Math.sin(ang)*dist+18+"px");p.style.setProperty("--r",(Math.random()*540-270)+"deg");
+    box.appendChild(p);setTimeout(()=>p.remove(),900)}
+}
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
   const el=e.target.closest("[data-act]");if(!el)return;
   const a=el.dataset.act,id=el.dataset.id,core=get("core");let day;
+  if((el.matches("input.check")&&el.checked)||(a==="habit"&&!el.classList.contains("on"))){const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,a==="hwSub"||a==="bkDone"?28:a==="habit"?9:15)}
   switch(a){
     case"dprev":st.date=clamp(addDays(st.date,-1));break;
     case"dnext":st.date=clamp(addDays(st.date,1));break;
@@ -701,6 +712,7 @@ document.addEventListener("click",e=>{
     default:return;
   }
   render();
+  if(a==="bday"&&st.bmode==="sex"){const hb=document.querySelector('[data-act="bday"][data-d="'+el.dataset.d+'"] .hrt');if(hb){hb.classList.add("pop");const r=hb.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,9)}}
 });
 document.addEventListener("input",e=>{
   const el=e.target,k=el.dataset&&el.dataset.in;if(!k)return;const v=el.value;let day;
