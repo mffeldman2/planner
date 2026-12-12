@@ -326,6 +326,7 @@ function sanitizeDoc(k,d){
     d.items.forEach(x=>{if(k==="hw"){x.due=DATE.test(x.due)?x.due:"";x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:"";x.done=!!x.done;if("sub" in x)x.sub=!!x.sub;x.title=String(x.title||"");x.course=String(x.course||"")}else{x.score=+x.score||0;x.weight=+x.weight||0;x.course=String(x.course||"");x.title=String(x.title||"")}})}
   if(k==="cycle"){d.starts=(Array.isArray(d.starts)?d.starts:[]).filter(x=>DATE.test(x));d.len=+d.len||28;d.plen=+d.plen||5}
   if(k==="core"){d.habits=(Array.isArray(d.habits)?d.habits:[]).filter(x=>x&&typeof x==="object");d.habits.forEach(x=>{x.name=String(x.name||"");x.group=x.group==="sport"?"sport":"daily"});
+    d.feels=(Array.isArray(d.feels)?d.feels:[]).filter(x=>x&&typeof x==="object");d.feels.forEach(x=>{x.name=String(x.name||"").slice(0,30)});
     d.meds=(Array.isArray(d.meds)?d.meds:[]).filter(x=>x&&typeof x==="object");d.meds.forEach(x=>{x.name=String(x.name||"").slice(0,80);x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:""});
     d.playlists=(Array.isArray(d.playlists)?d.playlists:[]).filter(x=>x&&typeof x==="object"&&/^https:\/\/\S+$/.test(x.url));d.playlists.forEach(x=>{x.name=String(x.name||"")});
     if(!d.bucket||typeof d.bucket!=="object"||Array.isArray(d.bucket))d.bucket={};d.timerMin=+d.timerMin||25;d.focusText=String(d.focusText||"")}
@@ -538,6 +539,7 @@ function rMeds(){
 }
 const MEALS=[["b","Breakfast"],["l","Lunch"],["d","Dinner"],["s","Snacks"]];
 const FEELS=[["energised","Energised"],["satisfied","Satisfied"],["hungry","Still hungry"],["heavy","Heavy"],["bloated","Bloated"],["sleepy","Sleepy"],["queasy","Queasy"]];
+const myFeels=()=>(Array.isArray(get("core").feels)?get("core").feels:[]).filter(x=>x&&typeof x==="object"&&x.name);
 function rFood(){
   const on=!!get("core").foodOn,inBody=(location.hash||"")==="#body";
   $("#foodCard").hidden=!on;$("#foodOff").hidden=on||!inBody;if(!on)return;
@@ -545,7 +547,9 @@ function rFood(){
   const ds=st.food,d=parse(ds),f=dayR(ds).food||{},fl=Array.isArray(f.feel)?f.feel:[];
   $("#food").innerHTML='<div class="row" style="margin-bottom:12px"><button class="btn round" data-act="foodPrev" aria-label="Previous day">‹</button><b style="flex:1;text-align:center">'+(ds===TODAY?"Today · ":"")+DOW[d.getDay()].slice(0,3)+", "+niceDate(ds)+'</b><button class="btn round" data-act="foodNext" aria-label="Next day"'+(ds>=TODAY?" disabled":"")+'>›</button></div>'+
     MEALS.map(m=>'<label class="meal" for="fd'+m[0]+'"><span>'+m[1]+'</span><input class="field" id="fd'+m[0]+'" data-in="food" data-k="'+m[0]+'" value="'+esc(f[m[0]]||"")+'" placeholder="What did you have?" autocomplete="off"></label>').join("")+
-    '<p class="sub">How I felt</p><div class="chips">'+FEELS.map(x=>{const o=fl.indexOf(x[0])>=0;return '<button class="tg'+(o?" on":"")+'" data-act="feel" data-k="'+x[0]+'" aria-pressed="'+o+'">'+x[1]+'</button>'}).join("")+'</div>'+
+    '<p class="sub">How I felt</p><div class="chips">'+FEELS.map(x=>{const o=fl.indexOf(x[0])>=0;return '<button class="tg'+(o?" on":"")+'" data-act="feel" data-k="'+x[0]+'" aria-pressed="'+o+'">'+x[1]+'</button>'}).join("")+
+      myFeels().map(x=>{const k="c_"+x.id,o=fl.indexOf(k)>=0;return '<span class="tgw"><button class="tg'+(o?" on":"")+'" data-act="feel" data-k="'+k+'" aria-pressed="'+o+'">'+esc(x.name)+'</button><button class="x" data-act="feelDel" data-id="'+x.id+'" aria-label="Remove '+esc(x.name)+' from the list">×</button></span>'}).join("")+'</div>'+
+    '<form class="addrow" data-form="feel" style="margin-top:8px"><input class="field" id="feelNew" name="name" placeholder="+ add your own" maxlength="30" autocomplete="off"><button class="btn">Add</button></form>'+
     '<label class="meal" for="fdnote" style="margin-top:12px"><span>Note</span><input class="field" id="fdnote" data-in="food" data-k="note" value="'+esc(f.note||"")+'" placeholder="Anything worth remembering" autocomplete="off"></label>'+
     '<div class="addrow"><button class="btn" data-act="foodOff">Turn off food log</button></div><p class="small" style="margin:8px 0 0">Turning it off only hides this card. Your entries are kept.</p>';
 }
@@ -707,9 +711,10 @@ document.addEventListener("click",e=>{
     case"treset":clearInterval(T.int);T.run=false;T.paused=false;T.left=(core.timerMin||25)*60;tDraw();return;
     case"foodOn":core.foodOn=true;touch("core");break;
     case"foodOff":core.foodOn=false;touch("core");break;
+    case"feelDel":core.feels=myFeels().filter(x=>x.id!==id);touch("core");break;
     case"foodPrev":st.food=addDays(st.food,-1);break;
     case"foodNext":if(st.food<TODAY)st.food=addDays(st.food,1);break;
-    case"feel":{day=dayW(st.food);day.food=day.food&&typeof day.food==="object"?day.food:{};const fa=Array.isArray(day.food.feel)?day.food.feel:[],k=el.dataset.k,i=fa.indexOf(k);if(i>=0)fa.splice(i,1);else if(FEELS.some(x=>x[0]===k))fa.push(k);day.food.feel=fa;saveDay(st.food);break}
+    case"feel":{day=dayW(st.food);day.food=day.food&&typeof day.food==="object"?day.food:{};const fa=Array.isArray(day.food.feel)?day.food.feel:[],k=el.dataset.k,i=fa.indexOf(k);if(i>=0)fa.splice(i,1);else if(FEELS.some(x=>x[0]===k)||myFeels().some(x=>"c_"+x.id===k))fa.push(k);day.food.feel=fa;saveDay(st.food);break}
     case"symPrev":st.sym=addDays(st.sym,-1);break;
     case"symNext":if(st.sym<TODAY)st.sym=addDays(st.sym,1);break;
     case"flow":{day=dayW(st.sym);const was=hasFlow(day.flow);if(day.flow===el.dataset.v)delete day.flow;else day.flow=el.dataset.v;saveDay(st.sym);periodMark(st.sym,was,hasFlow(day.flow));break}
@@ -769,6 +774,7 @@ document.addEventListener("submit",e=>{
     case"todo":{if(!val("t"))return;const day=dayW(st.date);(day.todo=day.todo||[]).push({id:uid6(),t:val("t"),d:false});saveDay(st.date);refocus="#todoNew";break}
     case"habit":if(!val("name"))return;core.habits.push({id:uid6(),name:val("name"),group:f.dataset.group});touch("core");break;
     case"med":if(!val("name"))return;core.meds=Array.isArray(core.meds)?core.meds:[];core.meds.push({id:uid6(),name:val("name").slice(0,80),time:okT(val("time"))?val("time"):""});touch("core");break;
+    case"feel":{const n=val("name").slice(0,30);if(!n)return;core.feels=myFeels();if(!core.feels.some(x=>x.name.toLowerCase()===n.toLowerCase()))core.feels.push({id:uid6(),name:n});touch("core");refocus="#feelNew";break}
     case"hw":if(!val("title"))return;get("hw").items.push({id:uid6(),title:val("title"),course:val("course"),due:val("due"),time:val("due")&&okT(val("time"))?val("time"):"",done:false,sub:false});touch("hw");break;
     case"grade":{const s=parseFloat(val("score"));if(!val("course")||!isFinite(s))return;get("grades").items.push({id:uid6(),course:val("course"),title:val("title"),score:s,weight:parseFloat(val("weight"))||0});touch("grades");break}
     case"cycle":{const d=val("d"),c=get("cycle");if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>TODAY)return;c.starts=c.starts||[];if(c.starts.indexOf(d)<0)c.starts.push(d);touch("cycle");break}
