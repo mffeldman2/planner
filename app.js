@@ -747,6 +747,11 @@ document.addEventListener("click",e=>{
     default:return;
   }
   render();
+  if(a==="bday"&&st.bmode==="per"&&!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){
+    const pb=document.querySelector('[data-act="bday"][data-d="'+el.dataset.d+'"]');
+    if(pb&&pb.classList.contains("per")){pb.classList.add("scrib");pb.insertAdjacentHTML("afterbegin",'<svg class="scr" viewBox="0 0 40 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M-3 3.3 L43 -2.0 L-3 11.1 L43 4.1 L-3 17.2 L43 10.1 L-3 23.2 L43 17.9 L-3 29.2 L43 24.0 L-3 35.3 L43 30.0 L-3 43.1 L43 36.0 L-3 49.1 L43 42.1"/></svg>');
+      setTimeout(()=>{pb.classList.remove("scrib");const sv=pb.querySelector(".scr");if(sv)sv.remove()},1500)}
+  }
   if(a==="bday"&&st.bmode==="sex"){const hb=document.querySelector('[data-act="bday"][data-d="'+el.dataset.d+'"] .hrt');if(hb){hb.classList.add("pop");hb.addEventListener("animationend",()=>hb.classList.remove("pop"),{once:true})}}
 });
 document.addEventListener("input",e=>{

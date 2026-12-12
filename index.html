@@ -287,6 +287,12 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 .meal .field{font-weight:400;font-size:15px}
 .meal{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:8px;font-weight:700;font-size:13px}
 .bcal button.per{background:var(--mango);border-color:var(--mango);color:var(--oat)}
+.bcal button{position:relative;overflow:hidden;isolation:isolate}
+.bcal button.scrib{animation:perfill .35s 1.05s both}
+@keyframes perfill{from{background:var(--oat);color:var(--coffee)}to{background:var(--mango);color:var(--oat)}}
+.scr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.scr path{fill:none;stroke:var(--mango);stroke-width:3.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100;animation:draw 1.15s cubic-bezier(.45,.05,.4,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
 .bcal button.asm{border:2px solid var(--mango)}
 .bcal button.pre{border:2px dashed var(--mango)}
 .bcal button:disabled{opacity:.55;cursor:default}
@@ -342,7 +348,7 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 <div id="fx" aria-hidden="true"></div>
 <div id="foodOff" class="optrow" hidden><span><b>Food log</b> is off. It’s optional: meals and how you felt, no calories.</span><button class="btn" data-act="foodOn">Turn on</button></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 21</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 22</p>
 
 </div>
 
