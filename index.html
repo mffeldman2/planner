@@ -277,6 +277,14 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 @media(min-width:620px){.two{grid-template-columns:1fr 1fr}}
 .two div{background:var(--oat);color:var(--coffee);border-radius:12px;padding:12px}
 .two h3{font:800 10.5px var(--head);letter-spacing:.16em;text-transform:uppercase;margin-bottom:6px}
+.ew{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:520px}
+.ew button{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--coffee);font:700 11px var(--head);min-width:0}
+.ew .bat{display:flex;flex-direction:column;align-items:center;width:100%}
+.ew .tip{width:12px;height:4px;border-radius:2px 2px 0 0;background:var(--coffee)}
+.ew .cell{width:100%;max-width:40px;height:64px;border:2px solid var(--coffee);border-radius:8px;background:var(--oat);padding:3px;display:flex;align-items:flex-end}
+.ew .cell i{display:block;width:100%;border-radius:4px;background:var(--green)}
+.ew .none .cell{border-style:dashed}
+.ew .now b{text-decoration:underline}
 .set{display:flex;gap:10px;flex-wrap:wrap}
 .set label{flex:1 1 120px;font-size:12.5px;font-weight:700}
 </style>
@@ -285,12 +293,13 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
   <div class="grid">
     <div class="card c8 k3"><p class="eyebrow">Where you are now</p><div id="cycleNow"></div></div>
     <div class="card c4 k2"><p class="eyebrow">Period log</p><div id="cycleLog"></div></div>
+    <div class="card k1"><p class="eyebrow">Energy this week <span class="sp" id="ewsum"></span></p><div id="energyWeek"></div></div>
   </div>
 </section>
 
 <div id="toast" role="status" hidden></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 9</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 10</p>
 
 </div>
 

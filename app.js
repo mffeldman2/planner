@@ -493,7 +493,7 @@ function rStudy(){
 /* ---------- render: body ---------- */
 function rBody(){
   const c=cyc(),p=phaseOf(TODAY,c),raw=get("cycle");
-  if(!p){$("#cycleNow").innerHTML='<div class="empty">Log the first day of your last period on the right. The planner will then show which phase you are in, what tends to come with it, and when the next one starts.</div>'}
+  if(!p){$("#cycleNow").innerHTML='<div class="empty">Log the first day of your last period in the Period log card. The planner will then show which phase you are in, what tends to come with it, and when the next one starts.</div>'}
   else{
     const a=ahead(TODAY,c),P=PH[p.key],ovu=c.len-14;
     const seg=[["men",c.pl],["fol",Math.max(0,ovu-2-c.pl)],["ovu",3],["lut",c.len-ovu-1]];
@@ -503,6 +503,12 @@ function rBody(){
       '<div class="two" style="margin-top:14px"><div><h3>Right now</h3>'+P.now+'</div><div><h3>What’s ahead</h3>'+(a.next?'<b>'+PH[a.next.key].name+'</b> starts '+inDays(a.next.inDays)+'. '+PH[a.next.key].soon:'')+(a.period?'<br><br>Next period expected <b>'+niceDate(a.period.date)+'</b>, '+inDays(a.period.inDays)+'.':'')+'</div></div></div>'+
       '<p class="small muted" style="margin:12px 0 0">Estimated from your logged dates and cycle length. Real cycles shift, so treat this as a guide to notice patterns.</p>';
   }
+  {const ws=weekStart(clamp(TODAY));let sum=0,cnt=0,h='<div class="ew">';
+    for(let i=0;i<7;i++){const ds=addDays(ws,i),d=parse(ds),raw=dayR(ds).energy,e=raw==null?null:Math.max(0,Math.min(100,Math.round(+raw)||0));
+      if(e!=null){sum+=e;cnt++}
+      h+='<button data-act="day" data-d="'+ds+'" class="'+(e==null?"none ":"")+(ds===TODAY?"now":"")+'" aria-label="'+DOW[d.getDay()]+", "+(e==null?"not logged":e+" percent")+'. Open this day"><b>'+DOW[d.getDay()].slice(0,3)+'</b><span class="bat"><span class="tip"></span><span class="cell"><i style="height:'+(e==null?0:Math.max(e,6))+'%"></i></span></span><span>'+(e==null?"–":e+"%")+'</span></button>'}
+    $("#energyWeek").innerHTML=h+'</div><p class="small" style="margin:12px 0 0">'+(cnt?"Tap a day to open it and change its level.":"Nothing logged this week yet. Set today’s level with the Energy battery on Today, or tap a day here.")+'</p>';
+    $("#ewsum").textContent=cnt?"Average "+Math.round(sum/cnt)+"%":"";}
   const act=document.activeElement&&document.activeElement.id;
   if(act==="cyLen"||act==="cyPlen")return;
   $("#cycleLog").innerHTML='<form class="addrow" data-form="cycle" style="margin:0 0 12px"><input class="field" id="cyDate" name="d" type="date" max="'+TODAY+'" value="'+TODAY+'" aria-label="First day of period" required><button class="btn solid">Log start</button></form>'+
