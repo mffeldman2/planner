@@ -316,6 +316,7 @@ function sanitizeDoc(k,d){
     d.items.forEach(x=>{if(k==="hw"){x.due=DATE.test(x.due)?x.due:"";x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:"";x.done=!!x.done;if("sub" in x)x.sub=!!x.sub;x.title=String(x.title||"");x.course=String(x.course||"")}else{x.score=+x.score||0;x.weight=+x.weight||0;x.course=String(x.course||"");x.title=String(x.title||"")}})}
   if(k==="cycle"){d.starts=(Array.isArray(d.starts)?d.starts:[]).filter(x=>DATE.test(x));d.len=+d.len||28;d.plen=+d.plen||5}
   if(k==="core"){d.habits=(Array.isArray(d.habits)?d.habits:[]).filter(x=>x&&typeof x==="object");d.habits.forEach(x=>{x.name=String(x.name||"");x.group=x.group==="sport"?"sport":"daily"});
+    d.meds=(Array.isArray(d.meds)?d.meds:[]).filter(x=>x&&typeof x==="object");d.meds.forEach(x=>{x.name=String(x.name||"").slice(0,80);x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:""});
     d.playlists=(Array.isArray(d.playlists)?d.playlists:[]).filter(x=>x&&typeof x==="object"&&/^https:\/\/\S+$/.test(x.url));d.playlists.forEach(x=>{x.name=String(x.name||"")});
     if(!d.bucket||typeof d.bucket!=="object"||Array.isArray(d.bucket))d.bucket={};d.timerMin=+d.timerMin||25;d.focusText=String(d.focusText||"")}
   if(k.indexOf("m-")===0){if(!d.days||typeof d.days!=="object"||Array.isArray(d.days))d.days={};Object.keys(d.days).forEach(x=>{if(!/^\d\d$/.test(x)||!d.days[x]||typeof d.days[x]!=="object")delete d.days[x]})}
@@ -380,7 +381,7 @@ function driveInit(){
 }
 
 /* ---------- view state ---------- */
-const st={sym:TODAY,date:clamp(TODAY),week:weekStart(clamp(TODAY)),month:clamp(TODAY).slice(0,7)};
+const st={bm:TODAY.slice(0,7),bmode:"per",sym:TODAY,date:clamp(TODAY),week:weekStart(clamp(TODAY)),month:clamp(TODAY).slice(0,7)};
 const VIEWS=["today","week","month","study","body"];
 function route(){
   const h=(location.hash||"").slice(1),v=VIEWS.indexOf(h)>=0?h:"today";
@@ -410,6 +411,7 @@ function rToday(){
   h+='<p class="sub">To-do</p>';
   (day.todo||[]).forEach(t=>{h+='<div class="row"><input type="checkbox" class="check" id="dc'+t.id+'" data-act="todo" data-id="'+t.id+'" aria-label="Done"'+(t.d?" checked":"")+'><input class="line'+(t.d?" done":"")+'" id="dt'+t.id+'" data-in="todo" data-id="'+t.id+'" value="'+esc(t.t)+'"><button class="x" data-act="todoDel" data-id="'+t.id+'" aria-label="Delete task">×</button></div>'});
   h+='<form class="addrow" data-form="todo"><input class="field" id="todoNew" name="t" placeholder="+ add a task" autocomplete="off"><button class="btn">Add</button></form>';
+  if(Array.isArray(get("core").meds)&&get("core").meds.length)h+='<p class="sub">Medication</p>'+medRows(ds,false);
   const due=get("hw").items.filter(x=>x.due===ds&&!closed(x));
   if(due.length)h+='<p class="sub">Due this day</p>'+due.map(x=>'<div class="row" style="padding:5px 0"><span class="chip due late">Due</span><a href="#study" style="color:inherit">'+esc(x.title)+(x.course?" · "+esc(x.course):"")+(okT(x.time)?' <b>'+fmtT(x.time)+'</b>':"")+'</a></div>').join("");
   $("#lists").innerHTML=h;
@@ -495,6 +497,33 @@ const FLOWS=[["none","None"],["spot","Spotting"],["light","Light"],["medium","Me
 const SYMS=[["cramps","Cramps"],["headache","Headache"],["back","Back pain"],["bloat","Bloating"],["breasts","Tender breasts"],["fatigue","Fatigue"],["nausea","Nausea"],["acne","Acne"],["cravings","Cravings"],["mood","Mood swings"],["low","Low mood"],["anxious","Anxious"],["sleep","Poor sleep"]];
 const symName={};SYMS.forEach(x=>{symName[x[0]]=x[1]});
 const hasFlow=f=>f==="spot"||f==="light"||f==="medium"||f==="heavy";
+/* keeps the list of period starts in step with the days marked as period */
+function periodMark(ds,was,now){
+  if(was===now)return;const cy=get("cycle");cy.starts=(Array.isArray(cy.starts)?cy.starts:[]).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x));
+  if(now){const sorted=cy.starts.slice().sort(),before=sorted.filter(x=>x<=ds&&diffDays(ds,x)<10).pop(),after=sorted.filter(x=>x>ds&&diffDays(x,ds)<=3)[0];
+    if(before)return;if(after)cy.starts[cy.starts.indexOf(after)]=ds;else cy.starts.push(ds);touch("cycle")}
+  else{const i=cy.starts.indexOf(ds);if(i<0)return;const nx=addDays(ds,1);if(hasFlow(dayR(nx).flow)&&cy.starts.indexOf(nx)<0)cy.starts[i]=nx;else cy.starts.splice(i,1);touch("cycle")}
+}
+function rBodyCal(c){
+  const ym=st.bm,y=+ym.slice(0,4),m=+ym.slice(5)-1,first=new Date(y,m,1),n=new Date(y,m+1,0).getDate();
+  let h='<div class="row" style="margin-bottom:10px"><button class="btn round" data-act="bmPrev" aria-label="Previous month">‹</button><b style="flex:1;text-align:center">'+MONTHS[m]+" "+y+'</b><button class="btn round" data-act="bmNext" aria-label="Next month"'+(ym>=TODAY.slice(0,7)?" disabled":"")+'>›</button></div>'+
+    '<div class="chips" style="margin-bottom:12px" role="group" aria-label="What a tap marks"><span class="small" style="align-self:center">A tap marks</span>'+[["per","Period"],["sex","Sex"]].map(x=>'<button class="tg'+(st.bmode===x[0]?" on":"")+'" data-act="bmode" data-v="'+x[0]+'" aria-pressed="'+(st.bmode===x[0])+'">'+x[1]+'</button>').join("")+'</div><div class="cal bcal">'+DOW.map(x=>'<div class="w">'+x[0]+'</div>').join("");
+  for(let i=0;i<first.getDay();i++)h+="<span></span>";
+  for(let d=1;d<=n;d++){const ds=ym+"-"+pad(d),day=dayR(ds),per=hasFlow(day.flow),p=phaseOf(ds,c),fut=ds>TODAY,asm=!per&&p&&p.key==="men";
+    h+='<button data-act="bday" data-d="'+ds+'" class="'+(per?"per ":asm?(fut||p.predicted?"pre ":"asm "):"")+(ds===TODAY?"t":"")+'"'+(fut?" disabled":"")+' aria-label="'+MONTHS[m]+" "+d+(per?", period":asm?", period expected":"")+(day.sex?", sex":"")+'">'+d+'<span class="dots">'+(day.sex?'<i class="sx"></i>':"")+'</span></button>'}
+  $("#bodyCal").innerHTML=h+'</div><div class="legend"><span><i class="sw" style="background:var(--mango)"></i>Period, marked</span><span><i class="sw" style="background:none;border:2px solid var(--mango)"></i>Period, from your log</span><span><i class="sw" style="background:none;border:2px dashed var(--mango)"></i>Expected</span><span><i class="k sx"></i>Sex</span></div><p class="small" style="margin:10px 0 0">Pick Period or Sex, then tap days to mark them. Tap again to clear. The first day of a new run of period days becomes a cycle start.</p>';
+}
+function medRows(ds,manage){
+  const core=get("core"),meds=(Array.isArray(core.meds)?core.meds:[]).slice().sort((a,b)=>((okT(a.time)?a.time:"99")+a.name).localeCompare((okT(b.time)?b.time:"99")+b.name)),tk=dayR(ds).meds||{},nowT=pad(new Date().getHours())+":"+pad(new Date().getMinutes());
+  return meds.map(x=>{const on=!!tk[x.id],late=ds===TODAY&&okT(x.time)&&x.time<nowT&&!on,cid="md"+(manage?"b":"t")+x.id;
+    return '<div class="medrow"><input type="checkbox" class="check" id="'+cid+'" data-act="med" data-id="'+x.id+'" data-d="'+ds+'"'+(on?" checked":"")+'><label for="'+cid+'" class="'+(on?"done":"")+'"><b>'+esc(x.name)+'</b>'+(okT(x.time)?' <span class="small">'+fmtT(x.time)+'</span>':"")+'</label>'+(late?'<span class="chip due late">Not taken yet</span>':"")+(manage?'<button class="x" data-act="medDel" data-id="'+x.id+'" aria-label="Remove '+esc(x.name)+'">×</button>':"")+'</div>'}).join("");
+}
+function rMeds(){
+  const meds=Array.isArray(get("core").meds)?get("core").meds:[],tk=dayR(TODAY).meds||{};
+  $("#medsum").textContent=meds.length?meds.filter(x=>tk[x.id]).length+" of "+meds.length+" taken today":"";
+  $("#meds").innerHTML=(meds.length?medRows(TODAY,true):'<div class="empty">Nothing here yet. Add what you take and when, and a daily checkbox appears here and on Today.</div>')+
+    '<form class="addrow" data-form="med"><input class="field" id="medName" name="name" placeholder="Name, e.g. Vitamin D" autocomplete="off" required><input class="field" id="medTime" name="time" type="time" aria-label="Time you take it, optional" style="flex:1 1 110px"><button class="btn solid">Add</button></form>';
+}
 function rSymptoms(c){
   const ds=st.sym,d=parse(ds),day=dayR(ds),p=phaseOf(ds,c),sy=Array.isArray(day.sym)?day.sym:[];
   $("#symptoms").innerHTML='<div class="row" style="margin-bottom:6px"><button class="btn round" data-act="symPrev" aria-label="Previous day">‹</button><b style="flex:1;text-align:center">'+(ds===TODAY?"Today · ":"")+DOW[d.getDay()].slice(0,3)+", "+niceDate(ds)+'</b><button class="btn round" data-act="symNext" aria-label="Next day"'+(ds>=TODAY?" disabled":"")+'>›</button></div>'+
@@ -535,7 +564,7 @@ function rBody(){
       '<div class="two" style="margin-top:14px"><div><h3>Right now</h3>'+P.now+'</div><div><h3>What’s ahead</h3>'+(a.next?'<b>'+PH[a.next.key].name+'</b> starts '+inDays(a.next.inDays)+'. '+PH[a.next.key].soon:'')+(a.period?'<br><br>Next period expected <b>'+niceDate(a.period.date)+'</b>, '+inDays(a.period.inDays)+'.':'')+'</div></div></div>'+
       '<p class="small muted" style="margin:12px 0 0">Estimated from your logged dates and cycle length. Real cycles shift, so treat this as a guide to notice patterns.</p>';
   }
-  rSymptoms(c);rHistory(c);
+  rBodyCal(c);rMeds();rSymptoms(c);rHistory(c);
   {const ws=weekStart(clamp(TODAY));let sum=0,cnt=0,h='<div class="ew">';
     for(let i=0;i<7;i++){const ds=addDays(ws,i),d=parse(ds),raw=dayR(ds).energy,e=raw==null?null:Math.max(0,Math.min(100,Math.round(+raw)||0));
       if(e!=null){sum+=e;cnt++}
@@ -641,7 +670,15 @@ document.addEventListener("click",e=>{
     case"treset":clearInterval(T.int);T.run=false;T.paused=false;T.left=(core.timerMin||25)*60;tDraw();return;
     case"symPrev":st.sym=addDays(st.sym,-1);break;
     case"symNext":if(st.sym<TODAY)st.sym=addDays(st.sym,1);break;
-    case"flow":{day=dayW(st.sym);if(day.flow===el.dataset.v)delete day.flow;else day.flow=el.dataset.v;saveDay(st.sym);break}
+    case"flow":{day=dayW(st.sym);const was=hasFlow(day.flow);if(day.flow===el.dataset.v)delete day.flow;else day.flow=el.dataset.v;saveDay(st.sym);periodMark(st.sym,was,hasFlow(day.flow));break}
+    case"bmode":st.bmode=el.dataset.v==="sex"?"sex":"per";break;
+    case"bmPrev":case"bmNext":{const d=parse(st.bm+"-01");d.setMonth(d.getMonth()+(a==="bmNext"?1:-1));const m=ymd(d).slice(0,7);if(m<=TODAY.slice(0,7))st.bm=m;break}
+    case"bday":{const ds=el.dataset.d;if(!/^\d{4}-\d\d-\d\d$/.test(ds)||ds>TODAY)return;day=dayW(ds);
+      if(st.bmode==="sex"){if(day.sex)delete day.sex;else day.sex=true;saveDay(ds)}
+      else{const was=hasFlow(day.flow);if(was)delete day.flow;else day.flow="medium";saveDay(ds);periodMark(ds,was,!was)}
+      break}
+    case"med":{const ds=el.dataset.d;day=dayW(ds);day.meds=day.meds&&typeof day.meds==="object"?day.meds:{};if(el.checked)day.meds[id]=true;else delete day.meds[id];saveDay(ds);break}
+    case"medDel":core.meds=(core.meds||[]).filter(x=>x.id!==id);touch("core");break;
     case"sym":{day=dayW(st.sym);const a=Array.isArray(day.sym)?day.sym:[],k=el.dataset.k,i=a.indexOf(k);if(i>=0)a.splice(i,1);else if(symName[k])a.push(k);day.sym=a;saveDay(st.sym);break}
     case"bgo":breathe();return;
     case"gConnect":gConnect();return;
@@ -687,6 +724,7 @@ document.addEventListener("submit",e=>{
     case"gclient":{const v=val("id");if(!/\.apps\.googleusercontent\.com$/.test(v)){toast("That doesn’t look like a client ID. It ends with .apps.googleusercontent.com");return}lsSet(LS+"gclient",v);break}
     case"todo":{if(!val("t"))return;const day=dayW(st.date);(day.todo=day.todo||[]).push({id:uid6(),t:val("t"),d:false});saveDay(st.date);refocus="#todoNew";break}
     case"habit":if(!val("name"))return;core.habits.push({id:uid6(),name:val("name"),group:f.dataset.group});touch("core");break;
+    case"med":if(!val("name"))return;core.meds=Array.isArray(core.meds)?core.meds:[];core.meds.push({id:uid6(),name:val("name").slice(0,80),time:okT(val("time"))?val("time"):""});touch("core");break;
     case"hw":if(!val("title"))return;get("hw").items.push({id:uid6(),title:val("title"),course:val("course"),due:val("due"),time:val("due")&&okT(val("time"))?val("time"):"",done:false,sub:false});touch("hw");break;
     case"grade":{const s=parseFloat(val("score"));if(!val("course")||!isFinite(s))return;get("grades").items.push({id:uid6(),course:val("course"),title:val("title"),score:s,weight:parseFloat(val("weight"))||0});touch("grades");break}
     case"cycle":{const d=val("d"),c=get("cycle");if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>TODAY)return;c.starts=c.starts||[];if(c.starts.indexOf(d)<0)c.starts.push(d);touch("cycle");break}
