@@ -103,6 +103,11 @@ footer.ok i{background:var(--green)}
 .hr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 6px}
 .tm{border:0;border-bottom:1px dashed transparent;background:none;padding:4px 0;margin:0;min-width:64px;font:700 12px var(--head);color:var(--coffee);font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;border-radius:0}
 .tm:focus{outline:none;border-bottom-color:var(--coffee)}
+.evr{padding:7px 0;border-bottom:1px dashed var(--line)}
+.evt{font:700 12px var(--head);min-width:64px;font-variant-numeric:tabular-nums}
+.evx{grid-column:2/-1;font-weight:700;overflow-wrap:anywhere;min-width:0}
+.evx a{color:inherit}
+.evx small{font-weight:400;white-space:nowrap}
 .hr label{font:700 11.5px var(--head);color:var(--muted);text-align:right;padding-right:10px;font-variant-numeric:tabular-nums}
 .sub{font:800 10.5px var(--head);letter-spacing:.16em;text-transform:uppercase;color:var(--coffee);margin:14px 0 4px}
 .sub:first-child{margin-top:0}
@@ -285,6 +290,14 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 .optrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border:1px dashed var(--coffee);border-radius:14px;font-size:13.5px}
 .optrow span{flex:1 1 200px}
 .meal .field{font-weight:400;font-size:15px}
+.fgc{display:inline-block;border:1px solid var(--coffee);border-radius:999px;padding:5px 11px;font:700 12px var(--head);background:var(--oat)}
+.fgc.on{background:var(--green);border-color:var(--green);color:var(--oat)}
+.tips{margin:10px 0 0;padding-left:18px;font-size:13.5px}
+.tips li{margin-bottom:5px}
+.fgrow{display:grid;grid-template-columns:92px minmax(0,1fr) 34px;align-items:center;gap:8px;font-size:13px;margin-bottom:4px}
+.fgrow .bar{margin:0}
+.fgrow b{text-align:right;font-variant-numeric:tabular-nums}
+.fpat{padding:8px 0;border-bottom:1px dashed var(--line)}
 .meal{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:8px;font-weight:700;font-size:13px}
 .bcal button.per{background:var(--mango);border-color:var(--mango);color:var(--oat)}
 .bcal button{position:relative;overflow:hidden;isolation:isolate}
@@ -348,7 +361,7 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 <div id="fx" aria-hidden="true"></div>
 <div id="foodOff" class="optrow" hidden><span><b>Food log</b> is off. It’s optional: meals and how you felt, no calories.</span><button class="btn" data-act="foodOn">Turn on</button></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 22</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 23</p>
 
 </div>
 

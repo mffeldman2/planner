@@ -327,6 +327,7 @@ function sanitizeDoc(k,d){
   if(k==="cycle"){d.starts=(Array.isArray(d.starts)?d.starts:[]).filter(x=>DATE.test(x));d.len=+d.len||28;d.plen=+d.plen||5}
   if(k==="core"){d.habits=(Array.isArray(d.habits)?d.habits:[]).filter(x=>x&&typeof x==="object");d.habits.forEach(x=>{x.name=String(x.name||"");x.group=x.group==="sport"?"sport":"daily"});
     d.feels=(Array.isArray(d.feels)?d.feels:[]).filter(x=>x&&typeof x==="object");d.feels.forEach(x=>{x.name=String(x.name||"").slice(0,30)});
+    d.foodWords=(Array.isArray(d.foodWords)?d.foodWords:[]).filter(x=>x&&typeof x==="object");d.foodWords.forEach(x=>{x.w=String(x.w||"").slice(0,30);x.g=/^[PFLDVRGNSXCWAUO]$/.test(x.g)?x.g:"O"});
     d.meds=(Array.isArray(d.meds)?d.meds:[]).filter(x=>x&&typeof x==="object");d.meds.forEach(x=>{x.name=String(x.name||"").slice(0,80);x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:""});
     d.playlists=(Array.isArray(d.playlists)?d.playlists:[]).filter(x=>x&&typeof x==="object"&&/^https:\/\/\S+$/.test(x.url));d.playlists.forEach(x=>{x.name=String(x.name||"")});
     if(!d.bucket||typeof d.bucket!=="object"||Array.isArray(d.bucket))d.bucket={};d.timerMin=+d.timerMin||25;d.focusText=String(d.focusText||"")}
@@ -415,8 +416,10 @@ function rToday(){
     (p?'<a href="#body" class="chip" style="background:'+PH[p.key].color+';border-color:'+PH[p.key].color+';text-decoration:none;color:'+PH[p.key].fg+'">'+PH[p.key].name+' · day '+p.day+'</a>':'')+
     '<button class="btn round" data-act="dprev" aria-label="Previous day">‹</button>'+(ds!==clamp(TODAY)?'<button class="btn" data-act="dtoday">Today</button>':'')+'<button class="btn round" data-act="dnext" aria-label="Next day">›</button>';
   let h="";const sc=day.sched||{},gc=day.gc||{},tms=day.times||{},evs=eventsOn(ds);
-  if(evs.length)h+='<p class="sub">Google Calendar</p>'+evs.map(e=>'<div class="ev"><b>'+esc(e.time)+'</b><span>'+(e.link?'<a href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer">'+esc(e.title)+'</a>':esc(e.title))+(e.cal?' <span class="small">· '+esc(e.cal)+'</span>':'')+'</span></div>').join("")+'<p class="sub">By the hour</p>';
-  for(let i=6;i<=23;i++){const lab=(i%12||12)+(i<12?" am":" pm");h+='<div class="hr"><input type="time" class="tm" id="t'+i+'" data-in="stime" data-h="'+i+'" value="'+esc(/^\d\d:\d\d$/.test(tms[i]||"")?tms[i]:pad(i)+":00")+'" aria-label="Start time for the '+lab+' row"><input class="line" id="h'+i+'" data-in="sched" data-h="'+i+'" value="'+esc(sc[i]||"")+'" placeholder="…" aria-label="Plan for this time">'+(GC.mcp?'<button class="cb" data-act="gcAdd" data-h="'+i+'"'+(gc[i]?' disabled aria-label="'+lab+' is in Google Calendar">✓':' aria-label="Add '+lab+' to Google Calendar">+ cal')+'</button>':'')+'</div>'}
+  const evRow=e=>{const pr=String(e.time).split(" – "),nm=e.link?'<a href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer">'+esc(e.title)+'</a>':esc(e.title);
+    return '<div class="hr evr"><span class="evt">'+esc(pr[0])+'</span><span class="evx">'+nm+(pr[1]?' <small>until '+esc(pr[1])+'</small>':'')+'</span></div>'};
+  const evH={};evs.forEach(e=>{if(!e.ts){h+=evRow(e);return}const hr=Math.max(6,Math.min(23,new Date(e.ts).getHours()));(evH[hr]=evH[hr]||[]).push(e)});
+  for(let i=6;i<=23;i++){const lab=(i%12||12)+(i<12?" am":" pm");if(evH[i])h+=evH[i].map(evRow).join("");h+='<div class="hr"><input type="time" class="tm" id="t'+i+'" data-in="stime" data-h="'+i+'" value="'+esc(/^\d\d:\d\d$/.test(tms[i]||"")?tms[i]:pad(i)+":00")+'" aria-label="Start time for the '+lab+' row"><input class="line" id="h'+i+'" data-in="sched" data-h="'+i+'" value="'+esc(sc[i]||"")+'" placeholder="…" aria-label="Plan for this time">'+(GC.mcp?'<button class="cb" data-act="gcAdd" data-h="'+i+'"'+(gc[i]?' disabled aria-label="'+lab+' is in Google Calendar">✓':' aria-label="Add '+lab+' to Google Calendar">+ cal')+'</button>':'')+'</div>'}
   $("#sched").innerHTML=h;
   const top=day.top||[];h='<p class="sub">Top 3</p>';
   for(let i=0;i<3;i++){const t=top[i]||{};h+='<div class="row"><input type="checkbox" class="check" id="tc'+i+'" data-act="top" data-i="'+i+'" aria-label="Done"'+(t.d?" checked":"")+'><input class="line'+(t.d?" done":"")+'" id="tt'+i+'" data-in="top" data-i="'+i+'" value="'+esc(t.t||"")+'" placeholder="Priority '+(i+1)+'"></div>'}
@@ -537,6 +540,194 @@ function rMeds(){
   $("#meds").innerHTML=(meds.length?medRows(TODAY,true):'<div class="empty">Nothing here yet. Add what you take and when, and a daily checkbox appears here and on Today.</div>')+
     '<form class="addrow" data-form="med"><input class="field" id="medName" name="name" placeholder="Name, e.g. Vitamin D" autocomplete="off" required><input class="field" id="medTime" name="time" type="time" aria-label="Time you take it, optional" style="flex:1 1 110px"><button class="btn solid">Add</button></form>';
 }
+/* ---------- food words: a built-in list in English, Russian and Hebrew; matching is by word, no AI ---------- */
+const FG={P:"Protein",F:"Fish",L:"Legumes",D:"Dairy",V:"Vegetables",R:"Fruit",G:"Grains & starches",N:"Nuts & seeds",S:"Sweets",X:"Fried / fast food",C:"Coffee / tea",W:"Water",A:"Alcohol",U:"Sweet drinks",O:"Other"};
+const FOODS=`Chicken;P;chicken|куриц|курин|курочк|цыпл|=кура|=куру|עוף|פרגית|פרגיות
+Turkey;P;turkey|индейк|=הודו
+Beef;P;beef|steak|говяд|стейк|ростбиф|בקר|סטייק|אנטריקוט
+Pork;P;pork|bacon|=ham|свинин|бекон|ветчин|בייקון
+Lamb;P;lamb|баранин|ягнят|=כבש|=טלה
+Meat;P;meat|=мясо|=мяса|=мясом|мясн|котлет|фарш|тефтел|фрикадел|гуляш|бефстроган|בשר|קציצ
+Sausage;P;sausage|hot dog|сосиск|колбас|сардельк|салями|salami|נקניק
+Eggs;P;egg|omelet|omelette|scrambled|яйц|яичн|омлет|глазунь|ביצה|ביצים|ביצת|חביתה
+Tofu;P;tofu|тофу|טופו|tempeh|темпе|seitan|сейтан
+Kebab;P;kebab|кебаб|шашлык|קבב|שיפוד
+Schnitzel;P,X;schnitzel|шницел|שניצל
+Shawarma;P,G;shawarma|шаурм|шаверм|שווארמה|שוארמה
+Burger;P,G,X;burger|hamburger|cheeseburger|бургер|гамбургер|чизбургер|המבורגר|בורגר
+Protein shake;P;protein|протеин|אבקת חלבון|חלבון
+Fish;F,P;fish|рыб|=דג|דגים
+Salmon;F,P;salmon|trout|лосос|семг|форел|סלמון
+Tuna;F,P;tuna|тунец|тунц|=טונה
+Other fish;F,P;herring|mackerel|sardine|=cod|сельд|селедк|скумбри|сардин|треск|шпрот|סרדינ|דניס|מושט|אמנון|לברק
+Seafood;F,P;shrimp|prawn|seafood|squid|mussel|кревет|морепрод|кальмар|мидии|мидий|שרימפס|פירות ים
+Sushi;F,G;sushi|sashimi|суши|ролл|сашими|סושי
+Poke;F,G,V;poke bowl|=poke|=поке|פוקה
+Hummus;L;hummus|houmous|хумус|חומוס
+Falafel;L,X;falafel|фалафел|פלאפל
+Lentils;L;lentil|=dal|=dhal|чечевиц|עדשים
+Beans;L;bean|фасол|=бобы|бобов|שעועית|לוביה
+Chickpeas;L;chickpea|=нут|=нута|=нутом|גרגירי חומוס
+Peas;L;=pea|=peas|горох|горош|אפונה
+Soy;L;edamame|эдамаме|=soy|соев|סויה
+Mujaddara;L,G;mujaddara|mujadara|маджадр|מגדרה
+Cholent;P,L,G;cholent|hamin|чолнт|хамин|חמין|צולנט
+Milk;D;milk|молок|=חלב
+Yogurt;D;yogurt|yoghurt|kefir|йогурт|кефир|ряженк|айран|простокваш|יוגורט
+Cheese;D;cheese|feta|mozzarel|parmesan|halloumi|cottage|ricotta|=сыр|=сыра|=сыром|=сыры|сырок|брынз|фета|моцарел|пармезан|халуми|творог|творож|рикотт|גבינ|קוטג|חלומי|צפתית|בולגרית
+Syrniki;D,G;syrniki|сырник|запеканк
+Cream & butter;D;butter|cream|sour cream|сливк|сметан|сливочн|שמנת|חמאה
+Labneh;D;labneh|labaneh|лабане|לבנה
+Ice cream;S,D;ice cream|gelato|морожен|גלידה
+Malabi;S,D;malabi|малаби|מלבי
+Salad;V;salad|салат|винегрет|оливье|tabbouleh|табуле|סלט|טאבולה
+Vegetables;V;vegetable|veggie|veg|овощ|ירקות|=ירק
+Tomato;V;tomato|помидор|томат|matbucha|матбух|עגבני|מטבוחה
+Cucumber;V;cucumber|огур|מלפפון
+Pepper;V;bell pepper|=pepper|=peppers|болгарский перец|=перец|=перца|перцы|גמבה|פלפל
+Carrot;V;carrot|морков|=גזר
+Cabbage & broccoli;V;cabbage|broccoli|cauliflower|kimchi|капуст|брокколи|кимчи|כרוב|ברוקולי|כרובית
+Onion;V;onion|=лук|=лука|=луком|=בצל
+Greens;V;spinach|kale|greens|lettuce|arugula|rocket|шпинат|зелень|руккол|листья салата|תרד|חסה|רוקט
+Zucchini & eggplant;V;zucchini|courgette|eggplant|aubergine|кабач|цукини|баклажан|חציל|קישוא
+Beet;V;beet|свекл|борщ|=סלק
+Pumpkin;V;pumpkin|squash|тыкв|דלעת
+Mushrooms;V;mushroom|гриб|шампиньон|פטריות|פטריה
+Avocado;V;avocado|guacamole|авокадо|гуакамол|אבוקדו
+Corn;V;=corn|кукуруз|תירס
+Soup;V;soup|=суп|=супа|=супом|супчик|=щи|солянк|бульон|окрошк|minestrone|том ям|tom yum|מרק
+Stew;V;stew|ratatouille|рагу|рататуй|голубц|תבשיל
+Olives & pickles;V;olive|pickle|оливк|маслин|солен|квашен|זית|זיתים|חמוצים|כבוש
+Shakshuka;P,V;shakshuka|шакшук|שקשוקה
+Sabich;P,V,G;sabich|сабих|סביח
+Fruit;R;fruit|фрукт|=פרי|פירות
+Apple;R;apple|яблок|תפוח
+Banana;R;banana|банан|בננה
+Citrus;R;orange|tangerine|clementine|mandarin|grapefruit|lemon|апельсин|мандарин|грейпфрут|лимон|помело|תפוז|קלמנטינ|לימון|אשכולית|פומלה
+Berries;R;berr|strawberr|blueberr|raspberr|ягод|клубник|малин|черник|голубик|смородин|=תות|תותים|אוכמניות|=פטל
+Grapes;R;grape|виноград|ענבים
+Stone fruit;R;=pear|=pears|peach|=plum|=plums|apricot|nectarine|cherry|cherries|груш|персик|=слива|=сливы|=сливу|абрикос|нектарин|вишн|черешн|=אגס|אפרסק|שזיף|משמש|דובדבן
+Melon;R;melon|watermelon|арбуз|=дыня|=дыни|=дыню|אבטיח|=מלון
+Tropical fruit;R;mango|pineapple|kiwi|pomegranate|persimmon|манго|ананас|киви|=гранат|хурм|מנגו|אננס|קיווי|רימון|אפרסמון
+Dried fruit;R;dates|raisin|prune|финик|изюм|кураг|чернослив|сухофрукт|תמר|תמרים|צימוק
+Smoothie;R;smoothie|смузи|שייק
+Bread;G;bread|toast|=rye|хлеб|тост|батон|лаваш|лепешк|לחם|טוסט
+Challah;G;challah|hallah|=хала|=халу|=халы|=халой|=хале|=חלה
+Bun;G;=bun|bagel|baguette|roll|булк|булочк|бейгл|багет|בייגל|לחמני|באגט
+Pita;G;=pita|=pitas|laffa|=пита|=питу|=питы|=пите|=питой|лафа|פיתה|פיתות|לאפה
+Pasta;G;pasta|spaghetti|noodle|ramen|lasagn|pad thai|=wok|макарон|паст|спагет|лапш|рамен|лазань|=вок|פסטה|ספגטי|אטריות|לזניה|נודלס
+Rice;G;rice|risotto|=рис|=риса|=рисом|=рисе|ризотто|=אורז
+Plov;G,P;plov|pilaf|плов
+Buckwheat;G;buckwheat|гречк|=греча|=гречу|כוסמת
+Oatmeal;G;=oat|oatmeal|porridge|granola|muesli|овсян|геркулес|=каша|=кашу|=каши|=кашей|гранол|мюсли|שיבולת|דייסה|גרנולה|קוואקר
+Cereal;G;cereal|cornflakes|хлопья|хлопь|קורנפלקס|דגני בוקר
+Other grains;G;quinoa|bulgur|couscous|ptitim|киноа|булгур|кускус|птитим|перловк|пшен|полент|polenta|קינואה|בורגול|קוסקוס|פתיתים
+Sandwich;G;sandwich|сэндвич|сендвич|бутерброд|כריך|סנדוויץ
+Wrap;G;wrap|tortilla|burrito|taco|quesadilla|тортиль|буррито|бурито|=тако|кесадиль|טורטיה
+Pizza;G,D;pizza|пицц|פיצה
+Dumplings;G,P;dumpling|gyoza|dim sum|пельмен|вареник|=манты|хинкал|гедза|גיוזה|כיסונים|קובה|kubbeh|=кубэ
+Pancakes;G;pancake|crepe|waffle|блин|оладь|вафл|פנקייק|בלינצס|וופל
+Savoury pastry;G,X;burekas|bourekas|khachapuri|quiche|=pie|jachnun|malawach|бурекас|хачапур|пирожок|пирожк|пирог|=киш|джахнун|малауах|самс|чебурек|בורקס|גחנון|מלאווח|פשטידה
+Croissant & pastries;G,S;croissant|danish|rugelach|cinnamon roll|круассан|слойк|ругелах|синнабон|плюшк|ватрушк|קרואסון|רוגלך|מאפה
+Potato;G;sweet potato|potato|сладкий картоф|картош|картоф|=пюре|батат|драник|תפוח אדמה|תפוא|בטטה|פירה
+Fries;G,X;fries|=фри|ציפס
+Nuts;N;=nut|almond|walnut|cashew|pistachio|peanut|hazelnut|pecan|coconut|орех|орешк|миндал|кешью|фисташк|арахис|фундук|кокос|אגוז|שקד|קשיו|פיסטוק|בוטנים|קוקוס
+Peanut butter;N;peanut butter|арахисовая паст|арахисовой паст|арахисовую паст|חמאת בוטנים
+Seeds;N;seed|chia|sesame|семечк|=семена|=чиа|кунжут|גרעינים|שומשום|ציה
+Tahini;N;tahini|tahina|тхин|тахин|טחינה
+Chocolate;S;chocolate|nutella|шоколад|нутелл|שוקולד|נוטלה
+Cake;S;cake|muffin|brownie|cupcake|=торт|=торта|=тортом|тортик|пирожн|=кекс|кексик|маффин|брауни|чизкейк|עוגה|עוגת|מאפין|בראוניז
+Cookies;S;cookie|biscuit|печень|пряник|עוגי|ביסקוויט
+Sweets;S;candy|sweets|dessert|=jam|honey|halva|конфет|сладост|=сладкое|мармелад|зефир|халв|десерт|варень|джем|=мед|=меда|=медом|батончик|ממתק|סוכרי|קינוח|ריבה|=דבש|חלבה|קרמבו
+Donut;S,X;donut|doughnut|sufgani|пончик|суфгани|סופגני
+Fried food;X;fried|deep-fried|жарен|во фритюр|מטוגן
+Fast food;X;mcdonald|=kfc|fast food|nugget|макдон|фастфуд|наггетс|נאגטס|מקדונלדס
+Salty snacks;X;chips|crisps|popcorn|bamba|bisli|чипс|сухарик|попкорн|бамба|במבה|ביסלי|פופקורן|צ׳יפס
+Coffee;C;coffee|espresso|americano|кофе|эспрессо|американо|קפה|אספרסו
+Latte;C,D;latte|cappuccino|flat white|латте|капучино|=раф|флэт|הפוך|קפוצינו|לאטה
+Tea;C;=tea|matcha|=чай|=чая|=чаю|=чаем|матча|=תה|מאצה
+Water;W;=water|=вода|=воды|=воду|=водой|=מים
+Juice & soda;U;juice|soda|=cola|coke|lemonade|sprite|fanta|energy drink|red bull|=сок|=сока|=соком|=кола|=колу|=колы|газировк|лимонад|энергетик|מיץ|קולה|לימונדה
+Alcohol;A;=wine|beer|cocktail|vodka|whisky|whiskey|champagne|prosecco|aperol|=вино|=вина|=вином|=пиво|=пива|коктейл|водк|виски|шампанск|просекко|апероль|=יין|בירה|קוקטייל`;
+const HEB=/[א-ת]/,HPRE="והבלמשכ";
+const foodNorm=t=>String(t==null?"":t).toLowerCase().replace(/ё/g,"е").replace(/[֑-ׇ]/g,"").replace(/['’`׳״"]/g,"").replace(/\s+/g," ");
+const DICT=FOODS.split("\n").map(l=>{const p=l.split(";"),e={name:p[0],g:p[1].split(","),ph:[],ex:[],st:[]};p[2].split("|").forEach(x=>{x=foodNorm(x);if(x[0]==="=")e.ex.push(x.slice(1));else if(x.indexOf(" ")>=0||x.indexOf("-")>=0)e.ph.push(x);else if(x.length<=3)e.ex.push(x);else e.st.push(x)});return e});
+function tokForms(tok){const f=[tok];if(HEB.test(tok)){if(tok.length>2&&HPRE.indexOf(tok[0])>=0){f.push(tok.slice(1));if(tok.length>3&&HPRE.indexOf(tok[1])>=0)f.push(tok.slice(2))}}return f}
+function entryHit(e,toks){
+  for(const t of toks){for(const f of tokForms(t)){
+    for(const x of e.ex){if(f===x||f===x+"s"||(HEB.test(x)&&(f===x+"ים"||f===x+"ות")))return true}
+    for(const x of e.st){if(f.indexOf(x)===0)return true}
+  }}
+  return false;
+}
+const FCACHE={};
+function myWords(){return(Array.isArray(get("core").foodWords)?get("core").foodWords:[]).filter(x=>x&&typeof x==="object"&&x.w)}
+function foodScan(text){
+  const mine=myWords(),key=mine.length+"|"+mine.map(x=>x.w+x.g).join(",")+"|"+text;if(FCACHE[key])return FCACHE[key];
+  let t=" "+foodNorm(text)+" ";const items={},groups={};
+  const add=(n,g)=>{items[n]=1;g.forEach(x=>{if(FG[x]&&x!=="O")groups[x]=1})};
+  mine.forEach(m=>{const w=foodNorm(m.w);if(w&&t.indexOf(w)>=0)add(m.w,[m.g])});
+  DICT.forEach(e=>{e.ph.forEach(p=>{if(t.indexOf(p)>=0){add(e.name,e.g);t=t.split(p).join(" ")}})});
+  const toks=t.split(/[^a-zа-яא-ת0-9]+/).filter(Boolean);
+  if(toks.length)DICT.forEach(e=>{if(!items[e.name]&&entryHit(e,toks))add(e.name,e.g)});
+  return FCACHE[key]={items:Object.keys(items),groups:groups};
+}
+const dayFoodText=ds=>{const f=dayR(ds).food;return f&&typeof f==="object"?["b","l","d","s"].map(k=>f[k]||"").join(" . ").trim():""};
+const dayHasFood=ds=>{const f=dayR(ds).food;return !!(f&&typeof f==="object"&&(f.b||f.l||f.d||f.s))};
+/* how a day felt: feelings from the food log plus a few symptoms from the tracker */
+function daySignals(ds){
+  const d=dayR(ds),o={},fl=d.food&&Array.isArray(d.food.feel)?d.food.feel:[],sy=Array.isArray(d.sym)?d.sym:[];
+  fl.forEach(k=>{const c=FEELS.filter(x=>x[0]===k)[0],m=c?null:myFeels().filter(x=>"c_"+x.id===k)[0];if(k==="satisfied"||k==="energised")return;if(c)o[c[1]]=1;else if(m)o[m.name]=1});
+  if(sy.indexOf("bloat")>=0)o.Bloated=1;if(sy.indexOf("nausea")>=0)o.Queasy=1;if(sy.indexOf("acne")>=0)o.Acne=1;if(sy.indexOf("headache")>=0)o.Headache=1;
+  return Object.keys(o);
+}
+function foodPatterns(){
+  const days=[];for(let i=0;i<90;i++){const ds=addDays(TODAY,-i);if(dayHasFood(ds))days.push(ds)}
+  const eaten={},sig={},hit={};
+  days.forEach(ds=>{const it=foodScan(dayFoodText(ds)).items;it.forEach(n=>{eaten[n]=(eaten[n]||0)+1});
+    const s=daySignals(ds);if(daySignals(addDays(ds,1)).indexOf("Acne")>=0&&s.indexOf("Acne")<0)s.push("Acne");
+    s.forEach(k=>{sig[k]=(sig[k]||0)+1;it.forEach(n=>{const id=k+"\u0001"+n;hit[id]=(hit[id]||0)+1})})});
+  const out={};
+  Object.keys(sig).forEach(k=>{if(sig[k]<2)return;const base=sig[k]/days.length,rows=[];
+    Object.keys(eaten).forEach(n=>{const w=hit[k+"\u0001"+n]||0;if(w>=2&&w/eaten[n]>=Math.max(.5,base+.15))rows.push({n:n,w:w,t:eaten[n]})});
+    rows.sort((a,b)=>b.w/b.t-a.w/a.t||b.w-a.w);if(rows.length)out[k]={days:sig[k],rows:rows.slice(0,4)}});
+  return{logged:days.length,sig:out};
+}
+function foodInsights(ds){
+  if(!dayHasFood(ds)&&!foodPatterns().logged)return '<p class="small" style="margin:0">Write down a meal and the planner will sort it into food groups, suggest what could round the day out, and over time show which foods tend to come with bloating, breakouts or other feelings.</p>';
+  let h="";const f=dayR(ds).food||{},scan=foodScan(dayFoodText(ds)),g=scan.groups,pat=foodPatterns();
+  if(dayHasFood(ds)){
+    const core=[["Protein",g.P||g.F||g.L],["Vegetables",g.V],["Fruit",g.R],["Grains",g.G],["Dairy",g.D]];
+    h+='<p class="sub">This day</p><div class="chips">'+core.map(x=>'<span class="fgc'+(x[1]?" on":"")+'">'+x[0]+'</span>').join("")+'</div>'+
+      (scan.items.length?'<p class="small" style="margin:8px 0 0">Recognised: '+esc(scan.items.join(", "))+'.</p>':'<p class="small" style="margin:8px 0 0">None of these words are in the built-in list yet. You can teach the planner your own below.</p>');
+    const tips=[];
+    if(scan.items.length){
+      if(!g.V)tips.push("No vegetables spotted today. A salad or some cut veg with the next meal would round it out.");
+      if(!(g.P||g.F||g.L))tips.push("Not much protein today. Eggs, chicken, fish, tofu, lentils or hummus are easy adds.");
+      if(!g.R)tips.push("No fruit yet. A piece of fruit works well as a snack.");
+      if(!f.b&&(f.l||f.d)&&(ds<TODAY||new Date().getHours()>=12))tips.push("Breakfast is empty. If you skipped it, something small with protein can steady the morning.");
+      if(!tips.length&&g.G)tips.push("Nice spread: protein, vegetables, fruit and grains are all there.");
+    }
+    scan.items.forEach(n=>{Object.keys(pat.sig).forEach(k=>{const r=pat.sig[k].rows.filter(x=>x.n===n)[0];if(r)tips.unshift("Heads-up: "+n+" came with “"+k+"” on "+r.w+" of the "+r.t+" days you logged it.")})});
+    if(tips.length)h+='<ul class="tips">'+tips.slice(0,4).map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul>';
+  }
+  const wk=[];for(let i=0;i<7;i++){const d=addDays(ds,-i);if(dayHasFood(d))wk.push(foodScan(dayFoodText(d)).groups)}
+  if(wk.length>=2){
+    const cnt=k=>wk.filter(x=>k.split("").some(c=>x[c])).length,rows=[["Protein","PFL"],["Vegetables","V"],["Fruit","R"],["Fish","F"],["Legumes","L"]];
+    h+='<p class="sub">Last 7 days · '+wk.length+' logged</p>'+rows.map(r=>{const n=cnt(r[1]);return '<div class="fgrow"><span>'+r[0]+'</span><span class="bar"><i style="width:'+Math.round(n/wk.length*100)+'%"></i></span><b>'+n+'/'+wk.length+'</b></div>'}).join("");
+    const wt=[];
+    if(wk.length>=4){if(!cnt("F"))wt.push("No fish this week. Once or twice a week is a common aim.");if(!cnt("L"))wt.push("No beans, lentils or hummus this week.");if(cnt("V")<wk.length/2)wt.push("Vegetables showed up on fewer than half of the days.");if(cnt("R")<wk.length/2)wt.push("Fruit showed up on fewer than half of the days.")}
+    if(wt.length)h+='<ul class="tips">'+wt.slice(0,3).map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul>';
+  }
+  const ks=Object.keys(pat.sig);
+  h+='<p class="sub">Food and how you felt</p>'+(ks.length?ks.map(k=>'<div class="fpat"><b>'+esc(k)+'</b> <span class="small">· '+pat.sig[k].days+' days</span><div class="small">Often on days with '+pat.sig[k].rows.map(r=>esc(r.n)+" ("+r.w+" of "+r.t+")").join(", ")+'.</div></div>').join("")+'<p class="small" style="margin:8px 0 0">Counted over your last 90 days. For Acne the day before counts too. These are things that showed up together, worth watching, not proof of a cause.</p>'
+    :'<p class="small" style="margin:0">Nothing stands out yet. Keep marking how you felt (and symptoms like Bloating or Acne above), and once a food has come with the same feeling at least twice it will be listed here.</p>');
+  const mine=myWords();
+  h+='<p class="sub">Teach it your own words</p>'+(mine.length?'<div class="chips" style="margin-bottom:8px">'+mine.map(m=>'<span class="tgw"><span class="fgc on">'+esc(m.w)+' · '+esc(FG[m.g]||"Other")+'</span><button class="x" data-act="wordDel" data-id="'+m.id+'" aria-label="Forget '+esc(m.w)+'">×</button></span>').join("")+'</div>':'')+
+    '<form class="addrow" data-form="foodWord" style="margin-top:0"><input class="field" id="fwWord" name="w" placeholder="A dish or food, any language" maxlength="30" autocomplete="off"><select class="field" id="fwGroup" name="g" aria-label="Food group" style="flex:1 1 120px">'+Object.keys(FG).map(k=>'<option value="'+k+'">'+FG[k]+'</option>').join("")+'</select><button class="btn">Add</button></form>'+
+    '<p class="small" style="margin:8px 0 0">The planner matches words from a built-in list in English, Russian and Hebrew. It does not understand sentences or amounts, so treat this as a rough guide, not dietary advice.</p>';
+  return h;
+}
 const MEALS=[["b","Breakfast"],["l","Lunch"],["d","Dinner"],["s","Snacks"]];
 const FEELS=[["energised","Energised"],["satisfied","Satisfied"],["hungry","Still hungry"],["heavy","Heavy"],["bloated","Bloated"],["sleepy","Sleepy"],["queasy","Queasy"]];
 const myFeels=()=>(Array.isArray(get("core").feels)?get("core").feels:[]).filter(x=>x&&typeof x==="object"&&x.name);
@@ -551,6 +742,7 @@ function rFood(){
       myFeels().map(x=>{const k="c_"+x.id,o=fl.indexOf(k)>=0;return '<span class="tgw"><button class="tg'+(o?" on":"")+'" data-act="feel" data-k="'+k+'" aria-pressed="'+o+'">'+esc(x.name)+'</button><button class="x" data-act="feelDel" data-id="'+x.id+'" aria-label="Remove '+esc(x.name)+' from the list">×</button></span>'}).join("")+'</div>'+
     '<form class="addrow" data-form="feel" style="margin-top:8px"><input class="field" id="feelNew" name="name" placeholder="+ add your own" maxlength="30" autocomplete="off"><button class="btn">Add</button></form>'+
     '<label class="meal" for="fdnote" style="margin-top:12px"><span>Note</span><input class="field" id="fdnote" data-in="food" data-k="note" value="'+esc(f.note||"")+'" placeholder="Anything worth remembering" autocomplete="off"></label>'+
+    '<div id="foodIns" style="margin-top:14px">'+foodInsights(ds)+'</div>'+
     '<div class="addrow"><button class="btn" data-act="foodOff">Turn off food log</button></div><p class="small" style="margin:8px 0 0">Turning it off only hides this card. Your entries are kept.</p>';
 }
 function rSymptoms(c){
@@ -712,6 +904,7 @@ document.addEventListener("click",e=>{
     case"foodOn":core.foodOn=true;touch("core");break;
     case"foodOff":core.foodOn=false;touch("core");break;
     case"feelDel":core.feels=myFeels().filter(x=>x.id!==id);touch("core");break;
+    case"wordDel":core.foodWords=myWords().filter(x=>x.id!==id);touch("core");break;
     case"foodPrev":st.food=addDays(st.food,-1);break;
     case"foodNext":if(st.food<TODAY)st.food=addDays(st.food,1);break;
     case"feel":{day=dayW(st.food);day.food=day.food&&typeof day.food==="object"?day.food:{};const fa=Array.isArray(day.food.feel)?day.food.feel:[],k=el.dataset.k,i=fa.indexOf(k);if(i>=0)fa.splice(i,1);else if(FEELS.some(x=>x[0]===k)||myFeels().some(x=>"c_"+x.id===k))fa.push(k);day.food.feel=fa;saveDay(st.food);break}
@@ -780,6 +973,7 @@ document.addEventListener("submit",e=>{
     case"habit":if(!val("name"))return;core.habits.push({id:uid6(),name:val("name"),group:f.dataset.group});touch("core");break;
     case"med":if(!val("name"))return;core.meds=Array.isArray(core.meds)?core.meds:[];core.meds.push({id:uid6(),name:val("name").slice(0,80),time:okT(val("time"))?val("time"):""});touch("core");break;
     case"feel":{const n=val("name").slice(0,30);if(!n)return;core.feels=myFeels();if(!core.feels.some(x=>x.name.toLowerCase()===n.toLowerCase()))core.feels.push({id:uid6(),name:n});touch("core");refocus="#feelNew";break}
+    case"foodWord":{const w=val("w").slice(0,30),g=val("g");if(!w||!FG[g])return;core.foodWords=myWords();if(!core.foodWords.some(x=>x.w.toLowerCase()===w.toLowerCase()))core.foodWords.push({id:uid6(),w:w,g:g});touch("core");break}
     case"hw":if(!val("title"))return;get("hw").items.push({id:uid6(),title:val("title"),course:val("course"),due:val("due"),time:val("due")&&okT(val("time"))?val("time"):"",done:false,sub:false});touch("hw");break;
     case"grade":{const s=parseFloat(val("score"));if(!val("course")||!isFinite(s))return;get("grades").items.push({id:uid6(),course:val("course"),title:val("title"),score:s,weight:parseFloat(val("weight"))||0});touch("grades");break}
     case"cycle":{const d=val("d"),c=get("cycle");if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>TODAY)return;c.starts=c.starts||[];if(c.starts.indexOf(d)<0)c.starts.push(d);touch("cycle");break}
@@ -790,6 +984,7 @@ document.addEventListener("submit",e=>{
   if(refocus){const r=$(refocus);if(r)r.focus()}
 });
 
+document.addEventListener("change",e=>{if(e.target&&e.target.dataset&&e.target.dataset.in==="food")setTimeout(()=>{pendingRender=false;requestRender()},80)});
 gReturn();
 window.addEventListener("hashchange",route);
 ["core","hw","grades","cycle"].forEach(get);
