@@ -113,6 +113,7 @@ function ahead(ds,c){
 }
 const okT=t=>/^\d\d:\d\d$/.test(t||"");
 const fmtT=t=>okT(t)?tfmt(new Date(2000,0,1,+t.slice(0,2),+t.slice(3))):"";
+const closed=x=>x.sub===true||(!!x.done&&x.sub===undefined);
 const inDays=n=>n===0?"today":n===1?"tomorrow":"in "+n+" days";
 const niceDate=ds=>{const d=parse(ds);return MONTHS[d.getMonth()].slice(0,3)+" "+d.getDate()};
 
@@ -312,7 +313,7 @@ function sanitizeDoc(k,d){
   d=JSON.parse(j);cleanIds(d,0);d._t=+d._t||0;
   if(d._ft&&typeof d._ft==="object"){Object.keys(d._ft).forEach(x=>{d._ft[x]=+d._ft[x]||0})}else delete d._ft;
   if(k==="hw"||k==="grades"){d.items=Array.isArray(d.items)?d.items.filter(x=>x&&typeof x==="object"):[];
-    d.items.forEach(x=>{if(k==="hw"){x.due=DATE.test(x.due)?x.due:"";x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:"";x.done=!!x.done;x.title=String(x.title||"");x.course=String(x.course||"")}else{x.score=+x.score||0;x.weight=+x.weight||0;x.course=String(x.course||"");x.title=String(x.title||"")}})}
+    d.items.forEach(x=>{if(k==="hw"){x.due=DATE.test(x.due)?x.due:"";x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:"";x.done=!!x.done;if("sub" in x)x.sub=!!x.sub;x.title=String(x.title||"");x.course=String(x.course||"")}else{x.score=+x.score||0;x.weight=+x.weight||0;x.course=String(x.course||"");x.title=String(x.title||"")}})}
   if(k==="cycle"){d.starts=(Array.isArray(d.starts)?d.starts:[]).filter(x=>DATE.test(x));d.len=+d.len||28;d.plen=+d.plen||5}
   if(k==="core"){d.habits=(Array.isArray(d.habits)?d.habits:[]).filter(x=>x&&typeof x==="object");d.habits.forEach(x=>{x.name=String(x.name||"");x.group=x.group==="sport"?"sport":"daily"});
     d.playlists=(Array.isArray(d.playlists)?d.playlists:[]).filter(x=>x&&typeof x==="object"&&/^https:\/\/\S+$/.test(x.url));d.playlists.forEach(x=>{x.name=String(x.name||"")});
@@ -409,7 +410,7 @@ function rToday(){
   h+='<p class="sub">To-do</p>';
   (day.todo||[]).forEach(t=>{h+='<div class="row"><input type="checkbox" class="check" id="dc'+t.id+'" data-act="todo" data-id="'+t.id+'" aria-label="Done"'+(t.d?" checked":"")+'><input class="line'+(t.d?" done":"")+'" id="dt'+t.id+'" data-in="todo" data-id="'+t.id+'" value="'+esc(t.t)+'"><button class="x" data-act="todoDel" data-id="'+t.id+'" aria-label="Delete task">×</button></div>'});
   h+='<form class="addrow" data-form="todo"><input class="field" id="todoNew" name="t" placeholder="+ add a task" autocomplete="off"><button class="btn">Add</button></form>';
-  const due=get("hw").items.filter(x=>x.due===ds&&!x.done);
+  const due=get("hw").items.filter(x=>x.due===ds&&!closed(x));
   if(due.length)h+='<p class="sub">Due this day</p>'+due.map(x=>'<div class="row" style="padding:5px 0"><span class="chip due late">Due</span><a href="#study" style="color:inherit">'+esc(x.title)+(x.course?" · "+esc(x.course):"")+(okT(x.time)?' <b>'+fmtT(x.time)+'</b>':"")+'</a></div>').join("");
   $("#lists").innerHTML=h;
   const e=day.energy==null?null:Math.max(0,Math.min(100,Math.round(+day.energy)||0));
@@ -457,7 +458,7 @@ function rMonth(){
   const hw=get("hw").items;let h=DOW.map(x=>'<div class="w">'+x[0]+'</div>').join("");
   for(let i=0;i<first.getDay();i++)h+="<span></span>";
   for(let d=1;d<=n;d++){const ds=st.month+"-"+pad(d),p=phaseOf(ds,c),day=dayR(ds);
-    const evs=eventsOn(ds),hasStudy=evs.some(e=>/^(uni|university|classes|study)$/i.test(e.cal)),hasEv=evs.some(e=>!/^(uni|university|classes|study|assignments|homework)$/i.test(e.cal)),hasHw=hw.some(x=>x.due===ds&&!x.done)||evs.some(e=>/^(assignments|homework)$/i.test(e.cal)),hasPlan=!!(day.focus||(day.todo&&day.todo.length)||(day.top&&day.top.some(t=>t&&t.t))||(day.sched&&Object.keys(day.sched).some(k=>day.sched[k])));
+    const evs=eventsOn(ds),hasStudy=evs.some(e=>/^(uni|university|classes|study)$/i.test(e.cal)),hasEv=evs.some(e=>!/^(uni|university|classes|study|assignments|homework)$/i.test(e.cal)),hasHw=hw.some(x=>x.due===ds&&!closed(x))||evs.some(e=>/^(assignments|homework)$/i.test(e.cal)),hasPlan=!!(day.focus||(day.todo&&day.todo.length)||(day.top&&day.top.some(t=>t&&t.t))||(day.sched&&Object.keys(day.sched).some(k=>day.sched[k])));
     h+='<button data-act="day" data-d="'+ds+'" class="'+(ds===TODAY?"t":"")+'" style="'+(p?"background:"+PH[p.key].color+";color:"+PH[p.key].fg:"")+'" aria-label="'+MONTHS[m]+" "+d+(p?", "+PH[p.key].name:"")+(hasHw?", homework due":"")+(hasStudy?", classes":"")+'">'+d+'<span class="dots">'+(hasHw?'<i></i>':"")+(hasStudy?'<i class="s"></i>':"")+(hasPlan||hasEv?'<i class="p"></i>':"")+'</span></button>'}
   h='<div class="cal">'+h+'</div><div class="legend"><span><i class="k"></i>Homework due</span><span><i class="k s"></i>Study</span><span><i class="k p"></i>Something planned</span><span><i class="sw" style="background:none;outline:2px solid var(--mango);outline-offset:1px;border:0"></i>Today</span>'+
     (c.starts.length?Object.keys(PH).map(k=>'<span><i class="sw" style="background:'+PH[k].color+'"></i>'+PH[k].name+'</span>').join(""):'<span>Log a period in Body to colour cycle phases</span>')+'</div>';
@@ -470,13 +471,14 @@ function rMonth(){
 
 /* ---------- render: study ---------- */
 function rStudy(){
-  const hw=get("hw").items.slice().sort((a,b)=>(a.done-b.done)||((a.due||"9")+(okT(a.time)?a.time:"99")).localeCompare((b.due||"9")+(okT(b.time)?b.time:"99")));
-  const open=hw.filter(x=>!x.done),late=open.filter(x=>x.due&&x.due<TODAY).length;
+  const hw=get("hw").items.slice().sort((a,b)=>(closed(a)-closed(b))||((a.due||"9")+(okT(a.time)?a.time:"99")).localeCompare((b.due||"9")+(okT(b.time)?b.time:"99")));
+  const open=hw.filter(x=>!closed(x)),late=open.filter(x=>x.due&&x.due<TODAY).length;
   $("#hwsum").textContent=open.length+" open"+(late?" · "+late+" overdue":"");
   $("#hw").innerHTML='<form class="addrow" data-form="hw" style="margin:0 0 8px"><input class="field" id="hwTitle" name="title" placeholder="Assignment" autocomplete="off" required><input class="field" id="hwCourse" name="course" placeholder="Course" autocomplete="off"><input class="field" id="hwDue" name="due" type="date" aria-label="Deadline date" min="'+MIN+'"><input class="field" id="hwTime" name="time" type="time" aria-label="Deadline time, optional" style="flex:1 1 110px"><button class="btn solid">Add</button></form>'+
     (hw.length?hw.map(x=>{let lab="No deadline",cls="";
-      if(x.due){const n=diffDays(x.due,TODAY);const nowT=pad(new Date().getHours())+":"+pad(new Date().getMinutes()),past=n===0&&okT(x.time)&&x.time<nowT;lab=n<0?"Overdue "+(-n)+(n===-1?" day":" days"):past?"Overdue":"Due "+inDays(n);cls=n<0||past?" late":n<=3?" soon":"";if(x.done){lab=niceDate(x.due);cls=""}}
-      return '<div class="hwrow"><input type="checkbox" class="check" id="hw'+x.id+'" data-act="hwDone" data-id="'+x.id+'" aria-label="Done"'+(x.done?" checked":"")+'><div class="tx'+(x.done?" done":"")+'"><b>'+esc(x.title)+'</b><span class="small muted">'+esc(x.course||"")+(x.due&&!x.done?(x.course?" · ":"")+niceDate(x.due)+' <input type="time" class="tm" id="ht'+x.id+'" data-in="hwTime" data-id="'+x.id+'" value="'+(okT(x.time)?x.time:"")+'" aria-label="Deadline time">':"")+'</span></div><span class="chip due'+cls+'">'+lab+'</span>'+(GC.mcp&&x.due&&!x.done?'<button class="cb" data-act="hwCal" data-id="'+x.id+'"'+(x.gc?' disabled aria-label="Already sent to Google">'+(GC.tasks?"✓ task":"✓ cal"):' aria-label="Send deadline to Google">'+(GC.tasks?"+ task":"+ cal"))+'</button>':'')+'<button class="x" data-act="hwDel" data-id="'+x.id+'" aria-label="Delete">×</button></div>'}).join("")
+      if(x.due){const n=diffDays(x.due,TODAY);const nowT=pad(new Date().getHours())+":"+pad(new Date().getMinutes()),past=n===0&&okT(x.time)&&x.time<nowT;lab=n<0?"Overdue "+(-n)+(n===-1?" day":" days"):past?"Overdue":"Due "+inDays(n);cls=n<0||past?" late":n<=3?" soon":"";if(closed(x)){lab="Submitted";cls=""}else if(x.done)lab="Done · "+lab.replace(/^Due /,"submit ")}else if(closed(x))lab="Submitted";
+      const cl=closed(x);
+      return '<div class="hwrow"><div class="tx'+(cl?" done":"")+'"><b>'+esc(x.title)+'</b><span class="small muted">'+esc(x.course||"")+(x.due&&!cl?(x.course?" · ":"")+niceDate(x.due)+' <input type="time" class="tm" id="ht'+x.id+'" data-in="hwTime" data-id="'+x.id+'" value="'+(okT(x.time)?x.time:"")+'" aria-label="Deadline time">':"")+'</span></div><span class="chip due'+cls+'">'+lab+'</span>'+(GC.mcp&&x.due&&!cl?'<button class="cb" data-act="hwCal" data-id="'+x.id+'"'+(x.gc?' disabled aria-label="Already sent to Google">'+(GC.tasks?"✓ task":"✓ cal"):' aria-label="Send deadline to Google">'+(GC.tasks?"+ task":"+ cal"))+'</button>':'')+'<button class="x" data-act="hwDel" data-id="'+x.id+'" aria-label="Delete">×</button><div class="hwchk"><label for="hw'+x.id+'"><input type="checkbox" class="check" id="hw'+x.id+'" data-act="hwDone" data-id="'+x.id+'"'+(x.done||cl?" checked":"")+'>Done</label><label for="hs'+x.id+'"><input type="checkbox" class="check" id="hs'+x.id+'" data-act="hwSub" data-id="'+x.id+'"'+(cl?" checked":"")+'>Submitted</label></div></div>'}).join("")
     :'<div class="empty">No homework logged. Add an assignment with its deadline and it will show up on the calendar and on the day it’s due.</div>');
   const gr=get("grades").items,by={};gr.forEach(x=>{(by[x.course]=by[x.course]||[]).push(x)});
   const avg=list=>{const w=list.every(x=>x.weight>0);let s=0,t=0;list.forEach(x=>{const k=w?+x.weight||0:1;s+=(+x.score||0)*k;t+=k});return{v:t?s/t:0,w:w,cover:w?t:null}};
@@ -587,7 +589,8 @@ document.addEventListener("click",e=>{
     case"focusDone":dayW(el.dataset.d).focusDone=el.checked;saveDay(el.dataset.d);break;
     case"habit":{day=dayW(el.dataset.d);day.habits=day.habits||{};if(day.habits[id])delete day.habits[id];else day.habits[id]=true;saveDay(el.dataset.d);break}
     case"habitDel":core.habits=core.habits.filter(h=>h.id!==id);touch("core");break;
-    case"hwDone":get("hw").items.forEach(x=>{if(x.id===id)x.done=el.checked});touch("hw");break;
+    case"hwDone":get("hw").items.forEach(x=>{if(x.id===id){x.done=el.checked;if(!el.checked||x.sub===undefined)x.sub=false}});touch("hw");break;
+    case"hwSub":get("hw").items.forEach(x=>{if(x.id===id){x.sub=el.checked;if(el.checked)x.done=true}});touch("hw");break;
     case"hwDel":{const h=get("hw");h.items=h.items.filter(x=>x.id!==id);touch("hw");break}
     case"grDel":{const g=get("grades");g.items=g.items.filter(x=>x.id!==id);touch("grades");break}
     case"cyDel":{const c=get("cycle");c.starts=(c.starts||[]).filter(x=>x!==el.dataset.d);touch("cycle");break}
@@ -641,7 +644,7 @@ document.addEventListener("submit",e=>{
     case"gclient":{const v=val("id");if(!/\.apps\.googleusercontent\.com$/.test(v)){toast("That doesn’t look like a client ID. It ends with .apps.googleusercontent.com");return}lsSet(LS+"gclient",v);break}
     case"todo":{if(!val("t"))return;const day=dayW(st.date);(day.todo=day.todo||[]).push({id:uid6(),t:val("t"),d:false});saveDay(st.date);refocus="#todoNew";break}
     case"habit":if(!val("name"))return;core.habits.push({id:uid6(),name:val("name"),group:f.dataset.group});touch("core");break;
-    case"hw":if(!val("title"))return;get("hw").items.push({id:uid6(),title:val("title"),course:val("course"),due:val("due"),time:val("due")&&okT(val("time"))?val("time"):"",done:false});touch("hw");break;
+    case"hw":if(!val("title"))return;get("hw").items.push({id:uid6(),title:val("title"),course:val("course"),due:val("due"),time:val("due")&&okT(val("time"))?val("time"):"",done:false,sub:false});touch("hw");break;
     case"grade":{const s=parseFloat(val("score"));if(!val("course")||!isFinite(s))return;get("grades").items.push({id:uid6(),course:val("course"),title:val("title"),score:s,weight:parseFloat(val("weight"))||0});touch("grades");break}
     case"cycle":{const d=val("d"),c=get("cycle");if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>TODAY)return;c.starts=c.starts||[];if(c.starts.indexOf(d)<0)c.starts.push(d);touch("cycle");break}
     case"bucket":{if(!val("t"))return;const s=f.dataset.s;core.bucket=core.bucket||{};(core.bucket[s]=core.bucket[s]||[]).push({id:uid6(),t:val("t"),d:false});touch("core");refocus="#bkNew";break}
