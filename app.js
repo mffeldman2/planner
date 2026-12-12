@@ -712,7 +712,7 @@ document.addEventListener("click",e=>{
     default:return;
   }
   render();
-  if(a==="bday"&&st.bmode==="sex"){const hb=document.querySelector('[data-act="bday"][data-d="'+el.dataset.d+'"] .hrt');if(hb){hb.classList.add("pop");const r=hb.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,5)}}
+  if(a==="bday"&&st.bmode==="sex"){const hb=document.querySelector('[data-act="bday"][data-d="'+el.dataset.d+'"] .hrt');if(hb)hb.classList.add("pop")}
 });
 document.addEventListener("input",e=>{
   const el=e.target,k=el.dataset&&el.dataset.in;if(!k)return;const v=el.value;let day;

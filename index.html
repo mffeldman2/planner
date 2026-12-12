@@ -283,7 +283,8 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 .bcal button.pre{border:2px dashed var(--mango)}
 .bcal button:disabled{opacity:.55;cursor:default}
 .bcal button:hover .hrt,.bcal button:focus-visible .hrt,.legend span:hover .hrt{animation:beat 1.6s ease-in-out infinite}
-.hrt.pop{animation:beat 1.4s ease-in-out 2}
+.hrt.pop{animation:grow .6s ease-out}
+@keyframes grow{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes beat{0%,55%,100%{transform:scale(1)}18%{transform:scale(1.2)}34%{transform:scale(1.04)}46%{transform:scale(1.14)}}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
 #fx i{position:absolute;width:7px;height:7px;margin:-3px;border-radius:50%;opacity:0;animation:fly 1.5s ease-out forwards}
@@ -331,7 +332,7 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 <div id="toast" role="status" hidden></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 15</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 16</p>
 
 </div>
 
