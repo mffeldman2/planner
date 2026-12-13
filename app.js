@@ -32,7 +32,8 @@ function defaults(key){
   if(key==="cycle")return{starts:[],len:28,plen:5};
   return{days:{}};
 }
-function lsSave(key){try{localStorage.setItem(LS+key,JSON.stringify(mem[key]))}catch(e){}}
+let REV=0;
+function lsSave(key){REV++;try{localStorage.setItem(LS+key,JSON.stringify(mem[key]))}catch(e){}}
 function get(key){
   if(!mem[key]){
     let v=null;try{v=JSON.parse(localStorage.getItem(LS+key))}catch(e){}
@@ -91,8 +92,18 @@ const PH={
   ovu:{name:"Ovulatory",season:"Inner summer",color:"var(--ice)",fg:"var(--coffee)",now:"Often the peak for energy and for being around people. Good days for presentations, group work and big sessions at the gym.",soon:"Often the most energetic, social days of the cycle."},
   lut:{name:"Luteal",season:"Inner autumn",color:"var(--coffee)",fg:"var(--oat)",now:"Energy may taper, and the last days can bring PMS. Finish what’s open, plan steadier workouts, sleep a little more.",soon:"Energy often starts to taper. A good moment to wrap things up."}
 };
+/* the first day of each run of days marked as period, so the calendar marks alone are enough */
+let MS={rev:-1,v:[]};
+function markedStarts(){
+  if(MS.rev===REV)return MS.v;
+  const out=[];let prev=false;
+  for(let i=420;i>=0;i--){const ds=addDays(TODAY,-i),f=hasFlow(dayR(ds).flow);
+    if(f&&!prev&&(!out.length||diffDays(ds,out[out.length-1])>=10))out.push(ds);prev=f}
+  MS={rev:REV,v:out};return out;
+}
 function cyc(){
-  const c=get("cycle"),starts=(Array.isArray(c.starts)?c.starts:[]).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)).sort(),setLen=numIn(c.len,20,45,28),setPl=numIn(c.plen,2,10,5);
+  const c=get("cycle"),manual=(Array.isArray(c.starts)?c.starts:[]).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)),marked=markedStarts(),
+    starts=marked.concat(manual.filter(x=>!marked.some(m=>Math.abs(diffDays(m,x))<10))).sort(),setLen=numIn(c.len,20,45,28),setPl=numIn(c.plen,2,10,5);
   /* predictions learn from the last six cycles once two full ones are logged; the settings are the fallback */
   const lens=[];for(let i=0;i<starts.length-1;i++){const n=diffDays(starts[i+1],starts[i]);if(n>=15&&n<=60)lens.push(n)}
   const lastL=lens.slice(-6),pls=[];
@@ -493,7 +504,7 @@ function rStudy(){
   const hw=get("hw").items.slice().sort((a,b)=>(closed(a)-closed(b))||((a.due||"9")+(okT(a.time)?a.time:"99")).localeCompare((b.due||"9")+(okT(b.time)?b.time:"99")));
   const open=hw.filter(x=>!closed(x)),late=open.filter(x=>x.due&&x.due<TODAY).length;
   $("#hwsum").textContent=open.length+" open"+(late?" · "+late+" overdue":"");
-  $("#hw").innerHTML='<form class="addrow" data-form="hw" style="margin:0 0 8px"><input class="field" id="hwTitle" name="title" placeholder="Assignment" autocomplete="off" required><input class="field" id="hwCourse" name="course" placeholder="Course" autocomplete="off"><input class="field" id="hwDue" name="due" type="date" aria-label="Deadline date" min="'+MIN+'"><input class="field" id="hwTime" name="time" type="time" aria-label="Deadline time, optional" style="flex:1 1 110px"><button class="btn solid">Add</button></form>'+
+  $("#hw").innerHTML='<form class="addrow" data-form="hw" style="margin:0 0 8px"><input class="field" id="hwTitle" name="title" placeholder="Assignment" autocomplete="off" required><input class="field" id="hwCourse" name="course" placeholder="Course" autocomplete="off"><input class="field" id="hwDue" name="due" type="date" aria-label="Deadline date" min="'+MIN+'"><label class="tlab" for="hwTime">at<input class="field" id="hwTime" name="time" type="time" aria-label="Deadline time, optional"></label><button class="btn solid">Add</button></form>'+
     (hw.length?hw.map(x=>{let lab="No deadline",cls="";
       if(x.due){const n=diffDays(x.due,TODAY);const nowT=pad(new Date().getHours())+":"+pad(new Date().getMinutes()),past=n===0&&okT(x.time)&&x.time<nowT;lab=n<0?"Overdue "+(-n)+(n===-1?" day":" days"):past?"Overdue":"Due "+inDays(n);cls=n<0||past?" late":n<=3?" soon":"";if(closed(x)){lab="Submitted";cls=""}else if(x.done)lab="Done · "+lab.replace(/^Due /,"submit ")}else if(closed(x))lab="Submitted";
       const cl=closed(x);
@@ -540,7 +551,7 @@ function rMeds(){
   const meds=Array.isArray(get("core").meds)?get("core").meds:[],tk=dayR(TODAY).meds||{};
   $("#medsum").textContent=meds.length?meds.filter(x=>tk[x.id]).length+" of "+meds.length+" taken today":"";
   $("#meds").innerHTML=(meds.length?medRows(TODAY,true):'<div class="empty">Nothing here yet. Add what you take and when, and a daily checkbox appears here and on Today.</div>')+
-    '<form class="addrow" data-form="med"><input class="field" id="medName" name="name" placeholder="Name, e.g. Vitamin D" autocomplete="off" required><input class="field" id="medTime" name="time" type="time" aria-label="Time you take it, optional" style="flex:1 1 110px"><button class="btn solid">Add</button></form>';
+    '<form class="addrow" data-form="med"><input class="field" id="medName" name="name" placeholder="Name, e.g. Vitamin D" autocomplete="off" required><label class="tlab" for="medTime">at<input class="field" id="medTime" name="time" type="time" aria-label="Time you take it, optional"></label><button class="btn solid">Add</button></form>';
 }
 /* ---------- food words: a built-in list in English, Russian and Hebrew; matching is by word, no AI ---------- */
 const FG={P:"Protein",F:"Fish",L:"Legumes",D:"Dairy",V:"Vegetables",R:"Fruit",G:"Grains & starches",N:"Nuts & seeds",S:"Sweets",X:"Fried / fast food",C:"Coffee / tea",W:"Water",A:"Alcohol",U:"Sweet drinks",O:"Other"};
@@ -798,7 +809,7 @@ function rBody(){
   $("#cycleLog").innerHTML='<form class="addrow" data-form="cycle" style="margin:0 0 12px"><input class="field" id="cyDate" name="d" type="date" max="'+TODAY+'" value="'+TODAY+'" aria-label="First day of period" required><button class="btn solid">Log start</button></form>'+
     '<div class="set"><label for="cyLen">Cycle length, days<input class="field" id="cyLen" data-in="cyLen" type="number" min="20" max="45" value="'+esc(raw.len==null?28:raw.len)+'"></label><label for="cyPlen">Period length, days<input class="field" id="cyPlen" data-in="cyPlen" type="number" min="2" max="10" value="'+esc(raw.plen==null?5:raw.plen)+'"></label></div>'+
     '<p class="small" style="margin:10px 0 0">'+(c.autoLen||c.autoPl?'Predictions now follow your own history: '+c.len+'-day cycle'+(c.autoLen?"":" (setting)")+', '+c.pl+'-day period'+(c.autoPl?"":" (setting)")+'. These two fields are only the fallback.':'These are used for predictions until two full cycles are logged. After that the planner uses your own averages.')+'</p>'+
-    '<p class="sub" style="margin-top:16px">Logged starts</p>'+(c.starts.length?c.starts.slice().reverse().map((s,i,arr)=>{const prev=arr[i+1];return '<div class="row" style="padding:6px 0;border-bottom:1px dashed var(--line)"><b>'+niceDate(s)+", "+s.slice(0,4)+'</b><span class="small muted" style="margin-left:auto">'+(prev?diffDays(s,prev)+"-day cycle":"")+'</span><button class="x" data-act="cyDel" data-d="'+s+'" aria-label="Remove">×</button></div>'}).join(""):'<div class="empty">Nothing logged yet.</div>')+
+    '<p class="sub" style="margin-top:16px">Logged starts</p>'+(c.starts.length?c.starts.slice().reverse().map((s,i,arr)=>{const prev=arr[i+1];return '<div class="row" style="padding:6px 0;border-bottom:1px dashed var(--line)"><b>'+niceDate(s)+", "+s.slice(0,4)+'</b><span class="small muted" style="margin-left:auto">'+(prev?diffDays(s,prev)+"-day cycle":"")+'</span>'+(hasFlow(dayR(s).flow)?'<span class="small" style="padding:0 8px">from calendar</span>':'<button class="x" data-act="cyDel" data-d="'+s+'" aria-label="Remove">×</button>')+'</div>'}).join(""):'<div class="empty">Nothing logged yet.</div>')+
     '<p class="small muted" style="margin:12px 0 0">Only you can see this. It’s stored in your private part of the planner.</p>';
 }
 function render(){rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal()}
