@@ -335,6 +335,7 @@ function sanitizeDoc(k,d){
   if(d._ft&&typeof d._ft==="object"){Object.keys(d._ft).forEach(x=>{d._ft[x]=+d._ft[x]||0})}else delete d._ft;
   if(k==="hw"||k==="grades"){d.items=Array.isArray(d.items)?d.items.filter(x=>x&&typeof x==="object"):[];
     d.items.forEach(x=>{if(k==="hw"){x.due=DATE.test(x.due)?x.due:"";x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:"";x.done=!!x.done;if("sub" in x)x.sub=!!x.sub;x.title=String(x.title||"");x.course=String(x.course||"")}else{x.score=+x.score||0;x.weight=+x.weight||0;x.course=String(x.course||"");x.title=String(x.title||"")}})}
+  if(k==="grades"){if(d.courses&&typeof d.courses==="object"&&!Array.isArray(d.courses)){Object.keys(d.courses).forEach(c=>{const o=d.courses[c];if(!o||typeof o!=="object"||c.length>60)delete d.courses[c];else d.courses[c]={exam:+o.exam||0,target:+o.target||90}})}else delete d.courses}
   if(k==="cycle"){d.starts=(Array.isArray(d.starts)?d.starts:[]).filter(x=>DATE.test(x));d.len=+d.len||28;d.plen=+d.plen||5}
   if(k==="core"){d.habits=(Array.isArray(d.habits)?d.habits:[]).filter(x=>x&&typeof x==="object");d.habits.forEach(x=>{x.name=String(x.name||"");x.group=x.group==="sport"?"sport":"daily"});
     d.feels=(Array.isArray(d.feels)?d.feels:[]).filter(x=>x&&typeof x==="object");d.feels.forEach(x=>{x.name=String(x.name||"").slice(0,30)});
@@ -515,7 +516,17 @@ function rStudy(){
   const names=Object.keys(by).sort();
   $("#grsum").textContent=names.length?"Average "+(names.reduce((s,n)=>s+avg(by[n]).v,0)/names.length).toFixed(1):"";
   $("#grades").innerHTML='<form class="addrow" data-form="grade" style="margin:0 0 4px"><input class="field" id="grCourse" name="course" placeholder="Course" autocomplete="off" required list="courses"><input class="field" id="grTitle" name="title" placeholder="Exam, quiz, paper" autocomplete="off"><input class="field" id="grScore" name="score" type="number" min="0" max="100" step="0.1" placeholder="Grade 0–100" required style="flex:1 1 90px"><input class="field" id="grWeight" name="weight" type="number" min="0" max="100" step="1" placeholder="Weight %" style="flex:1 1 90px"><button class="btn solid">Add</button></form><datalist id="courses">'+names.map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist>'+
-    (names.length?names.map(n=>{const a=avg(by[n]);return '<div class="course"><h3><input class="line cname" data-ch="grCourse" data-c="'+esc(n)+'" value="'+esc(n)+'" aria-label="Course name"><span class="num">'+a.v.toFixed(1)+'</span></h3><div class="bar"><i style="width:'+Math.max(0,Math.min(100,a.v))+'%"></i></div><div class="small muted">'+(a.w?"Weighted, "+a.cover+"% of the course graded so far":"Simple average. Add weights to every item for a weighted one")+'</div>'+
+    (names.length?names.map((n,ci)=>{const a=avg(by[n]),cs=(get("grades").courses||{})[n]||{},we=Math.max(0,Math.min(100,+cs.exam||0)),tg=Math.max(1,Math.min(100,+cs.target||90));
+      let need='<span>Enter how much the final test weighs to see the grade you need on it.</span>';
+      if(we>0){const rest=100-we,nd=(100*tg-rest*a.v)/we,best=(rest*a.v+we*100)/100,worst=rest*a.v/100,f=x=>(Math.round(x*10)/10).toString();
+        need=nd>100?'<b>'+tg+' is out of reach.</b> Even 100 on the test finishes the course at '+f(best)+'.'
+          :nd<=0?'<b>You are already there.</b> Any result on the test keeps the course at '+f(worst)+' or higher.'
+          :'<b>You need '+f(nd)+' on the test</b> to finish at '+tg+'. A perfect 100 would give '+f(best)+'.';
+        if(a.w&&a.cover+we>100)need+=' <span>The weights add up to more than 100%, so check them.</span>';
+        else if(a.w&&a.cover+we<100)need+=' <span>'+(100-a.cover-we)+'% of the course is not graded yet; this assumes it goes like your average so far.</span>';
+        else if(!a.w)need+=' <span>Counts your current average as the other '+rest+'% of the course.</span>'}
+      return '<div class="course"><h3><input class="line cname" data-ch="grCourse" data-c="'+esc(n)+'" value="'+esc(n)+'" aria-label="Course name"><span class="num">'+a.v.toFixed(1)+'</span></h3><div class="bar"><i style="width:'+Math.max(0,Math.min(100,a.v))+'%"></i></div><div class="small muted">'+(a.w?"Weighted, "+a.cover+"% of the course graded so far":"Simple average. Add weights to every item for a weighted one")+'</div>'+
+      '<div class="need"><label for="gx'+ci+'">Final test weighs <input class="line num" id="gx'+ci+'" type="number" min="0" max="100" step="1" inputmode="decimal" data-in="grExam" data-c="'+esc(n)+'" value="'+(we?we:"")+'" placeholder="–">%</label><label for="gg'+ci+'">aim for <input class="line num" id="gg'+ci+'" type="number" min="1" max="100" step="1" inputmode="decimal" data-in="grTarget" data-c="'+esc(n)+'" value="'+tg+'"></label></div><p class="small needout">'+need+'</p>'+
       by[n].map(x=>'<div class="grow"><input class="line" id="gt'+x.id+'" data-in="grTitle" data-id="'+x.id+'" value="'+esc(x.title||"")+'" placeholder="Exam, quiz, paper" aria-label="What the grade is for"><label class="gw" for="gw'+x.id+'"><input class="line num" id="gw'+x.id+'" type="number" min="0" max="100" step="1" inputmode="decimal" data-in="grWeight" data-id="'+x.id+'" value="'+(+x.weight>0?esc(+x.weight):"")+'" placeholder="–" aria-label="Weight, percent">%</label><input class="line num s" id="gs'+x.id+'" type="number" min="0" max="100" step="0.1" inputmode="decimal" data-in="grScore" data-id="'+x.id+'" value="'+esc(+x.score||0)+'" aria-label="Grade"><button class="x" data-act="grDel" data-id="'+x.id+'" aria-label="Delete grade">×</button></div>').join("")+'</div>'}).join("")
     :'<div class="empty" style="margin-top:8px">Add a grade to see each course’s running average.</div>');
 }
@@ -971,6 +982,8 @@ document.addEventListener("input",e=>{
     case"focus":dayW(el.dataset.d).focus=v;saveDay(el.dataset.d);break;
     case"habitName":get("core").habits.forEach(h=>{if(h.id===el.dataset.id)h.name=v});touch("core");break;
     case"focusText":get("core").focusText=v;touch("core");break;
+    case"grExam":case"grTarget":{const g=get("grades"),c=el.dataset.c,n=parseFloat(v);if(!c)break;g.courses=g.courses&&typeof g.courses==="object"&&!Array.isArray(g.courses)?g.courses:{};const o=g.courses[c]&&typeof g.courses[c]==="object"?g.courses[c]:(g.courses[c]={});
+      if(k==="grExam")o.exam=isFinite(n)?Math.max(0,Math.min(100,n)):0;else o.target=isFinite(n)?Math.max(1,Math.min(100,n)):90;touch("grades");break}
     case"grTitle":get("grades").items.forEach(x=>{if(x.id===el.dataset.id)x.title=v.slice(0,80)});touch("grades");break;
     case"grScore":{const n=parseFloat(v);if(!isFinite(n))break;get("grades").items.forEach(x=>{if(x.id===el.dataset.id)x.score=Math.max(0,Math.min(100,n))});touch("grades");break}
     case"grWeight":{const n=parseFloat(v);get("grades").items.forEach(x=>{if(x.id===el.dataset.id)x.weight=isFinite(n)?Math.max(0,Math.min(100,n)):0});touch("grades");break}
@@ -1002,8 +1015,8 @@ document.addEventListener("submit",e=>{
 });
 
 document.addEventListener("change",e=>{
-  const t=e.target;if(t&&t.dataset&&t.dataset.ch==="grCourse"){const nw=t.value.trim().slice(0,60),old=t.dataset.c;if(nw&&nw!==old){get("grades").items.forEach(x=>{if(x.course===old)x.course=nw});touch("grades")}setTimeout(()=>{pendingRender=false;requestRender()},80);return}
-  if(t&&t.dataset&&/^gr(Title|Score|Weight)$/.test(t.dataset.in||"")){setTimeout(()=>{pendingRender=false;requestRender()},80);return}
+  const t=e.target;if(t&&t.dataset&&t.dataset.ch==="grCourse"){const nw=t.value.trim().slice(0,60),old=t.dataset.c;if(nw&&nw!==old){const g=get("grades");g.items.forEach(x=>{if(x.course===old)x.course=nw});if(g.courses&&g.courses[old]&&!g.courses[nw]){g.courses[nw]=g.courses[old];delete g.courses[old]}touch("grades")}setTimeout(()=>{pendingRender=false;requestRender()},80);return}
+  if(t&&t.dataset&&/^gr(Title|Score|Weight|Exam|Target)$/.test(t.dataset.in||"")){setTimeout(()=>{pendingRender=false;requestRender()},80);return}
   if(e.target&&e.target.dataset&&(e.target.dataset.in==="food"||e.target.dataset.in==="sched"))setTimeout(()=>{pendingRender=false;requestRender()},80)});
 gReturn();
 window.addEventListener("hashchange",route);
