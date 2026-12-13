@@ -132,9 +132,8 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 
 .orbbox{height:230px;display:grid;place-items:center;position:relative;--s:.62;--d:.6s}
 .orbbox i{position:absolute;left:50%;top:50%;border-radius:50%;transition:transform var(--d) ease-in-out}
-.orbbox .l1{width:210px;height:210px;margin:-105px;background:#B494F8;transform:scale(var(--s))}
-.orbbox .l2{width:160px;height:160px;margin:-80px;background:#F3619C;transform:scale(calc(var(--s)*.85 + .15))}
-.orbbox .l3{width:112px;height:112px;margin:-56px;background:#FB4645;transform:scale(calc(var(--s)*.6 + .4))}
+.orbbox .l1{width:230px;height:230px;margin:-115px;background:radial-gradient(circle closest-side,#FB4645 0%,#F8527A 26%,#F3619C 44%,#D27BD0 62%,#B494F8 78%,rgba(180,148,248,.45) 90%,rgba(180,148,248,0) 100%);transform:scale(var(--s))}
+.orbbox .l2,.orbbox .l3{display:none}
 .orb{position:relative;font:800 17px/1.1 var(--wid);color:#FAF4CD;text-transform:lowercase;max-width:100px}
 .breath p.small{max-width:34ch;margin:10px auto 14px}
 .plrow{display:flex;align-items:center;gap:6px;background:var(--oat);border:1px solid var(--coffee);border-radius:16px;padding:8px;margin-bottom:8px}
@@ -374,7 +373,7 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 <div id="fx" aria-hidden="true"></div>
 <div id="foodOff" class="optrow" hidden><span><b>Food log</b> is off. It’s optional: meals and how you felt, no calories.</span><button class="btn" data-act="foodOn">Turn on</button></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 29</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 30</p>
 
 </div>
 
