@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planner</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://i.ytimg.com https://*.scdn.co https://*.spotifycdn.com; connect-src 'self' https://www.googleapis.com https://tasks.googleapis.com https://noembed.com https://www.youtube.com https://open.spotify.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://i.ytimg.com https://*.scdn.co https://*.spotifycdn.com; connect-src 'self' https://www.googleapis.com https://tasks.googleapis.com https://www.youtube.com https://open.spotify.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#CCE5FF">
@@ -91,6 +91,8 @@ nav a.on{background:var(--coffee);color:var(--oat);border-color:var(--coffee)}
 footer{margin-top:22px;font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center}
 footer i{width:8px;height:8px;border-radius:50%;background:var(--mango);flex:none}
 ::placeholder{color:var(--coffee);opacity:.55}
+.modal{position:fixed;inset:0;z-index:30;background:rgba(204,229,255,.94);display:grid;place-items:center;padding:16px}
+.modal .card{width:100%;max-width:420px}
 #toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:440px;margin:0 auto;background:var(--coffee);color:var(--oat);padding:12px 16px;border-radius:12px;z-index:10;font-weight:700}
 .cb{flex:none;border:1px solid var(--coffee);background:var(--oat);border-radius:8px;min-width:30px;height:28px;padding:0 7px;font:700 12px var(--head);white-space:nowrap}
 .cb:disabled{background:var(--green);border-color:var(--green);color:var(--oat);cursor:default}
@@ -386,10 +388,15 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 </section>
 
 <div id="toast" role="status" hidden></div>
+<div id="pwModal" class="modal" hidden><form class="card k1" id="pwForm"><p class="eyebrow">Sync password</p><p class="small" id="pwText" style="margin:0 0 12px"></p>
+<input class="field" id="pw1" type="password" autocomplete="new-password" placeholder="Password, at least 8 characters" aria-label="Password" style="margin-bottom:8px">
+<input class="field" id="pw2" type="password" autocomplete="new-password" placeholder="Repeat it" aria-label="Repeat the password">
+<p class="small" id="pwErr" role="alert" style="margin:8px 0 0;font-weight:700" hidden></p>
+<div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="foodOff" class="optrow" hidden><span><b>Food log</b> is off. It’s optional: meals and how you felt, no calories.</span><button class="btn" data-act="foodOn">Turn on</button></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 33</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 34</p>
 
 </div>
 

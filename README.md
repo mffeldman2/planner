@@ -14,9 +14,11 @@ Live app: https://mffeldman2.github.io/planner/
 
 ## Where data lives
 
-Everything is saved in the browser's `localStorage` on the device. If you connect Google, a copy is also kept in one file in the app-data folder of your own Google Drive, which is how your devices stay in step. Nothing is stored in this repository or on any server of the app's own. The data is not encrypted.
+Everything is saved in the browser's `localStorage` on the device, unencrypted. If you connect Google, a copy is kept in one file in the app-data folder of your own Google Drive, which is how your devices stay in step. That copy is encrypted on the device before upload (AES-256-GCM, key derived from your sync password with PBKDF2-SHA256), so Google stores only ciphertext. The password never leaves the device and cannot be recovered; if it is lost, the synced copy can be replaced from any device that still has the data.
 
-Other requests the app makes: Google Calendar and Google Tasks when connected, and a title lookup (noembed.com, YouTube or Spotify) when you save a music link.
+Nothing is stored in this repository or on any server of the app's own.
+
+Other requests the app makes: Google Calendar and Google Tasks when connected (events and tasks you send there are stored by Google as usual), and a title lookup straight to YouTube or Spotify when you save one of their links. Fonts are served from the app itself.
 
 ## Files
 

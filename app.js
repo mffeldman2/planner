@@ -364,7 +364,51 @@ async function gReq(url,opt){
   let r;try{r=await fetch(url,Object.assign({},opt||{},{headers:Object.assign({Authorization:"Bearer "+t},(opt&&opt.headers)||{})}))}catch(e){throw{code:"server_unavailable"}}
   if(r.status===401){lsSet(LS+"gtok",null);throw{code:"needs_reauth"}}
   if(!r.ok)throw{code:r.status===403?"forbidden":r.status===404?"not_found":"server_unavailable"};
+  if(r.status===204)return{};
   return r.json();
+}
+/* the synced copy is encrypted on the device with a password only the user knows; Drive stores ciphertext */
+const KDF_ITER=310000;
+function toB64(buf){const u=new Uint8Array(buf);let t="";for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(t)}
+function fromB64(t){const b=atob(String(t||"")),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function deriveKey(pw,salt,iter){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:salt,iterations:iter},base,256))}
+const okIter=n=>{n=+n||0;return n>=100000&&n<=5000000?n:KDF_ITER};
+async function encDocs(docs){
+  const key=await crypto.subtle.importKey("raw",fromB64(lsGet(LS+"gkey")),"AES-GCM",false,["encrypt"]),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,new TextEncoder().encode(JSON.stringify(docs)));
+  return{v:2,enc:{alg:"AES-256-GCM",kdf:"PBKDF2-SHA256",iter:okIter(lsGet(LS+"giter")),salt:lsGet(LS+"gsalt"),iv:toB64(iv),ct:toB64(ct)}};
+}
+async function decDocs(enc,raw){
+  const key=await crypto.subtle.importKey("raw",raw||fromB64(lsGet(LS+"gkey")),"AES-GCM",false,["decrypt"]);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:fromB64(enc.iv)},key,fromB64(enc.ct));
+  const o=JSON.parse(new TextDecoder().decode(pt));return o&&typeof o==="object"&&!Array.isArray(o)?o:{};
+}
+const hasKey=()=>!!(lsGet(LS+"gkey")&&lsGet(LS+"gsalt"));
+const PW={mode:"set"};
+function openPw(mode){
+  PW.mode=mode;const m=$("#pwModal");
+  $("#pwText").textContent=mode==="enter"?"Your synced copy is encrypted. Type the sync password you chose on your other device."
+    :mode==="reset"?"This replaces the synced copy with the data on this device, under a new password. Your other devices will then ask for the new password."
+    :"Choose a password for your synced copy. Your data is encrypted on this device before it goes to Google Drive, so Google only stores scrambled data. You type the same password once on each of your devices. If you forget it, the synced copy cannot be read, but each device keeps its own data.";
+  $("#pw2").hidden=mode==="enter";$("#pwForgot").hidden=mode!=="enter";$("#pwErr").hidden=true;$("#pw1").value="";$("#pw2").value="";
+  $("#pw1").setAttribute("autocomplete",mode==="enter"?"current-password":"new-password");
+  m.hidden=false;$("#pw1").focus();
+}
+async function pwSubmit(){
+  const p1=$("#pw1").value,p2=$("#pw2").value,er=$("#pwErr"),say=t=>{er.textContent=t;er.hidden=false};
+  if(p1.length<8){say("Use at least 8 characters.");return}
+  if(PW.mode!=="enter"&&p1!==p2){say("The two passwords don’t match.");return}
+  if(PW.busy)return;PW.busy=true;er.hidden=true;
+  try{
+    if(PW.mode==="enter"){const enc=SY.fileEnc;if(!enc){$("#pwModal").hidden=true;PW.busy=false;driveSync();return}
+      const it=okIter(enc.iter),raw=await deriveKey(p1,fromB64(enc.salt),it);
+      try{await decDocs(enc,raw)}catch(e){say("That password doesn’t open your synced copy.");PW.busy=false;return}
+      lsSet(LS+"gkey",toB64(raw));lsSet(LS+"gsalt",String(enc.salt));lsSet(LS+"giter",String(it))}
+    else{const salt=crypto.getRandomValues(new Uint8Array(16)),raw=await deriveKey(p1,salt,KDF_ITER);
+      lsSet(LS+"gkey",toB64(raw));lsSet(LS+"gsalt",toB64(salt));lsSet(LS+"giter",String(KDF_ITER));if(PW.mode==="reset")SY.overwrite=true}
+    $("#pwModal").hidden=true;$("#pw1").value="";$("#pw2").value="";SY.err="";PW.busy=false;driveSync();
+  }catch(e){PW.busy=false;say("Couldn’t set the password in this browser.")}
 }
 async function driveSync(){
   if(!clientId()||!gToken()||!hasDrive()){syncStatus();return}
@@ -372,8 +416,19 @@ async function driveSync(){
   SY.busy=true;SY.again=false;
   try{
     let id=lsGet(LS+"gfile")||"",remote={};
-    if(!id){const l=await gReq(DRIVE+"?spaces=appDataFolder&fields=files(id)&q="+encodeURIComponent("name='planner.json'"));id=l.files&&l.files[0]?l.files[0].id:"";if(id)lsSet(LS+"gfile",id)}
-    if(id){try{const j=await gReq(DRIVE+"/"+id+"?alt=media");remote=j&&j.docs&&typeof j.docs==="object"?j.docs:{}}catch(e){if(e&&e.code==="not_found"){id="";lsSet(LS+"gfile",null)}else throw e}}
+    if(!id){const l=await gReq(DRIVE+"?spaces=appDataFolder&orderBy=modifiedTime%20desc&fields=files(id)&q="+encodeURIComponent("name='planner.json'"));id=l.files&&l.files[0]?l.files[0].id:"";if(id)lsSet(LS+"gfile",id)}
+    let j=null,legacy=false;
+    if(id){try{j=await gReq(DRIVE+"/"+id+"?alt=media")}catch(e){if(e&&e.code==="not_found"){id="";lsSet(LS+"gfile",null)}else throw e}}
+    if(j&&j.enc&&typeof j.enc==="object"&&j.enc.ct){
+      SY.fileEnc=j.enc;
+      if(SY.overwrite&&hasKey())remote={};
+      else if(!hasKey()||lsGet(LS+"gsalt")!==String(j.enc.salt))throw{code:"pw"};
+      else{try{remote=await decDocs(j.enc)}catch(e){lsSet(LS+"gkey",null);throw{code:"pw"}}}
+    }else{
+      SY.fileEnc=null;legacy=!!(j&&j.docs);
+      if(!hasKey())throw{code:"setpw"};
+      remote=j&&j.docs&&typeof j.docs==="object"?j.docs:{};
+    }
     const local=localDocs(),out={};let pull=false,push=!id;
     Object.keys(remote).forEach(k=>{
       if(!isDoc(k))return;
@@ -384,15 +439,16 @@ async function driveSync(){
       if(m.pull)pull=true;if(m.push)push=true;
     });
     Object.keys(local).forEach(k=>{if(!remote[k]&&(+local[k]._t||0)>0){out[k]=local[k];push=true}});
-    if(push){
-      const body=JSON.stringify({v:1,docs:out});
+    if(push||legacy||SY.overwrite){
+      const body=JSON.stringify(await encDocs(out)),oldId=legacy?id:"";SY.overwrite=false;if(legacy)id="";
       if(id)await gReq(DUP+"/"+id+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"application/json"},body:body});
       else{const b="pl"+uid6(),multi="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name:"planner.json",parents:["appDataFolder"]})+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+body+"\r\n--"+b+"--";
         const c=await gReq(DUP+"?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:multi});if(c&&c.id)lsSet(LS+"gfile",c.id)}
+      if(oldId){try{await gReq(DRIVE+"/"+oldId,{method:"DELETE"})}catch(e){}}
     }
     SY.at=Date.now();SY.err="";
     if(pull)requestRender();
-  }catch(e){SY.err=e&&e.code==="forbidden"?"drive":e&&e.code==="needs_reauth"?"":"net"}
+  }catch(e){SY.err=e&&(e.code==="pw"||e.code==="setpw")?e.code:e&&e.code==="forbidden"?"drive":e&&e.code==="needs_reauth"?"":"net"}
   SY.busy=false;syncStatus();
   if(SY.again)driveSoon();
 }
@@ -402,16 +458,20 @@ function syncStatus(){
   if(clientId()){
     if(!gToken())t=lsGet(LS+"gon")?"Sync paused. Tap here to reconnect Google":"Saved on this device. Connect Google in Month to sync";
     else if(!hasDrive())t="Tap here and reconnect Google once to sync between devices";
+    else if(SY.err==="setpw")t="Tap here to set a sync password. Your synced copy will be encrypted";
+    else if(SY.err==="pw")t="Tap here and enter your sync password to keep syncing";
     else if(SY.err==="drive")t="Sync is off: Google Drive API isn’t switched on yet";
     else if(SY.err==="net")t="Couldn’t reach Google Drive. Trying again soon";
-    else if(SY.at){ok=true;t="Synced across your devices · "+tfmt(new Date(SY.at))}
+    else if(SY.at){ok=true;t="Synced and encrypted · "+tfmt(new Date(SY.at))}
     else t="Syncing…";
   }
   f.className=ok?"ok":"";f.lastElementChild.textContent=t;
 }
 function driveInit(){
   $("#status").style.cursor="pointer";
-  $("#status").addEventListener("click",()=>{if(clientId()&&(!gToken()||!hasDrive()))gConnect();else driveSync()});
+  $("#status").addEventListener("click",()=>{if(clientId()&&(!gToken()||!hasDrive()))gConnect();else if(SY.err==="setpw")openPw("set");else if(SY.err==="pw")openPw("enter");else driveSync()});
+  document.addEventListener("submit",e=>{if(e.target&&e.target.id==="pwForm"){e.preventDefault();e.stopPropagation();pwSubmit()}},true);
+  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-pw]");if(!b)return;if(b.dataset.pw==="close")$("#pwModal").hidden=true;else if(b.dataset.pw==="forgot")openPw("reset")});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)driveSync()});
   setInterval(()=>{if(!document.hidden)driveSync()},60000);
   driveSync();
@@ -844,7 +904,7 @@ function rBody(){
     '<div class="set"><label for="cyLen">Cycle length, days<input class="field" id="cyLen" data-in="cyLen" type="number" min="20" max="45" value="'+esc(raw.len==null?28:raw.len)+'"></label><label for="cyPlen">Period length, days<input class="field" id="cyPlen" data-in="cyPlen" type="number" min="2" max="10" value="'+esc(raw.plen==null?5:raw.plen)+'"></label></div>'+
     '<p class="small" style="margin:10px 0 0">'+(c.autoLen||c.autoPl?'Predictions now follow your own history: '+c.len+'-day cycle'+(c.autoLen?"":" (setting)")+', '+c.pl+'-day period'+(c.autoPl?"":" (setting)")+'. These two fields are only the fallback.':'These are used for predictions until two full cycles are logged. After that the planner uses your own averages.')+'</p>'+
     '<p class="sub" style="margin-top:16px">Logged starts</p>'+(c.starts.length?c.starts.slice().reverse().map((s,i,arr)=>{const prev=arr[i+1];return '<div class="row" style="padding:6px 0;border-bottom:1px dashed var(--line)"><b>'+niceDate(s)+", "+s.slice(0,4)+'</b><span class="small muted" style="margin-left:auto">'+(prev?diffDays(s,prev)+"-day cycle":"")+'</span>'+(hasFlow(dayR(s).flow)?'<span class="small" style="padding:0 8px">from calendar</span>':'<button class="x" data-act="cyDel" data-d="'+s+'" aria-label="Remove">×</button>')+'</div>'}).join(""):'<div class="empty">Nothing logged yet.</div>')+
-    '<p class="small muted" style="margin:12px 0 0">Kept on this device and, if you connect Google, in your Google Drive app folder. It isn’t encrypted, so anyone who can unlock this device or your Google account can read it.</p>';
+    '<p class="small muted" style="margin:12px 0 0">Kept on this device. If you connect Google, the synced copy in your Drive is encrypted with your sync password, so Google can’t read it. On the device itself it isn’t encrypted.</p>';
 }
 function render(){rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal()}
 
@@ -856,7 +916,7 @@ async function fetchTitle(id,url){
   const item=()=>(get("core").playlists||[]).filter(x=>x.id===id)[0];
   const yt=ytId(url),canon=yt?"https://www.youtube.com/watch?v="+yt:url,q=encodeURIComponent(canon);
   if(yt){const p=item();if(p&&!p.thumb){p.thumb="https://i.ytimg.com/vi/"+yt+"/hqdefault.jpg";touch("core");requestRender()}}
-  const tries=[()=>fetch("https://noembed.com/embed?url="+q).then(r=>r.json())];
+  const tries=[];
   if(/youtu/.test(url))tries.push(()=>fetch("https://www.youtube.com/oembed?format=json&url="+q).then(r=>r.json()));
   if(/spotify\.com/.test(url))tries.push(()=>fetch("https://open.spotify.com/oembed?url="+q).then(r=>r.json()));
   for(const t of tries){
