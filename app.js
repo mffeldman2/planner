@@ -415,10 +415,11 @@ async function driveSync(){
   if(SY.busy){SY.again=true;return}
   SY.busy=true;SY.again=false;
   try{
-    let id=lsGet(LS+"gfile")||"",remote={};
-    if(!id){const l=await gReq(DRIVE+"?spaces=appDataFolder&orderBy=modifiedTime%20desc&fields=files(id)&q="+encodeURIComponent("name='planner.json'"));id=l.files&&l.files[0]?l.files[0].id:"";if(id)lsSet(LS+"gfile",id)}
-    let j=null,legacy=false;
-    if(id){try{j=await gReq(DRIVE+"/"+id+"?alt=media")}catch(e){if(e&&e.code==="not_found"){id="";lsSet(LS+"gfile",null)}else throw e}}
+    /* always ask Drive which file is current: a remembered id can point at a file another device has since replaced */
+    let remote={},j=null,legacy=false;
+    const l=await gReq(DRIVE+"?spaces=appDataFolder&orderBy=modifiedTime%20desc&fields=files(id)&q="+encodeURIComponent("name='planner.json'"));
+    const files=(l.files||[]).map(f=>f&&f.id).filter(Boolean);let id=files[0]||"";
+    if(id)j=await gReq(DRIVE+"/"+id+"?alt=media");
     if(j&&j.enc&&typeof j.enc==="object"&&j.enc.ct){
       SY.fileEnc=j.enc;
       if(SY.overwrite&&hasKey())remote={};
@@ -445,6 +446,8 @@ async function driveSync(){
       else{const b="pl"+uid6(),multi="--"+b+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name:"planner.json",parents:["appDataFolder"]})+"\r\n--"+b+"\r\nContent-Type: application/json\r\n\r\n"+body+"\r\n--"+b+"--";
         const c=await gReq(DUP+"?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:multi});if(c&&c.id)lsSet(LS+"gfile",c.id)}
       if(oldId){try{await gReq(DRIVE+"/"+oldId,{method:"DELETE"})}catch(e){}}
+      /* older duplicates are removed once the current file has been read and written */
+      for(const x of files.slice(1)){if(x!==oldId){try{await gReq(DRIVE+"/"+x,{method:"DELETE"})}catch(e){}}}
     }
     SY.at=Date.now();SY.err="";
     if(pull)requestRender();
