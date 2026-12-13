@@ -269,7 +269,13 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 .bar{height:8px;border-radius:4px;border:1px solid var(--coffee);margin:6px 0 4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--green);border-radius:3px}
 .grow{display:flex;align-items:center;gap:10px;font-size:14px;padding:3px 0}
-.grow .s{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
+.grow .s{font-variant-numeric:tabular-nums;font-weight:700}
+.grow .line{padding:4px 2px;flex:1;min-width:0}
+.grow .num{flex:none;width:58px;text-align:right}
+.gw{display:flex;align-items:center;gap:2px;font-size:12px;flex:none}
+.gw .num{width:40px}
+.course h3 .cname{flex:1;min-width:0;font:inherit;border-bottom-color:transparent;padding:2px 0}
+.course h3 .cname:focus{border-bottom-color:var(--coffee)}
 </style>
 <section class="view" id="v-study">
   <div class="pagehead"><h1><span>Semester</span>Study</h1></div>
@@ -373,7 +379,7 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 <div id="fx" aria-hidden="true"></div>
 <div id="foodOff" class="optrow" hidden><span><b>Food log</b> is off. It’s optional: meals and how you felt, no calories.</span><button class="btn" data-act="foodOn">Turn on</button></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 30</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 31</p>
 
 </div>
 

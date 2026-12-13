@@ -515,8 +515,8 @@ function rStudy(){
   const names=Object.keys(by).sort();
   $("#grsum").textContent=names.length?"Average "+(names.reduce((s,n)=>s+avg(by[n]).v,0)/names.length).toFixed(1):"";
   $("#grades").innerHTML='<form class="addrow" data-form="grade" style="margin:0 0 4px"><input class="field" id="grCourse" name="course" placeholder="Course" autocomplete="off" required list="courses"><input class="field" id="grTitle" name="title" placeholder="Exam, quiz, paper" autocomplete="off"><input class="field" id="grScore" name="score" type="number" min="0" max="100" step="0.1" placeholder="Grade 0–100" required style="flex:1 1 90px"><input class="field" id="grWeight" name="weight" type="number" min="0" max="100" step="1" placeholder="Weight %" style="flex:1 1 90px"><button class="btn solid">Add</button></form><datalist id="courses">'+names.map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist>'+
-    (names.length?names.map(n=>{const a=avg(by[n]);return '<div class="course"><h3>'+esc(n)+'<span class="num">'+a.v.toFixed(1)+'</span></h3><div class="bar"><i style="width:'+Math.max(0,Math.min(100,a.v))+'%"></i></div><div class="small muted">'+(a.w?"Weighted, "+a.cover+"% of the course graded so far":"Simple average. Add weights to every item for a weighted one")+'</div>'+
-      by[n].map(x=>'<div class="grow"><span style="overflow-wrap:anywhere">'+esc(x.title||"Grade")+(x.weight>0?' <span class="muted small">'+esc(+x.weight||0)+'%</span>':"")+'</span><span class="s">'+esc(+x.score||0)+'</span><button class="x" data-act="grDel" data-id="'+x.id+'" aria-label="Delete grade">×</button></div>').join("")+'</div>'}).join("")
+    (names.length?names.map(n=>{const a=avg(by[n]);return '<div class="course"><h3><input class="line cname" data-ch="grCourse" data-c="'+esc(n)+'" value="'+esc(n)+'" aria-label="Course name"><span class="num">'+a.v.toFixed(1)+'</span></h3><div class="bar"><i style="width:'+Math.max(0,Math.min(100,a.v))+'%"></i></div><div class="small muted">'+(a.w?"Weighted, "+a.cover+"% of the course graded so far":"Simple average. Add weights to every item for a weighted one")+'</div>'+
+      by[n].map(x=>'<div class="grow"><input class="line" id="gt'+x.id+'" data-in="grTitle" data-id="'+x.id+'" value="'+esc(x.title||"")+'" placeholder="Exam, quiz, paper" aria-label="What the grade is for"><label class="gw" for="gw'+x.id+'"><input class="line num" id="gw'+x.id+'" type="number" min="0" max="100" step="1" inputmode="decimal" data-in="grWeight" data-id="'+x.id+'" value="'+(+x.weight>0?esc(+x.weight):"")+'" placeholder="–" aria-label="Weight, percent">%</label><input class="line num s" id="gs'+x.id+'" type="number" min="0" max="100" step="0.1" inputmode="decimal" data-in="grScore" data-id="'+x.id+'" value="'+esc(+x.score||0)+'" aria-label="Grade"><button class="x" data-act="grDel" data-id="'+x.id+'" aria-label="Delete grade">×</button></div>').join("")+'</div>'}).join("")
     :'<div class="empty" style="margin-top:8px">Add a grade to see each course’s running average.</div>');
 }
 
@@ -971,6 +971,9 @@ document.addEventListener("input",e=>{
     case"focus":dayW(el.dataset.d).focus=v;saveDay(el.dataset.d);break;
     case"habitName":get("core").habits.forEach(h=>{if(h.id===el.dataset.id)h.name=v});touch("core");break;
     case"focusText":get("core").focusText=v;touch("core");break;
+    case"grTitle":get("grades").items.forEach(x=>{if(x.id===el.dataset.id)x.title=v.slice(0,80)});touch("grades");break;
+    case"grScore":{const n=parseFloat(v);if(!isFinite(n))break;get("grades").items.forEach(x=>{if(x.id===el.dataset.id)x.score=Math.max(0,Math.min(100,n))});touch("grades");break}
+    case"grWeight":{const n=parseFloat(v);get("grades").items.forEach(x=>{if(x.id===el.dataset.id)x.weight=isFinite(n)?Math.max(0,Math.min(100,n)):0});touch("grades");break}
     case"food":{const k=el.dataset.k;if(["b","l","d","s","note"].indexOf(k)<0)break;day=dayW(st.food);day.food=day.food&&typeof day.food==="object"?day.food:{};if(v)day.food[k]=v.slice(0,300);else delete day.food[k];saveDay(st.food);break}
     case"hwTime":get("hw").items.forEach(x=>{if(x.id===el.dataset.id)x.time=okT(v)?v:""});touch("hw");break;
     case"energy":{const n=+v;dayW(st.date).energy=n;saveDay(st.date);const f=$("#efill");f.style.width=n+"%";f.textContent=n+"%";$("#eword").textContent=eword(n);break}
@@ -998,7 +1001,10 @@ document.addEventListener("submit",e=>{
   if(refocus){const r=$(refocus);if(r)r.focus()}
 });
 
-document.addEventListener("change",e=>{if(e.target&&e.target.dataset&&(e.target.dataset.in==="food"||e.target.dataset.in==="sched"))setTimeout(()=>{pendingRender=false;requestRender()},80)});
+document.addEventListener("change",e=>{
+  const t=e.target;if(t&&t.dataset&&t.dataset.ch==="grCourse"){const nw=t.value.trim().slice(0,60),old=t.dataset.c;if(nw&&nw!==old){get("grades").items.forEach(x=>{if(x.course===old)x.course=nw});touch("grades")}setTimeout(()=>{pendingRender=false;requestRender()},80);return}
+  if(t&&t.dataset&&/^gr(Title|Score|Weight)$/.test(t.dataset.in||"")){setTimeout(()=>{pendingRender=false;requestRender()},80);return}
+  if(e.target&&e.target.dataset&&(e.target.dataset.in==="food"||e.target.dataset.in==="sched"))setTimeout(()=>{pendingRender=false;requestRender()},80)});
 gReturn();
 window.addEventListener("hashchange",route);
 ["core","hw","grades","cycle"].forEach(get);
