@@ -777,15 +777,14 @@ function rHistory(c){
 }
 function rBody(){
   const c=cyc(),p=phaseOf(TODAY,c),raw=get("cycle");
-  if(!p){$("#cycleNow").innerHTML='<div class="empty">Log the first day of your last period in the Period log card. The planner will then show which phase you are in, what tends to come with it, and when the next one starts.</div>'}
+  if(!p){$("#cycleNow").innerHTML='<p class="small" style="margin:0">Mark a period day in the calendar below and your phase and next dates will show here.</p>'}
   else{
     const a=ahead(TODAY,c),P=PH[p.key],ovu=c.len-14;
     const seg=[["men",c.pl],["fol",Math.max(0,ovu-2-c.pl)],["ovu",3],["lut",c.len-ovu-1]];
-    $("#cycleNow").innerHTML='<div class="phase" style="background:'+P.color+';color:'+P.fg+'"><span class="chip" style="background:var(--oat);color:var(--coffee)">day '+p.day+' of '+p.len+(p.predicted?" · predicted":"")+'</span><h2>'+P.season+'</h2><div class="small"><b>'+P.name+' phase</b></div>'+
-      '<div class="strip">'+seg.map(s=>'<i style="width:'+(s[1]/c.len*100)+'%;background:'+(s[0]===p.key?P.fg:"transparent")+';border-right:1px solid '+P.fg+'"></i>').join("")+'</div>'+
-      '<div class="small" style="display:flex;justify-content:space-between"><span>Period</span><span>Ovulation ~day '+ovu+'</span><span>Day '+c.len+'</span></div>'+
-      '<div class="two" style="margin-top:14px"><div><h3>Right now</h3>'+P.now+'</div><div><h3>What’s ahead</h3>'+(a.next?'<b>'+PH[a.next.key].name+'</b> starts '+inDays(a.next.inDays)+'. '+PH[a.next.key].soon:'')+(a.period?'<br><br>Next period expected <b>'+niceDate(a.period.date)+'</b>, '+inDays(a.period.inDays)+'.':'')+'</div></div></div>'+
-      '<p class="small muted" style="margin:12px 0 0">Estimated from your logged dates and cycle length. Real cycles shift, so treat this as a guide to notice patterns.</p>';
+    $("#cycleNow").innerHTML='<div class="nowline"><i style="background:'+P.color+'"></i><b>'+P.season+'</b><span>'+P.name+' · day '+p.day+' of '+p.len+(p.predicted?" · predicted":"")+'</span></div>'+
+      '<div class="strip">'+seg.map(s=>'<i style="width:'+(s[1]/c.len*100)+'%;background:'+(s[0]===p.key?"var(--coffee)":"transparent")+';border-right:1px solid var(--coffee)"></i>').join("")+'</div>'+
+      '<p class="small" style="margin:8px 0 0">'+P.now.split(". ")[0].replace(/\.$/,"")+'.</p>'+
+      '<p class="small" style="margin:4px 0 0">'+(a.next?'<b>'+PH[a.next.key].name+'</b> '+inDays(a.next.inDays)+'.':'')+(a.period?' Next period around <b>'+niceDate(a.period.date)+'</b>, '+inDays(a.period.inDays)+'.':'')+' <span style="white-space:nowrap">An estimate.</span></p>';
   }
   rBodyCal(c);rMeds();rSymptoms(c);rHistory(c);rFood();
   {const ws=weekStart(clamp(TODAY));let sum=0,cnt=0,h='<div class="ew">';

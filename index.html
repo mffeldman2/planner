@@ -282,7 +282,12 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 <style>
 .phase{border-radius:16px;padding:18px}
 .phase h2{font-weight:800;font-size:clamp(26px,7vw,40px);letter-spacing:-.02em;line-height:1.05;margin:6px 0 10px}
-.strip{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:16px 0 6px;border:1px solid}
+.strip{display:flex;height:9px;border-radius:5px;overflow:hidden;margin:10px 0 0;border:1px solid var(--coffee);background:var(--oat)}
+.nowcard{padding:14px 18px;align-self:start}
+.nowcard .eyebrow{font-size:20px;margin-bottom:10px}
+.nowline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.nowline i{width:14px;height:14px;border-radius:50%;border:1px solid var(--coffee);flex:none}
+.nowline b{font:800 17px var(--head)}
 .strip i{display:block;height:100%}
 .two{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:620px){.two{grid-template-columns:1fr 1fr}}
@@ -349,7 +354,7 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 <section class="view" id="v-body">
   <div class="pagehead"><h1><span>Cycle</span>Body</h1></div>
   <div class="grid">
-    <div class="card c8 k3"><p class="eyebrow">Where you are now</p><div id="cycleNow"></div></div>
+    <div class="card c8 k1 nowcard"><p class="eyebrow">Where you are now</p><div id="cycleNow"></div></div>
     <div class="card c4 k2"><p class="eyebrow">Period log</p><div id="cycleLog"></div></div>
     <div class="card c6 k3"><p class="eyebrow">Mark your days</p><div id="bodyCal"></div></div>
     <div class="card c6 k2"><p class="eyebrow">Medication <span class="sp" id="medsum"></span></p><div id="meds"></div></div>
@@ -364,7 +369,7 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 <div id="fx" aria-hidden="true"></div>
 <div id="foodOff" class="optrow" hidden><span><b>Food log</b> is off. It’s optional: meals and how you felt, no calories.</span><button class="btn" data-act="foodOn">Turn on</button></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 26</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 27</p>
 
 </div>
 
