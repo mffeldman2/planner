@@ -13,9 +13,11 @@ const diffDays=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
 const uid6=()=>Math.random().toString(36).slice(2,9);
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const DOW=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-const MIN="2026-12-01",MAX="2027-12-31";
+const MIN="2026-12-01";
+const calcMax=()=>Math.max(2027,new Date().getFullYear()+1)+"-12-31";
+let MAX=calcMax();
 const clamp=s=>s<MIN?MIN:s>MAX?MAX:s;
-const TODAY=ymd(new Date());
+let TODAY=ymd(new Date());
 const weekStart=s=>addDays(s,-parse(s).getDay());
 const numIn=(v,lo,hi,def)=>{v=Number(v);return isFinite(v)&&v>=lo&&v<=hi?Math.round(v):def};
 
@@ -160,8 +162,8 @@ function norm(e,c){
 function eventsOn(ds){const l=GC.months[ds.slice(0,7)];return l?l.filter(e=>e.end?e.day<=ds&&ds<e.end:e.day===ds).sort((a,b)=>a.ts-b.ts):[]}
 function gcMsg(e){const c=e&&e.code;
   return c==="needs_reauth"||c==="server_not_connected"||c==="selection_required"||c==="server_not_found"?"Google Calendar is signed out. Open Month → Google Calendar and tap Reconnect."
-    :c==="not_in_manifest"||c==="consent_required"||c==="blocked_by_policy"?"Calendar access isn’t allowed for this page yet. Tap Retry and choose Allow."
-    :c==="approval_required"?"Google Calendar needs your approval. Tap Retry and choose Allow."
+    :c==="not_in_manifest"||c==="consent_required"||c==="blocked_by_policy"?"Google didn’t allow this. Reconnect Google in Month → Google Calendar."
+    :c==="approval_required"?"Google didn’t allow this. Reconnect Google in Month → Google Calendar."
     :c==="not_granted"||c==="capability_disabled"||c==="capability_removed"||c==="held_export"?"Calendar sync isn’t available right now."
     :"Couldn’t reach Google Calendar just now. Tap Retry."}
 function neededMonths(){const s={};[st.date,st.week,addDays(st.week,6),st.month+"-01"].forEach(d=>{s[d.slice(0,7)]=1});return Object.keys(s)}
@@ -251,7 +253,7 @@ const clientId=()=>(GOOGLE_CLIENT_ID.indexOf("__")<0&&GOOGLE_CLIENT_ID)||lsGet(L
 const gToken=()=>{const t=lsGet(LS+"gtok"),x=+lsGet(LS+"gexp")||0;return t&&Date.now()<x-60000?t:""};
 function gConnect(){
   const id=clientId();if(!id)return;
-  const stt=uid6()+uid6();lsSet(LS+"gstate",stt);lsSet(LS+"gback",location.hash||"#today");
+  const rb=new Uint8Array(16);crypto.getRandomValues(rb);const stt=Array.from(rb,x=>("0"+x.toString(16)).slice(-2)).join("");lsSet(LS+"gstate",stt);lsSet(LS+"gback",location.hash||"#today");
   location.href="https://accounts.google.com/o/oauth2/v2/auth?client_id="+encodeURIComponent(id)+"&redirect_uri="+encodeURIComponent(location.origin+location.pathname)+"&response_type=token&scope="+encodeURIComponent(GSCOPE)+"&include_granted_scopes=true&state="+stt;
 }
 function gReturn(){
@@ -299,22 +301,33 @@ const isDoc=k=>/^(core|hw|grades|cycle|m-\d{4}-\d{2})$/.test(k);
 function localDocs(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(LS)===0&&isDoc(k.slice(LS.length))){try{const v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==="object")o[k.slice(LS.length)]=v}catch(e){}}}}catch(e){}return o}
 /* merge by part (each list in settings, each day of a month), so two devices editing different parts both keep their changes */
 const SNAP={};
-function fieldsOf(k,o){const f={};if(!o)return f;if(k.indexOf("m-")===0){const d=o.days||{};Object.keys(d).forEach(x=>{f["d"+x]=d[x]})}else Object.keys(o).forEach(x=>{if(x!=="_t"&&x!=="_ft"&&x!=="_ft0")f[x]=o[x]});return f}
-function setField(k,o,p,v){if(k.indexOf("m-")===0){o.days=o.days||{};o.days[p.slice(1)]=v}else o[p]=v}
+function fieldsOf(k,o){const f={};if(!o)return f;
+  if(k.indexOf("m-")===0){const d=o.days||{};Object.keys(d).forEach(x=>{const day=d[x];if(day&&typeof day==="object")Object.keys(day).forEach(y=>{f["d"+x+"."+y]=day[y]})})}
+  else Object.keys(o).forEach(x=>{if(x!=="_t"&&x!=="_ft"&&x!=="_ft0")f[x]=o[x]});
+  return f}
+function setField(k,o,p,v){
+  if(k.indexOf("m-")===0){const i=p.indexOf("."),dd=p.slice(1,i<0?undefined:i),y=i<0?"":p.slice(i+1);if(!y)return;o.days=o.days||{};
+    if(v===undefined){if(o.days[dd])delete o.days[dd][y]}else{(o.days[dd]=o.days[dd]||{})[y]=v}}
+  else if(v===undefined)delete o[p];else o[p]=v}
 function snapDoc(k){const f=fieldsOf(k,mem[k]),s={};Object.keys(f).forEach(p=>{s[p]=JSON.stringify(f[p])});SNAP[k]=s}
-function stampFields(k,o){if(!o._ft){o._ft={};o._ft0=+o._t||0}const f=fieldsOf(k,o),s=SNAP[k]||(SNAP[k]={}),now=Date.now();Object.keys(f).forEach(p=>{const j=JSON.stringify(f[p]);if(j!==s[p]){o._ft[p]=now;s[p]=j}})}
-const stamped=(o,p)=>!!(o&&o._ft&&o._ft[p]);
-const ftime=(o,p,has)=>!o||!has?0:(o._ft&&o._ft[p])||(o._ft0!=null?+o._ft0:+o._t||0);
+/* stamps every part that changed, including parts that were removed, so a deletion on one device is not undone by another */
+function stampFields(k,o){if(!o._ft){o._ft={};o._ft0=+o._t||0}const f=fieldsOf(k,o),s=SNAP[k]||(SNAP[k]={}),now=Date.now();
+  Object.keys(f).forEach(p=>{const j=JSON.stringify(f[p]);if(j!==s[p]){o._ft[p]=now;s[p]=j}});
+  Object.keys(s).forEach(p=>{if(!(p in f)){o._ft[p]=now;delete s[p]}})}
+const stampOf=(o,p)=>{if(!o||!o._ft)return 0;if(o._ft[p])return +o._ft[p]||0;const i=p.indexOf(".");return i>0&&o._ft[p.slice(0,i)]?+o._ft[p.slice(0,i)]||0:0};
+const stamped=(o,p)=>stampOf(o,p)>0;
+const ftime=(o,p,has)=>{if(!o)return 0;const st=stampOf(o,p);if(st)return st;return has?(o._ft0!=null?+o._ft0:+o._t||0):0};
 const emptyVal=v=>v==null||v===""||(Array.isArray(v)&&!v.length)||(typeof v==="object"&&!Array.isArray(v)&&!Object.keys(v).length);
 function mergeDoc(k,L,R){
   if(!L)return{doc:R,pull:true,push:false};
   const lf=fieldsOf(k,L),rf=fieldsOf(k,R),doc=JSON.parse(JSON.stringify(L));let pull=false,push=false;
   if(!doc._ft){doc._ft={};doc._ft0=+doc._t||0}
   const all={};Object.keys(lf).forEach(p=>{all[p]=1});Object.keys(rf).forEach(p=>{all[p]=1});
+  [L,R].forEach(o=>{if(o&&o._ft)Object.keys(o._ft).forEach(p=>{if(k.indexOf("m-")!==0||p.indexOf(".")>0)all[p]=1})});
   Object.keys(all).forEach(p=>{
     let tl=ftime(L,p,p in lf),tr=ftime(R,p,p in rf);
     if(!stamped(L,p)&&!stamped(R,p)&&(p in lf)&&(p in rf)){if(emptyVal(rf[p])&&!emptyVal(lf[p]))tr=-1;else if(emptyVal(lf[p])&&!emptyVal(rf[p]))tl=-1}
-    if(tr>tl){setField(k,doc,p,rf[p]);doc._ft[p]=Math.max(tr,1);pull=true}else if(tl>tr){if(!doc._ft[p])doc._ft[p]=Math.max(tl,1);push=true}
+    if(tr>tl){setField(k,doc,p,(p in rf)?rf[p]:undefined);doc._ft[p]=Math.max(tr,1);pull=true}else if(tl>tr){if(!doc._ft[p])doc._ft[p]=Math.max(tl,1);push=true}
   });
   doc._t=Math.max(+L._t||0,+R._t||0);
   return{doc:doc,pull:pull,push:push};
@@ -406,6 +419,15 @@ function driveInit(){
 
 /* ---------- view state ---------- */
 const st={food:TODAY,bm:TODAY.slice(0,7),bmode:"per",sym:TODAY,date:clamp(TODAY),week:weekStart(clamp(TODAY)),month:clamp(TODAY).slice(0,7)};
+function dayTick(){
+  const t=ymd(new Date());if(t===TODAY)return;
+  const old=TODAY,oc=clamp(old);TODAY=t;MAX=calcMax();const nc=clamp(t);
+  if(st.date===oc)st.date=nc;if(st.week===weekStart(oc))st.week=weekStart(nc);if(st.month===oc.slice(0,7))st.month=nc.slice(0,7);
+  if(st.sym===old)st.sym=t;if(st.food===old)st.food=t;if(st.bm===old.slice(0,7))st.bm=t.slice(0,7);
+  REV++;requestRender();
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)dayTick()});
+setInterval(dayTick,60000);
 const VIEWS=["today","week","month","study","body"];
 function route(){
   const h=(location.hash||"").slice(1),v=VIEWS.indexOf(h)>=0?h:"today";
@@ -424,7 +446,7 @@ document.addEventListener("focusout",()=>{if(pendingRender)setTimeout(()=>{if(pe
 /* ---------- render: today ---------- */
 function rToday(){
   const ds=st.date,d=parse(ds),day=dayR(ds),p=phaseOf(ds);
-  $("#dayhead").innerHTML='<h1><span>'+(ds===TODAY?"Today":DOW[d.getDay()])+'</span>'+esc((ds===TODAY?DOW[d.getDay()]+", ":"")+MONTHS[d.getMonth()]+" "+d.getDate()+(d.getFullYear()!==2027?", "+d.getFullYear():""))+'</h1>'+
+  $("#dayhead").innerHTML='<h1><span>'+(ds===TODAY?"Today":DOW[d.getDay()])+'</span>'+esc((ds===TODAY?DOW[d.getDay()]+", ":"")+MONTHS[d.getMonth()]+" "+d.getDate()+(d.getFullYear()!==new Date().getFullYear()?", "+d.getFullYear():""))+'</h1>'+
     (p?'<a href="#body" class="chip" style="background:'+PH[p.key].color+';border-color:'+PH[p.key].color+';text-decoration:none;color:'+PH[p.key].fg+'">'+PH[p.key].name+' · day '+p.day+'</a>':'')+
     '<button class="btn round" data-act="dprev" aria-label="Previous day">‹</button>'+(ds!==clamp(TODAY)?'<button class="btn" data-act="dtoday">Today</button>':'')+'<button class="btn round" data-act="dnext" aria-label="Next day">›</button>';
   let h="";const sc=day.sched||{},gc=day.gc||{},tms=day.times||{},ends=day.ends||{},evs=eventsOn(ds);
@@ -485,7 +507,7 @@ function rWeek(){
 function season(m){return m===11||m<2?"Winter":m<5?"Spring":m<8?"Summer":"Autumn"}
 function rMonth(){
   const y=+st.month.slice(0,4),m=+st.month.slice(5)-1,first=new Date(y,m,1),n=new Date(y,m+1,0).getDate(),c=cyc();
-  $("#monthhead").innerHTML='<h1><span>'+y+'</span>'+MONTHS[m]+'</h1><button class="btn round" data-act="mprev" aria-label="Previous month"'+(st.month<="2026-12"?" disabled":"")+'>‹</button><button class="btn round" data-act="mnext" aria-label="Next month"'+(st.month>="2027-12"?" disabled":"")+'>›</button>';
+  $("#monthhead").innerHTML='<h1><span>'+y+'</span>'+MONTHS[m]+'</h1><button class="btn round" data-act="mprev" aria-label="Previous month"'+(st.month<=MIN.slice(0,7)?" disabled":"")+'>‹</button><button class="btn round" data-act="mnext" aria-label="Next month"'+(st.month>=MAX.slice(0,7)?" disabled":"")+'>›</button>';
   const hw=get("hw").items;let h=DOW.map(x=>'<div class="w">'+x[0]+'</div>').join("");
   for(let i=0;i<first.getDay();i++)h+="<span></span>";
   for(let d=1;d<=n;d++){const ds=st.month+"-"+pad(d),p=phaseOf(ds,c),day=dayR(ds);
@@ -684,7 +706,7 @@ function entryHit(e,toks){
   }}
   return false;
 }
-const FCACHE={};
+const FCACHE={};let FCN=0;
 function myWords(){return(Array.isArray(get("core").foodWords)?get("core").foodWords:[]).filter(x=>x&&typeof x==="object"&&x.w)}
 function foodScan(text){
   const mine=myWords(),key=mine.length+"|"+mine.map(x=>x.w+x.g).join(",")+"|"+text;if(FCACHE[key])return FCACHE[key];
@@ -694,6 +716,7 @@ function foodScan(text){
   DICT.forEach(e=>{e.ph.forEach(p=>{if(t.indexOf(p)>=0){add(e.name,e.g);t=t.split(p).join(" ")}})});
   const toks=t.split(/[^a-zа-яא-ת0-9]+/).filter(Boolean);
   if(toks.length)DICT.forEach(e=>{if(!items[e.name]&&entryHit(e,toks))add(e.name,e.g)});
+  if(++FCN>400){Object.keys(FCACHE).forEach(k=>{delete FCACHE[k]});FCN=0}
   return FCACHE[key]={items:Object.keys(items),groups:groups};
 }
 const dayFoodText=ds=>{const f=dayR(ds).food;return f&&typeof f==="object"?["b","l","d","s"].map(k=>f[k]||"").join(" . ").trim():""};
@@ -821,7 +844,7 @@ function rBody(){
     '<div class="set"><label for="cyLen">Cycle length, days<input class="field" id="cyLen" data-in="cyLen" type="number" min="20" max="45" value="'+esc(raw.len==null?28:raw.len)+'"></label><label for="cyPlen">Period length, days<input class="field" id="cyPlen" data-in="cyPlen" type="number" min="2" max="10" value="'+esc(raw.plen==null?5:raw.plen)+'"></label></div>'+
     '<p class="small" style="margin:10px 0 0">'+(c.autoLen||c.autoPl?'Predictions now follow your own history: '+c.len+'-day cycle'+(c.autoLen?"":" (setting)")+', '+c.pl+'-day period'+(c.autoPl?"":" (setting)")+'. These two fields are only the fallback.':'These are used for predictions until two full cycles are logged. After that the planner uses your own averages.')+'</p>'+
     '<p class="sub" style="margin-top:16px">Logged starts</p>'+(c.starts.length?c.starts.slice().reverse().map((s,i,arr)=>{const prev=arr[i+1];return '<div class="row" style="padding:6px 0;border-bottom:1px dashed var(--line)"><b>'+niceDate(s)+", "+s.slice(0,4)+'</b><span class="small muted" style="margin-left:auto">'+(prev?diffDays(s,prev)+"-day cycle":"")+'</span>'+(hasFlow(dayR(s).flow)?'<span class="small" style="padding:0 8px">from calendar</span>':'<button class="x" data-act="cyDel" data-d="'+s+'" aria-label="Remove">×</button>')+'</div>'}).join(""):'<div class="empty">Nothing logged yet.</div>')+
-    '<p class="small muted" style="margin:12px 0 0">Only you can see this. It’s stored in your private part of the planner.</p>';
+    '<p class="small muted" style="margin:12px 0 0">Kept on this device and, if you connect Google, in your Google Drive app folder. It isn’t encrypted, so anyone who can unlock this device or your Google account can read it.</p>';
 }
 function render(){rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal()}
 
@@ -905,7 +928,7 @@ document.addEventListener("click",e=>{
     case"wprev":if(addDays(st.week,-1)>=MIN)st.week=addDays(st.week,-7);break;
     case"wnext":if(addDays(st.week,7)<=MAX)st.week=addDays(st.week,7);break;
     case"wtoday":st.week=weekStart(clamp(TODAY));break;
-    case"mprev":case"mnext":{const d=parse(st.month+"-01");d.setMonth(d.getMonth()+(a==="mnext"?1:-1));const m=ymd(d).slice(0,7);if(m>="2026-12"&&m<="2027-12")st.month=m;break}
+    case"mprev":case"mnext":{const d=parse(st.month+"-01");d.setMonth(d.getMonth()+(a==="mnext"?1:-1));const m=ymd(d).slice(0,7);if(m>=MIN.slice(0,7)&&m<=MAX.slice(0,7))st.month=m;break}
     case"day":st.date=clamp(el.dataset.d);st.week=weekStart(st.date);st.month=st.date.slice(0,7);render();go("today");window.scrollTo(0,0);return;
     case"top":{day=dayW(st.date);day.top=day.top||[];const i=+el.dataset.i;day.top[i]=day.top[i]||{t:"",d:false};day.top[i].d=el.checked;for(let k=0;k<3;k++)day.top[k]=day.top[k]||{t:"",d:false};saveDay(st.date);break}
     case"todo":day=dayW(st.date);(day.todo||[]).forEach(t=>{if(t.id===id)t.d=el.checked});saveDay(st.date);break;
