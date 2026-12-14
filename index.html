@@ -25,10 +25,10 @@
 :root{
   /* layout: sticky pill nav, five views, cards in a responsive grid that stacks on phones */
   /* palette: only these five colours are used anywhere on the page */
-  --coffee:#1F2A5C; --ink2:#47548F; --ice:#CCE5FF; --mango:#F24E07; --oat:#F9F5E6; --green:#26422B; --yel:#EDE986;
+  --coffee:#1F2A5C; --ink2:#1F2A5C; --ice:#CCE5FF; --mango:#F3619C; --oat:#F9F5E6; --green:#26422B; --yel:#EDE986;
   /* added from the second palette */
   --blue:#93ABD8; --pink:#F3619C; --lilac:#E7BEF8;
-  --bg:var(--ice); --card:var(--oat); --line:var(--coffee); --muted:var(--coffee);
+  --bg:#E6F1FF; --card:var(--oat); --line:var(--coffee); --muted:var(--coffee);
   --head:"Manrope","Arial Black",Arial,sans-serif; --wid:"Outfit","Manrope","Arial Black",Arial,sans-serif; --body:Arial,Helvetica,sans-serif;
   color-scheme:light;
 }
@@ -65,8 +65,11 @@ details.card{align-self:start}details.card>summary{list-style:none;cursor:pointe
 .k2{background:#F3619C}.k2 .eyebrow{color:#EDE986}
 .k3{background:#E7BEF8}.k3 .eyebrow{color:#FB4645}
 .k4{background:#F8EDAD}.k4 .eyebrow{color:#ED7C30}
-.k5{background:#B494F8}.k5 .eyebrow{color:#DBFA40}
+.k5{background:#B494F8;--acc:#DBFA40}.k5 .eyebrow{color:#DBFA40}
 .k6{background:#FAF4CD}.k6 .eyebrow{color:#93ABD8}
+nav a.on,.seg a.on{background:#93ABD8!important;color:#FAF4CD!important;border-color:#93ABD8!important}
+.k3 .btn.dark{background:#FB4645;color:#FAF4CD;border-color:#FB4645}
+.k5 .btn.dark,.k5 .noise button.on,.k5 .tg.on{background:#DBFA40;color:#B494F8;border-color:#DBFA40}
 .tgw{display:inline-flex;align-items:center}
 .tgw .x{padding:4px 6px;margin-left:-2px}
 .muted{color:var(--muted)}
@@ -109,7 +112,7 @@ footer.ok i{background:var(--green)}
 </head>
 <body>
 <nav aria-label="Planner sections"><div class="in">
-  <a href="#today" data-g="plan">Plan</a><a href="#habits" data-g="habits">Habits</a><a href="#focus" data-g="focus">Focus</a><a href="#study" data-g="study">Study</a><a href="#body" data-g="body">Body</a>
+  <a href="#today" data-g="plan">Plan</a><a href="#habits" data-g="habits">Habits</a><a href="#focus" data-g="focus">Focus</a><a href="#study" data-g="study" id="navWs">Work / Study</a><a href="#body" data-g="body">Body</a><button class="plus" id="navPlus" data-act="wsAsk" hidden>+ Work / Study</button>
 </div></nav>
 <div class="wrap">
 <div class="seg" id="planseg" role="tablist" aria-label="Plan view"><a href="#today">Day</a><a href="#week">Week</a><a href="#month">Month</a></div>
@@ -133,14 +136,21 @@ footer.ok i{background:var(--green)}
 .sub{font:800 10.5px var(--head);letter-spacing:.16em;text-transform:uppercase;color:var(--coffee);margin:14px 0 4px}
 .sub:first-child{margin-top:0}
 .batt{display:flex;align-items:center;gap:6px}
-.batt .shell{flex:1;height:54px;border:2px solid var(--coffee);border-radius:12px;padding:4px;background:var(--oat)}
+.batt .shell input.bare{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.batt .shell{position:relative;flex:1;height:54px;border:2px solid var(--coffee);border-radius:12px;padding:4px;background:var(--oat)}
 .batt .fill{height:100%;border-radius:7px;background:var(--yel);min-width:8px;transition:width .25s;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;color:var(--coffee);font:800 18px var(--head)}
 .batt .tip{width:6px;height:22px;border-radius:0 4px 4px 0;background:var(--coffee)}
-input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
+input[type=range]{width:100%;margin-top:14px;-webkit-appearance:none;appearance:none;height:22px;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(to right,var(--acc,var(--yel)) var(--p,50%),var(--oat) var(--p,50%));border:1px solid var(--coffee)}
+input[type=range]::-moz-range-track{height:12px;border-radius:6px;background:linear-gradient(to right,var(--acc,var(--yel)) var(--p,50%),var(--oat) var(--p,50%));border:1px solid var(--coffee);box-sizing:border-box}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;background:transparent;border:0;margin-top:-8px;box-shadow:none}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:transparent;border:0;box-shadow:none}
+.rng{display:flex;flex-direction:column;flex:1;min-width:0;margin-top:8px}.rng input[type=range]{margin-top:0!important}.pct{align-self:flex-start;width:max-content;margin-left:clamp(14px,var(--p,50%),calc(100% - 14px));transform:translateX(-50%);font:700 11.5px var(--head);letter-spacing:.04em;opacity:.7;line-height:1;margin-bottom:2px}
+input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3px;border-radius:8px}
 
-.tdisp{color:var(--ink2);font:800 54px/1 var(--head);letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:14px 0}
+.tdisp{font:800 54px/1 var(--head);letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:14px 0}
 .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.presets button{background:var(--oat);color:var(--ink2);border:1px solid var(--coffee);border-radius:12px;padding:12px 0;font:800 18px var(--head)}
+.presets button{background:var(--oat);color:var(--coffee);border:1px solid var(--coffee);border-radius:12px;padding:12px 0;font:800 18px var(--head)}
 .presets button small{font:500 11px var(--body);color:var(--muted);margin-left:3px}
 .presets button.on{background:var(--ink2);color:var(--oat);border-color:transparent}
 .presets button.on small{color:var(--oat)}
@@ -148,7 +158,7 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
 
 .orbbox{height:190px;display:grid;place-items:center;position:relative;--s:.62;--d:.6s}
 .orbbox i{position:absolute;left:50%;top:50%;border-radius:50%;transition:transform var(--d) ease-in-out}
-.orbbox .l1{width:230px;height:230px;margin:-115px;background:radial-gradient(circle closest-side,#FB4645 0%,#F8527A 26%,#F3619C 44%,#D27BD0 62%,#B494F8 78%,rgba(180,148,248,.45) 90%,rgba(180,148,248,0) 100%);transform:scale(var(--s))}
+.orbbox .l1{width:250px;height:250px;margin:-125px;filter:blur(10px);background:radial-gradient(circle closest-side,#FB4645 0%,#FA4B58 10%,#F8546F 20%,#F55E88 30%,#EE6AA4 40%,#E177BF 50%,#CF84D8 60%,#BE8DEA 70%,rgba(180,148,248,.85) 78%,rgba(180,148,248,.5) 86%,rgba(180,148,248,.2) 93%,rgba(180,148,248,0) 100%);transform:scale(var(--s))}
 .orbbox .l2,.orbbox .l3{display:none}
 .orb{position:relative;font:800 17px/1.1 var(--wid);color:#FAF4CD;text-transform:lowercase;max-width:100px}
 .breath p.small{max-width:34ch;margin:0 auto 14px;opacity:.65}
@@ -160,6 +170,7 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
 .plrow .t{min-width:0;display:flex;flex-direction:column;gap:3px}
 .plrow .t b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.25}
 .plrow .t small{font:800 10px var(--head);letter-spacing:.14em;text-transform:uppercase}
+.vol{margin:12px 0 10px;max-width:420px}.vol .sub{display:block;margin:0}.vol .rng{margin-top:2px}
 .noise{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .noise button.on{background:var(--green);border-color:var(--green);color:var(--oat)}
 .ev{display:flex;gap:10px;padding:5px 0;font-size:13.5px;border-bottom:1px dashed var(--line)}
@@ -174,9 +185,13 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
       <p class="eyebrow">Today's plan</p>
       <div class="today2"><div id="sched"></div><div class="lists" id="lists"></div></div>
     </div>
-    <div class="card c4 k1">
-      <p class="eyebrow">Energy battery</p>
-      <div id="energy"></div>
+    <div class="stack c4">
+      <div class="card k1">
+        <p class="eyebrow">Energy battery</p>
+        <div id="energy"></div>
+      </div>
+      <div class="card k6" id="foodCard" hidden><p class="eyebrow">Food log <span class="sp" id="foodsum"></span></p><div id="food"></div></div>
+      <div id="foodOff" class="optrow" hidden><span><b>Food log</b> is off. It’s optional: meals and how you felt, no calories.</span><button class="btn" data-act="foodOn">Turn on</button></div>
     </div>
   </div>
 </section>
@@ -186,7 +201,7 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
 .days{display:grid;gap:8px;grid-template-columns:repeat(7,minmax(0,1fr))}
 @media(max-width:759px){.days{grid-template-columns:1fr}}
 .day{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--oat);display:flex;flex-direction:column;gap:6px;min-width:0;border-top:6px solid var(--line)}
-.day.now{border-color:var(--mango);border-top-color:var(--mango)}
+.day.now{border-color:var(--blue);border-top-color:var(--blue);background:#E5E6E3;background:color-mix(in srgb,#93ABD8 20%,var(--oat))}
 .day .top{display:flex;align-items:center;gap:8px}
 .day .dn{font:800 10.5px var(--head);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .day .dd{border:0;background:none;padding:0;font:800 22px var(--head);margin-right:auto}
@@ -194,7 +209,7 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
 .day textarea:focus{outline:none}
 .wev{font-size:12px;line-height:1.3;overflow-wrap:anywhere;flex:1 1 100%}
 .day .ph{font:700 10px var(--head);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-@media(max-width:759px){.day{flex-direction:row;flex-wrap:wrap;align-items:center;border-top-width:1px;border-left:6px solid var(--line)}.day.now{border-left-color:var(--mango)}.day .top{flex:1 1 100%}.day textarea{min-height:38px}}
+@media(max-width:759px){.day{flex-direction:row;flex-wrap:wrap;align-items:center;border-top-width:1px;border-left:6px solid var(--line)}.day.now{border-left-color:var(--blue)}.day .top{flex:1 1 100%}.day textarea{min-height:38px}}
 .hab{width:100%;border-collapse:collapse;table-layout:fixed}
 .hab th{font:700 10.5px var(--head);letter-spacing:.08em;color:var(--muted);padding:0 0 8px;text-align:center}
 .hab th b{display:block;font-size:14px;color:var(--coffee);letter-spacing:0}
@@ -236,8 +251,8 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
 <section class="view" id="v-month">
   <div class="pagehead" id="monthhead"></div>
   <div class="grid">
-    <div class="card c7 k3"><p class="eyebrow">Map out your month</p><div id="cal"></div></div>
-    <details class="card c5 k4"><summary><p class="eyebrow">Google Calendar <span class="sp" id="gcstat"></span><span class="chev"></span></p></summary><div id="gcal"></div></details>
+    <div class="card c7 k4"><p class="eyebrow">Map out your month</p><div id="cal"></div></div>
+    <details class="card c5 k3"><summary><p class="eyebrow">Google Calendar <span class="sp" id="gcstat"></span><span class="chev"></span></p></summary><div id="gcal"></div></details>
   </div>
 </section>
 
@@ -273,8 +288,8 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
         <button class="btn" data-act="noise" data-n="brown">Brown noise</button>
         <button class="btn" data-act="noise" data-n="pink">Pink noise</button>
         <button class="btn" data-act="noise" data-n="white">White noise</button>
-        <label class="row small" style="flex:1 1 160px">Volume <input type="range" id="nvol" min="0" max="100" value="35" style="margin:0"></label>
       </div>
+      <div class="vol"><label class="sub" for="nvol">Noise volume</label><input type="range" id="nvol" min="0" max="100" value="35" style="margin:0"></div>
       <p class="small muted" style="margin:6px 0 12px">Noise plays right here. Playlists open in Spotify or YouTube and keep playing while you come back to the planner.</p>
       <div id="playlists"></div>
     </div>
@@ -283,6 +298,17 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
 
 <!-- ================= STUDY ================= -->
 <style>
+.askc{text-align:center;padding:26px 18px}
+.askc h2{font:800 24px/1.15 var(--wid);margin:0 0 8px;color:#FAF4CD;text-transform:lowercase}
+.askc .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px auto 0;max-width:460px}
+.askc .opts button{background:var(--oat);border:1px solid var(--coffee);border-radius:16px;padding:16px 8px;font:800 15px var(--head);color:var(--coffee)}
+.askc .opts button small{display:block;font:500 12px var(--body);opacity:.7;margin-top:3px}
+.plus{flex:none;border:1px dashed var(--coffee);background:none;border-radius:999px;padding:8px 14px;font:700 13px var(--head);color:var(--coffee)}
+.plus[hidden],nav a[hidden]{display:none}
+#wsWork+#wsStudy{margin-top:14px}
+.irow{background:var(--oat);border:1px solid var(--coffee);border-radius:12px;padding:8px 10px;margin-bottom:6px;display:flex;gap:8px;align-items:flex-start}
+.irow span{flex:1;overflow-wrap:anywhere;min-width:0}
+.cal .dots i.w,.legend i.w{background:#FB4645;border-radius:0;box-shadow:none;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .hwrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 0;border-bottom:1px dashed var(--line);min-width:0}
 .hwchk{flex:1 1 100%;display:flex;gap:18px}
 .hwchk label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;cursor:pointer}
@@ -294,7 +320,7 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
 .course{margin-top:10px;background:var(--oat);border:1px solid var(--coffee);border-radius:14px;padding:12px 14px}
 .chead{display:flex;align-items:baseline;gap:10px;width:100%;border:0;background:none;padding:0;text-align:left;color:var(--coffee);font:800 16px var(--head)}
 .chead .cn{flex:1;min-width:0;overflow-wrap:anywhere}
-.chead .num{color:var(--ink2);font-size:22px;font-variant-numeric:tabular-nums}
+.chead .num{font-size:22px;font-variant-numeric:tabular-nums}
 .chev{width:8px;height:8px;border-right:2px solid var(--coffee);border-bottom:2px solid var(--coffee);transform:rotate(45deg) translateY(-3px);flex:none;align-self:center;transition:transform .2s}
 .course.open .chev{transform:rotate(225deg) translateY(-2px)}
 .needline{margin:6px 0 0;font-size:13.5px}
@@ -304,7 +330,7 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
 .course .line{border-bottom-color:transparent}
 .course .line:focus,.course .line:hover{border-bottom-color:var(--coffee)}
 .course .bar{margin:8px 0 0}
-.bar{height:8px;border-radius:4px;border:1px solid var(--coffee);margin:6px 0 4px;overflow:hidden}
+.bar{height:12px;border-radius:6px;background:var(--oat);border:1px solid var(--coffee);margin:6px 0 4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--yel);border-radius:3px;border-right:1px solid var(--coffee)}
 .grow{display:flex;align-items:center;gap:10px;font-size:14px;padding:3px 0}
 .grow .s{font-variant-numeric:tabular-nums;font-weight:700}
@@ -318,8 +344,15 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
 .crename .cname{flex:1;min-width:0;padding:3px 2px}
 </style>
 <section class="view" id="v-study">
-  <div class="pagehead"><h1><span>Semester</span>Study</h1></div>
-  <div class="grid">
+  <div class="pagehead" id="wshead"></div>
+  <div class="grid" id="wsAsk" hidden><div class="card k1 askc"><h2>do you have deadlines for work or study?</h2><p class="small" style="margin:0">The tab shows only what you pick. You can change it any time, and nothing you wrote is deleted.</p>
+    <div class="opts"><button data-act="wsSet" data-v="work">Work<small>deadlines, tasks, ideas</small></button><button data-act="wsSet" data-v="study">Study<small>homework, grades</small></button><button data-act="wsSet" data-v="both">Both<small>everything</small></button><button data-act="wsSet" data-v="none">Neither<small>hide this tab</small></button></div></div></div>
+  <div class="grid" id="wsWork" hidden>
+    <div class="card k1"><p class="eyebrow">Work deadlines <span class="sp" id="wdsum"></span></p><div id="wdl"></div></div>
+    <div class="card c6 k3"><p class="eyebrow">Tasks <span class="sp" id="wtsum"></span></p><div id="wtasks"></div></div>
+    <div class="card c6 k2"><p class="eyebrow">Ideas</p><div id="wideas"></div></div>
+  </div>
+  <div class="grid" id="wsStudy" hidden>
     <div class="card c7 k4"><p class="eyebrow">Homework and deadlines <span class="sp" id="hwsum"></span></p><div id="hw"></div></div>
     <div class="card c5 k5"><p class="eyebrow">Grades <span class="sp" id="grsum"></span></p><div id="grades"></div></div>
   </div>
@@ -345,11 +378,25 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
 .two h3{font:800 10.5px var(--head);letter-spacing:.16em;text-transform:uppercase;margin-bottom:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 [hidden]{display:none!important}
+.stack{grid-column:span 12;display:flex;flex-direction:column;gap:14px;min-width:0;align-self:start}.stack .optrow{margin-top:0}
+@media(min-width:760px){.stack.c4{grid-column:span 4}}
+details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.16em;text-transform:uppercase;list-style:none;display:flex;align-items:center;gap:8px;padding:6px 0}details.more>summary::-webkit-details-marker{display:none}details.more[open]>summary .chev{transform:rotate(225deg) translateY(-2px)}details.more{margin-top:10px;border-top:1px dashed var(--coffee);padding-top:6px}
 .optrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border:1px dashed var(--coffee);border-radius:14px;font-size:13.5px}
 .optrow span{flex:1 1 200px}
 .meal .field{font-weight:400;font-size:15px}
+.fe{background:var(--oat);border:1px solid var(--coffee);border-radius:14px;padding:8px 12px 10px;margin-bottom:8px}
+.fe .top{display:flex;align-items:center;gap:8px}
+.fe .tm{min-width:0;opacity:.75}
+.fe .ml{font:800 10px var(--head);letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin-right:auto}
+.fe .tx{display:block;width:100%;font-weight:700;padding:2px 0 4px;border-bottom-color:transparent}
+.fe .tx:focus{border-bottom-color:var(--coffee)}
+.fe .fl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fe .tg{padding:5px 10px;font-size:12px}
+.ask{border:1px dashed var(--coffee);background:none;border-radius:999px;padding:5px 10px;font:700 12px var(--head);color:var(--coffee)}
+.tip2{background:var(--oat);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:8px}
+.tip2 b{display:block;font:800 10.5px var(--head);letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}
 .fgc{display:inline-block;border:1px solid var(--coffee);border-radius:999px;padding:5px 11px;font:700 12px var(--head);background:var(--oat)}
-.fgc.on{background:var(--green);border-color:var(--green);color:var(--oat)}
+.fgc.on{background:var(--yel)}.fgc:not(.on){border-style:dashed;opacity:.7}
 .tips{margin:10px 0 0;padding-left:18px;font-size:13.5px}
 .tips li{margin-bottom:5px}
 .fgrow{display:grid;grid-template-columns:92px minmax(0,1fr) 34px;align-items:center;gap:8px;font-size:13px;margin-bottom:4px}
@@ -411,7 +458,6 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
     <div class="card c6 k2"><p class="eyebrow">Medication <span class="sp" id="medsum"></span></p><div id="meds"></div></div>
     <div class="card c6 k4"><p class="eyebrow">Period history <span class="sp" id="histsum"></span></p><div id="history"></div></div>
     <div class="card k1"><p class="eyebrow">Energy this week <span class="sp" id="ewsum"></span></p><div id="energyWeek"></div></div>
-    <div class="card k6 wide" id="foodCard" hidden><p class="eyebrow">Food log</p><div id="food"></div></div>
   </div>
 </section>
 
@@ -422,9 +468,8 @@ input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
 <p class="small" id="pwErr" role="alert" style="margin:8px 0 0;font-weight:700" hidden></p>
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
-<div id="foodOff" class="optrow" hidden><span><b>Food log</b> is off. It’s optional: meals and how you felt, no calories.</span><button class="btn" data-act="foodOn">Turn on</button></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 41</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 42</p>
 
 </div>
 

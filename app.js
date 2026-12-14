@@ -32,6 +32,7 @@ function defaults(key){
     playlists:[],bucket:{},focusText:"",timerMin:25};
   if(key==="hw"||key==="grades")return{items:[]};
   if(key==="cycle")return{starts:[],len:28,plen:5};
+  if(key==="work")return{dl:[],tasks:[],ideas:[]};
   return{days:{}};
 }
 let REV=0;
@@ -297,7 +298,7 @@ function pwaCalInit(){
 const DRIVE="https://www.googleapis.com/drive/v3/files",DUP="https://www.googleapis.com/upload/drive/v3/files";
 const hasDrive=()=>(lsGet(LS+"gscope")||"").indexOf("drive.appdata")>=0;
 const SY={busy:false,again:false,at:0,err:"",timer:0};
-const isDoc=k=>/^(core|hw|grades|cycle|m-\d{4}-\d{2})$/.test(k);
+const isDoc=k=>/^(core|hw|grades|cycle|work|m-\d{4}-\d{2})$/.test(k);
 function localDocs(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(LS)===0&&isDoc(k.slice(LS.length))){try{const v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==="object")o[k.slice(LS.length)]=v}catch(e){}}}}catch(e){}return o}
 /* merge by part (each list in settings, each day of a month), so two devices editing different parts both keep their changes */
 const SNAP={};
@@ -349,6 +350,9 @@ function sanitizeDoc(k,d){
   if(k==="hw"||k==="grades"){d.items=Array.isArray(d.items)?d.items.filter(x=>x&&typeof x==="object"):[];
     d.items.forEach(x=>{if(k==="hw"){x.due=DATE.test(x.due)?x.due:"";x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:"";x.done=!!x.done;if("sub" in x)x.sub=!!x.sub;x.title=String(x.title||"");x.course=String(x.course||"")}else{x.score=+x.score||0;x.weight=+x.weight||0;x.course=String(x.course||"");x.title=String(x.title||"")}})}
   if(k==="grades"){if(d.courses&&typeof d.courses==="object"&&!Array.isArray(d.courses)){Object.keys(d.courses).forEach(c=>{const o=d.courses[c];if(!o||typeof o!=="object"||c.length>60)delete d.courses[c];else d.courses[c]={exam:+o.exam||0,target:+o.target||90}})}else delete d.courses}
+  if(k==="work"){["dl","tasks","ideas"].forEach(n=>{d[n]=(Array.isArray(d[n])?d[n]:[]).filter(x=>x&&typeof x==="object")});
+    d.dl.forEach(x=>{x.title=String(x.title||"").slice(0,200);x.proj=String(x.proj||"").slice(0,80);x.due=DATE.test(x.due)?x.due:"";x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:"";x.done=!!x.done});
+    d.tasks.forEach(x=>{x.t=String(x.t||"").slice(0,300);x.d=!!x.d});d.ideas.forEach(x=>{x.t=String(x.t||"").slice(0,300)})}
   if(k==="cycle"){d.starts=(Array.isArray(d.starts)?d.starts:[]).filter(x=>DATE.test(x));d.len=+d.len||28;d.plen=+d.plen||5}
   if(k==="core"){d.habits=(Array.isArray(d.habits)?d.habits:[]).filter(x=>x&&typeof x==="object");d.habits.forEach(x=>{x.name=String(x.name||"");x.group=x.group==="sport"?"sport":"daily"});
     d.feels=(Array.isArray(d.feels)?d.feels:[]).filter(x=>x&&typeof x==="object");d.feels.forEach(x=>{x.name=String(x.name||"").slice(0,30)});
@@ -497,8 +501,9 @@ function route(){
   VIEWS.forEach(n=>{$("#v-"+n).classList.toggle("on",n===v)});
   const g=PLANV.indexOf(v)>=0?"plan":v;
   document.querySelectorAll("nav a").forEach(a=>{a.classList.toggle("on",a.dataset.g===g);if(a.dataset.g==="plan"&&g==="plan")a.setAttribute("href","#"+v)});
+  if(typeof wsNav==="function"&&mem.core)wsNav();
   const sg=$("#planseg");sg.hidden=g!=="plan";sg.querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+v));
-  const fo=document.getElementById("foodOff");if(fo)fo.hidden=v!=="body"||!!get("core").foodOn;
+  const fo=document.getElementById("foodOff");if(fo)fo.hidden=!!get("core").foodOn;
 }
 function go(v){if(location.hash==="#"+v)route();else location.hash=v}
 function requestRender(){
@@ -528,13 +533,13 @@ function rToday(){
   (day.todo||[]).forEach(t=>{h+='<div class="row"><input type="checkbox" class="check" id="dc'+t.id+'" data-act="todo" data-id="'+t.id+'" aria-label="Done"'+(t.d?" checked":"")+'><input class="line'+(t.d?" done":"")+'" id="dt'+t.id+'" data-in="todo" data-id="'+t.id+'" value="'+esc(t.t)+'"><button class="x" data-act="todoDel" data-id="'+t.id+'" aria-label="Delete task">×</button></div>'});
   h+='<form class="addrow" data-form="todo"><input class="field" id="todoNew" name="t" placeholder="+ add a task" autocomplete="off"><button class="btn">Add</button></form>';
   if(Array.isArray(get("core").meds)&&get("core").meds.length)h+='<p class="sub">Medication</p>'+medRows(ds,false);
-  const due=get("hw").items.filter(x=>x.due===ds&&!closed(x));
-  if(due.length)h+='<p class="sub">Due this day</p>'+due.map(x=>'<div class="row" style="padding:5px 0"><span class="chip due late">Due</span><a href="#study" style="color:inherit">'+esc(x.title)+(x.course?" · "+esc(x.course):"")+(okT(x.time)?' <b>'+fmtT(x.time)+'</b>':"")+'</a></div>').join("");
+  const due=(wsHas("study")?get("hw").items.filter(x=>x.due===ds&&!closed(x)).map(x=>({t:x.title,c:x.course,time:x.time})):[]).concat(wsHas("work")?wItems("dl").filter(x=>x.due===ds&&!x.done).map(x=>({t:x.title,c:x.proj,time:x.time})):[]);
+  if(due.length)h+='<p class="sub">Due this day</p>'+due.map(x=>'<div class="row" style="padding:5px 0"><span class="chip due late">Due</span><a href="#study" style="color:inherit">'+esc(x.t)+(x.c?" · "+esc(x.c):"")+(okT(x.time)?' <b>'+fmtT(x.time)+'</b>':"")+'</a></div>').join("");
   $("#lists").innerHTML=h;
   const e=day.energy==null?null:Math.max(0,Math.min(100,Math.round(+day.energy)||0));
-  $("#energy").innerHTML='<div class="batt"><div class="shell"><div class="fill" id="efill" style="width:'+(e==null?0:e)+'%">'+(e==null?"":e+"%")+'</div></div><div class="tip"></div></div>'+
-    '<label class="small" for="erange" style="display:block;margin-top:12px"><b id="eword">'+eword(e)+'</b></label><input type="range" id="erange" data-in="energy" min="0" max="100" step="10" value="'+(e==null?50:e)+'">'+
-    '<p class="small muted" style="margin:8px 0 0">Slide to log how charged you feel. It’s saved for this day.</p>';
+  $("#energy").innerHTML='<div class="batt"><div class="shell"><div class="fill" id="efill" style="width:'+(e==null?0:e)+'%">'+(e==null?"":e+"%")+'</div><input type="range" id="erange" class="bare" aria-label="Energy, percent" data-in="energy" min="0" max="100" step="10" value="'+(e==null?50:e)+'"></div><div class="tip"></div></div>'+
+    '<label class="small" for="erange" style="display:block;margin-top:12px"><b id="eword">'+eword(e)+'</b></label>'+
+    '<p class="small muted" style="margin:8px 0 0">Drag across the battery to log how charged you feel. It’s saved for this day.</p>';
   const core=get("core");
   const ft=$("#focusText");if(document.activeElement!==ft)ft.value=core.focusText||"";
   const pls=core.playlists||[];
@@ -582,19 +587,51 @@ function season(m){return m===11||m<2?"Winter":m<5?"Spring":m<8?"Summer":"Autumn
 function rMonth(){
   const y=+st.month.slice(0,4),m=+st.month.slice(5)-1,first=new Date(y,m,1),n=new Date(y,m+1,0).getDate(),c=cyc();
   $("#monthhead").innerHTML='<h1><span>'+y+'</span>'+MONTHS[m]+'</h1><button class="btn round" data-act="mprev" aria-label="Previous month"'+(st.month<=MIN.slice(0,7)?" disabled":"")+'>‹</button><button class="btn round" data-act="mnext" aria-label="Next month"'+(st.month>=MAX.slice(0,7)?" disabled":"")+'>›</button>';
-  const hw=get("hw").items;let h=DOW.map(x=>'<div class="w">'+x[0]+'</div>').join("");
+  const hw=get("hw").items,wd=wItems("dl");let h=DOW.map(x=>'<div class="w">'+x[0]+'</div>').join("");
   for(let i=0;i<first.getDay();i++)h+="<span></span>";
   for(let d=1;d<=n;d++){const ds=st.month+"-"+pad(d),p=phaseOf(ds,c),day=dayR(ds);
-    const evs=eventsOn(ds),hasStudy=evs.some(e=>/^(uni|university|classes|study)$/i.test(e.cal)),hasEv=evs.some(e=>!/^(uni|university|classes|study|assignments|homework)$/i.test(e.cal)),hasHw=hw.some(x=>x.due===ds&&!closed(x))||evs.some(e=>/^(assignments|homework)$/i.test(e.cal)),hasPlan=!!(day.focus||(day.todo&&day.todo.length)||(day.top&&day.top.some(t=>t&&t.t))||(day.sched&&Object.keys(day.sched).some(k=>day.sched[k])));
-    h+='<button data-act="day" data-d="'+ds+'" class="'+(ds===TODAY?"t":"")+'" style="'+(p?"background:"+PH[p.key].color+";color:"+PH[p.key].fg:"")+'" aria-label="'+MONTHS[m]+" "+d+(p?", "+PH[p.key].name:"")+(hasHw?", homework due":"")+(hasStudy?", classes":"")+'">'+d+'<span class="dots">'+(hasHw?'<i></i>':"")+(hasStudy?'<i class="s"></i>':"")+(hasPlan||hasEv?'<i class="p"></i>':"")+'</span></button>'}
-  h='<div class="cal">'+h+'</div><div class="legend"><span><i class="k"></i>Homework due</span><span><i class="k s"></i>Study</span><span><i class="k p"></i>Something planned</span><span><i class="sw" style="background:none;outline:2px solid var(--mango);outline-offset:1px;border:0"></i>Today</span>'+
+    const evs=eventsOn(ds),hasStudy=evs.some(e=>/^(uni|university|classes|study)$/i.test(e.cal)),hasEv=evs.some(e=>!/^(uni|university|classes|study|assignments|homework)$/i.test(e.cal)),hasHw=(wsHas("study")&&hw.some(x=>x.due===ds&&!closed(x)))||evs.some(e=>/^(assignments|homework)$/i.test(e.cal)),hasWk=wsHas("work")&&wd.some(x=>x.due===ds&&!x.done),hasPlan=!!(day.focus||(day.todo&&day.todo.length)||(day.top&&day.top.some(t=>t&&t.t))||(day.sched&&Object.keys(day.sched).some(k=>day.sched[k])));
+    h+='<button data-act="day" data-d="'+ds+'" class="'+(ds===TODAY?"t":"")+'" style="'+(p?"background:"+PH[p.key].color+";color:"+PH[p.key].fg:"")+'" aria-label="'+MONTHS[m]+" "+d+(p?", "+PH[p.key].name:"")+(hasHw?", homework due":"")+(hasStudy?", classes":"")+'">'+d+'<span class="dots">'+(hasHw?'<i></i>':"")+(hasWk?'<i class="w"></i>':"")+(hasStudy?'<i class="s"></i>':"")+(hasPlan||hasEv?'<i class="p"></i>':"")+'</span></button>'}
+  h='<div class="cal">'+h+'</div><div class="legend"><span><i class="k"></i>Homework due</span>'+(wsHas("work")?'<span><i class="k w"></i>Work deadline</span>':'')+'<span><i class="k s"></i>Study</span><span><i class="k p"></i>Something planned</span><span><i class="sw" style="background:none;outline:2px solid var(--mango);outline-offset:1px;border:0"></i>Today</span>'+
     (c.starts.length?Object.keys(PH).map(k=>'<span><i class="sw" style="background:'+PH[k].color+'"></i>'+PH[k].name+'</span>').join(""):'<span>Log a period in Body to colour cycle phases</span>')+'</div>';
   $("#cal").innerHTML=h;
 }
 
 /* ---------- render: study ---------- */
 let OPENC={};try{const o=JSON.parse(localStorage.getItem(LS+"uiCourses")||"{}");if(o&&typeof o==="object")OPENC=o}catch(e){}
+const wsMode=()=>{const m=get("core").ws;return["work","study","both","none"].indexOf(m)>=0?m:null};
+const wsHas=k=>{const m=wsMode();return m===k||m==="both"||(k==="study"&&m===null)};
+const wItems=k=>{const w=get("work");if(!Array.isArray(w[k]))w[k]=[];return w[k].filter(x=>x&&typeof x==="object")};
+function wsNav(){
+  const m=wsMode(),here=(location.hash||"")==="#study",a=$("#navWs"),pl=$("#navPlus");
+  a.textContent=m==="both"?"Work & Study":m==="work"?"Work":m==="study"?"Study":"Work / Study";
+  a.hidden=m==="none"&&!here;pl.hidden=m!=="none"||here;
+}
+function rWork(){
+  const m=wsMode(),ask=m===null||m==="none"||!!st.wsAsk;wsNav();
+  $("#wshead").innerHTML='<h1><span>'+(ask?"Deadlines, tasks, grades":m==="work"?"Deadlines, tasks, ideas":m==="study"?"Semester":"Deadlines, tasks, grades")+'</span>'+(ask?"Work / Study":m==="both"?"Work &amp; Study":m==="work"?"Work":"Study")+'</h1>'+(ask?(m&&m!=="none"?'<button class="btn" data-act="wsBack">Cancel</button>':''):'<button class="btn" data-act="wsAsk">Change</button>');
+  $("#wsAsk").hidden=!ask;$("#wsWork").hidden=ask||!(m==="work"||m==="both");$("#wsStudy").hidden=ask||!(m==="study"||m==="both");
+  if(ask||!(m==="work"||m==="both"))return;
+  const a=document.activeElement;if(a&&a.dataset&&a.dataset.in==="wtText")return;
+  const dl=wItems("dl").slice().sort((x,y)=>(!!x.done-!!y.done)||((x.due||"9")+(okT(x.time)?x.time:"99")).localeCompare((y.due||"9")+(okT(y.time)?y.time:"99")));
+  const open=dl.filter(x=>!x.done),late=open.filter(x=>x.due&&x.due<TODAY).length;
+  $("#wdsum").textContent=open.length+" open"+(late?" · "+late+" overdue":"");
+  $("#wdl").innerHTML='<form class="addrow" data-form="wd" style="margin:0 0 8px"><input class="field" id="wdTitle" name="title" placeholder="What is due" autocomplete="off" required><input class="field" id="wdProj" name="proj" placeholder="Project" autocomplete="off"><input class="field" id="wdDue" name="due" type="date" aria-label="Deadline date" min="'+MIN+'"><label class="tlab" for="wdTime">at<input class="field" id="wdTime" name="time" type="time" aria-label="Deadline time, optional"></label><button class="btn solid">Add</button></form>'+
+    (dl.length?dl.map(x=>{let lab="No deadline",cls="";const id=esc(String(x.id));
+      if(x.due){const n=diffDays(x.due,TODAY),nowT=pad(new Date().getHours())+":"+pad(new Date().getMinutes()),past=n===0&&okT(x.time)&&x.time<nowT;lab=n<0?"Overdue "+(-n)+(n===-1?" day":" days"):past?"Overdue":"Due "+inDays(n);cls=n<0||past?" late":n<=3?" soon":""}
+      if(x.done){lab="Done";cls=""}
+      return '<div class="hwrow"><div class="tx'+(x.done?" done":"")+'"><b>'+esc(x.title)+'</b><span class="small muted">'+esc(x.proj||"")+(x.due&&!x.done?(x.proj?" · ":"")+niceDate(x.due)+' <input type="time" class="tm" id="wt'+id+'" data-in="wdTime" data-id="'+id+'" value="'+(okT(x.time)?x.time:"")+'" aria-label="Deadline time">':"")+'</span></div><span class="chip due'+cls+'">'+lab+'</span>'+(GC.mcp&&x.due&&!x.done?'<button class="cb" data-act="wdCal" data-id="'+id+'"'+(x.gc?' disabled aria-label="Already sent to Google">'+(GC.tasks?"✓ task":"✓ cal"):' aria-label="Send deadline to Google">'+(GC.tasks?"+ task":"+ cal"))+'</button>':'')+'<button class="x" data-act="wdDel" data-id="'+id+'" aria-label="Delete">×</button><div class="hwchk"><label for="wd'+id+'"><input type="checkbox" class="check" id="wd'+id+'" data-act="wdDone" data-id="'+id+'"'+(x.done?" checked":"")+'>Done</label></div></div>'}).join("")
+    :'<div class="empty">No work deadlines yet. Add one and it will show up on the day it’s due and in the month view.</div>');
+  const ts=wItems("tasks");
+  $("#wtsum").textContent=ts.length?ts.filter(x=>x.d).length+" of "+ts.length+" done":"";
+  $("#wtasks").innerHTML=ts.map(t=>{const id=esc(String(t.id));return '<div class="row"><input type="checkbox" class="check" id="wc'+id+'" data-act="wtDone" data-id="'+id+'" aria-label="Done"'+(t.d?" checked":"")+'><input class="line'+(t.d?" done":"")+'" id="wx'+id+'" data-in="wtText" data-id="'+id+'" value="'+esc(t.t||"")+'"><button class="x" data-act="wtDel" data-id="'+id+'" aria-label="Delete task">×</button></div>'}).join("")+
+    '<form class="addrow" data-form="wtask"><input class="field" id="wtNew" name="t" placeholder="+ add a task" autocomplete="off"><button class="btn">Add</button></form>';
+  const is=wItems("ideas");
+  $("#wideas").innerHTML=is.map(x=>'<div class="irow"><span>'+esc(x.t||"")+'</span><button class="x" data-act="wiDel" data-id="'+esc(String(x.id))+'" aria-label="Delete idea">×</button></div>').join("")+
+    '<form class="addrow" data-form="widea"><input class="field" id="wiNew" name="t" placeholder="+ jot down an idea" maxlength="300" autocomplete="off"><button class="btn">Add</button></form>';
+}
 function rStudy(){
+  rWork();
   const hw=get("hw").items.slice().sort((a,b)=>(closed(a)-closed(b))||((a.due||"9")+(okT(a.time)?a.time:"99")).localeCompare((b.due||"9")+(okT(b.time)?b.time:"99")));
   const open=hw.filter(x=>!closed(x)),late=open.filter(x=>x.due&&x.due<TODAY).length;
   $("#hwsum").textContent=open.length+" open"+(late?" · "+late+" overdue":"");
@@ -793,78 +830,99 @@ function foodScan(text){
   if(++FCN>400){Object.keys(FCACHE).forEach(k=>{delete FCACHE[k]});FCN=0}
   return FCACHE[key]={items:Object.keys(items),groups:groups};
 }
-const dayFoodText=ds=>{const f=dayR(ds).food;return f&&typeof f==="object"?["b","l","d","s"].map(k=>f[k]||"").join(" . ").trim():""};
-const dayHasFood=ds=>{const f=dayR(ds).food;return !!(f&&typeof f==="object"&&(f.b||f.l||f.d||f.s))};
-/* how a day felt: feelings from the food log plus a few symptoms from the tracker */
+const DEFT={b:"08:00",l:"13:00",s:"16:00",d:"19:00"};
+function foodItems(ds){const f=dayR(ds).food;if(!f||typeof f!=="object")return[];
+  if(Array.isArray(f.items))return f.items.filter(x=>x&&typeof x==="object"&&typeof x.x==="string"&&x.x).map(x=>({id:String(x.id).replace(/[^\w-]/g,""),t:okT(x.t)?x.t:"12:00",x:x.x,f:Array.isArray(x.f)?x.f:[]})).sort((a,b)=>a.t.localeCompare(b.t));
+  return["b","l","s","d"].filter(k=>f[k]).map(k=>({id:"old"+k,t:DEFT[k],x:String(f[k]),f:[]}))}
+function foodItemsW(ds){const day=dayW(ds);day.food=day.food&&typeof day.food==="object"?day.food:{};
+  if(!Array.isArray(day.food.items)){day.food.items=foodItems(ds).map(x=>({id:x.id,t:x.t,x:x.x,f:[]}));["b","l","d","s"].forEach(k=>{delete day.food[k]})}
+  return day.food.items}
+const mealName=t=>{const h=+String(t).slice(0,2);return h<4?"Late snack":h<11?"Breakfast":h<15?"Lunch":h<18?"Snack":"Dinner"};
+const dayFoodText=ds=>foodItems(ds).map(x=>x.x).join(" . ");
+const dayHasFood=ds=>foodItems(ds).length>0;
+const feelName=k=>{const c=FEELS.filter(x=>x[0]===k)[0];if(c)return c[1];const m=myFeels().filter(x=>"c_"+x.id===k)[0];return m?m.name:null};
+const feelSig=k=>k==="satisfied"||k==="energised"?null:feelName(k);
+/* signals for the whole day: old day-level feelings plus a few symptoms from the tracker */
 function daySignals(ds){
   const d=dayR(ds),o={},fl=d.food&&Array.isArray(d.food.feel)?d.food.feel:[],sy=Array.isArray(d.sym)?d.sym:[];
-  fl.forEach(k=>{const c=FEELS.filter(x=>x[0]===k)[0],m=c?null:myFeels().filter(x=>"c_"+x.id===k)[0];if(k==="satisfied"||k==="energised")return;if(c)o[c[1]]=1;else if(m)o[m.name]=1});
+  fl.forEach(k=>{const n=feelSig(k);if(n)o[n]=1});
   if(sy.indexOf("bloat")>=0)o.Bloated=1;if(sy.indexOf("nausea")>=0)o.Queasy=1;if(sy.indexOf("acne")>=0)o.Acne=1;if(sy.indexOf("headache")>=0)o.Headache=1;
   return Object.keys(o);
 }
 function foodPatterns(){
   const days=[];for(let i=0;i<90;i++){const ds=addDays(TODAY,-i);if(dayHasFood(ds))days.push(ds)}
   const eaten={},sig={},hit={};
-  days.forEach(ds=>{const it=foodScan(dayFoodText(ds)).items;it.forEach(n=>{eaten[n]=(eaten[n]||0)+1});
+  days.forEach(ds=>{const all={},ds_sig={},pairs={};
+    foodItems(ds).forEach(it=>{const fs=foodScan(it.x).items;fs.forEach(n=>{all[n]=1});it.f.forEach(k=>{const nm=feelSig(k);if(!nm)return;ds_sig[nm]=1;fs.forEach(n=>{pairs[nm+"\u0001"+n]=1})})});
     const s=daySignals(ds);if(daySignals(addDays(ds,1)).indexOf("Acne")>=0&&s.indexOf("Acne")<0)s.push("Acne");
-    s.forEach(k=>{sig[k]=(sig[k]||0)+1;it.forEach(n=>{const id=k+"\u0001"+n;hit[id]=(hit[id]||0)+1})})});
+    s.forEach(k=>{ds_sig[k]=1;Object.keys(all).forEach(n=>{pairs[k+"\u0001"+n]=1})});
+    Object.keys(all).forEach(n=>{eaten[n]=(eaten[n]||0)+1});Object.keys(ds_sig).forEach(k=>{sig[k]=(sig[k]||0)+1});Object.keys(pairs).forEach(id=>{hit[id]=(hit[id]||0)+1})});
   const out={};
   Object.keys(sig).forEach(k=>{if(sig[k]<2)return;const base=sig[k]/days.length,rows=[];
     Object.keys(eaten).forEach(n=>{const w=hit[k+"\u0001"+n]||0;if(w>=2&&w/eaten[n]>=Math.max(.5,base+.15))rows.push({n:n,w:w,t:eaten[n]})});
     rows.sort((a,b)=>b.w/b.t-a.w/a.t||b.w-a.w);if(rows.length)out[k]={days:sig[k],rows:rows.slice(0,4)}});
   return{logged:days.length,sig:out};
 }
-function foodInsights(ds){
-  if(!dayHasFood(ds)&&!foodPatterns().logged)return '<p class="small" style="margin:0">Write down a meal and the planner will sort it into food groups, suggest what could round the day out, and over time show which foods tend to come with bloating, breakouts or other feelings.</p>';
-  let h="";const f=dayR(ds).food||{},scan=foodScan(dayFoodText(ds)),g=scan.groups,pat=foodPatterns();
-  if(dayHasFood(ds)){
-    const core=[["Protein",g.P||g.F||g.L],["Vegetables",g.V],["Fruit",g.R],["Grains",g.G],["Dairy",g.D]];
-    h+='<p class="sub">This day</p><div class="chips">'+core.map(x=>'<span class="fgc'+(x[1]?" on":"")+'">'+x[0]+'</span>').join("")+'</div>'+
-      (scan.items.length?'<p class="small" style="margin:8px 0 0">Recognised: '+esc(scan.items.join(", "))+'.</p>':'<p class="small" style="margin:8px 0 0">None of these words are in the built-in list yet. You can teach the planner your own below.</p>');
-    const tips=[];
-    if(scan.items.length){
-      if(!g.V)tips.push("No vegetables spotted today. A salad or some cut veg with the next meal would round it out.");
-      if(!(g.P||g.F||g.L))tips.push("Not much protein today. Eggs, chicken, fish, tofu, lentils or hummus are easy adds.");
-      if(!g.R)tips.push("No fruit yet. A piece of fruit works well as a snack.");
-      if(!f.b&&(f.l||f.d)&&(ds<TODAY||new Date().getHours()>=12))tips.push("Breakfast is empty. If you skipped it, something small with protein can steady the morning.");
-      if(!tips.length&&g.G)tips.push("Nice spread: protein, vegetables, fruit and grains are all there.");
-    }
-    scan.items.forEach(n=>{Object.keys(pat.sig).forEach(k=>{const r=pat.sig[k].rows.filter(x=>x.n===n)[0];if(r)tips.unshift("Heads-up: "+n+" came with “"+k+"” on "+r.w+" of the "+r.t+" days you logged it.")})});
-    if(tips.length)h+='<ul class="tips">'+tips.slice(0,4).map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul>';
+function foodTips(ds,scan,pat){
+  const g=scan.groups,tips=[],its=foodItems(ds);
+  if(scan.items.length){
+    if(!g.V)tips.push("No vegetables yet. A salad or some cut veg with the next meal would round the day out.");
+    if(!(g.P||g.F||g.L))tips.push("Not much protein yet. Eggs, chicken, fish, tofu, lentils or hummus are easy adds.");
+    if(!g.R)tips.push("No fruit yet. A piece of fruit works well as a snack.");
+    if(!its.some(x=>x.t<"11:00")&&(ds<TODAY||new Date().getHours()>=12))tips.push("Nothing logged before 11. If you skipped breakfast, something small with protein can steady the morning.");
+    if(!tips.length&&g.G)tips.push("Nice spread: protein, vegetables, fruit and grains are all there.");
   }
+  return tips;
+}
+function foodSummary(ds){
+  if(!dayHasFood(ds))return '<p class="small" style="margin:10px 0 0">Add what you ate, then tap how it sat. The planner shows what the day is missing and, over time, which foods keep coming with the same feeling.</p>';
+  const scan=foodScan(dayFoodText(ds)),g=scan.groups,pat=foodPatterns();
+  const core=[["Protein",g.P||g.F||g.L],["Vegetables",g.V],["Fruit",g.R],["Grains",g.G],["Dairy",g.D]];
+  let h='<p class="sub" style="margin-top:12px">Today so far</p><div class="chips">'+core.map(x=>'<span class="fgc'+(x[1]?" on":"")+'">'+(x[1]?'':'no ')+x[0]+'</span>').join("")+'</div>';
+  const seen=[];scan.items.forEach(n=>{Object.keys(pat.sig).forEach(k=>{const r=pat.sig[k].rows.filter(x=>x.n===n)[0];if(r)seen.push(esc(n)+" → "+esc(k)+", "+r.w+" of "+r.t+" times")})});
+  if(seen.length)h+='<div class="tip2"><b>Noticed</b>'+seen.slice(0,2).join("<br>")+'</div>';
+  const tips=foodTips(ds,scan,pat);
+  if(tips.length)h+='<div class="tip2"><b>Tip for today</b>'+esc(tips[0])+'</div>';
+  return h;
+}
+function foodMore(ds){
+  let h="";const pat=foodPatterns();
   const wk=[];for(let i=0;i<7;i++){const d=addDays(ds,-i);if(dayHasFood(d))wk.push(foodScan(dayFoodText(d)).groups)}
   if(wk.length>=2){
     const cnt=k=>wk.filter(x=>k.split("").some(c=>x[c])).length,rows=[["Protein","PFL"],["Vegetables","V"],["Fruit","R"],["Fish","F"],["Legumes","L"]];
     h+='<p class="sub">Last 7 days · '+wk.length+' logged</p>'+rows.map(r=>{const n=cnt(r[1]);return '<div class="fgrow"><span>'+r[0]+'</span><span class="bar"><i style="width:'+Math.round(n/wk.length*100)+'%"></i></span><b>'+n+'/'+wk.length+'</b></div>'}).join("");
-    const wt=[];
-    if(wk.length>=4){if(!cnt("F"))wt.push("No fish this week. Once or twice a week is a common aim.");if(!cnt("L"))wt.push("No beans, lentils or hummus this week.");if(cnt("V")<wk.length/2)wt.push("Vegetables showed up on fewer than half of the days.");if(cnt("R")<wk.length/2)wt.push("Fruit showed up on fewer than half of the days.")}
-    if(wt.length)h+='<ul class="tips">'+wt.slice(0,3).map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul>';
   }
   const ks=Object.keys(pat.sig);
-  h+='<p class="sub">Food and how you felt</p>'+(ks.length?ks.map(k=>'<div class="fpat"><b>'+esc(k)+'</b> <span class="small">· '+pat.sig[k].days+' days</span><div class="small">Often on days with '+pat.sig[k].rows.map(r=>esc(r.n)+" ("+r.w+" of "+r.t+")").join(", ")+'.</div></div>').join("")+'<p class="small" style="margin:8px 0 0">Counted over your last 90 days. For Acne the day before counts too. These are things that showed up together, worth watching, not proof of a cause.</p>'
-    :'<p class="small" style="margin:0">Nothing stands out yet. Keep marking how you felt (and symptoms like Bloating or Acne above), and once a food has come with the same feeling at least twice it will be listed here.</p>');
+  h+='<p class="sub">Food and how you felt</p>'+(ks.length?ks.map(k=>'<div class="fpat"><b>'+esc(k)+'</b> <span class="small">· '+pat.sig[k].days+' days</span><div class="small">Often with '+pat.sig[k].rows.map(r=>esc(r.n)+" ("+r.w+" of "+r.t+")").join(", ")+'.</div></div>').join("")
+    :'<p class="small" style="margin:0">Nothing stands out yet. Once a food has come with the same feeling at least twice it will be listed here.</p>');
+  const mf=myFeels();
+  if(mf.length)h+='<p class="sub">Your own feelings</p><div class="chips">'+mf.map(x=>'<span class="tgw"><span class="fgc">'+esc(x.name)+'</span><button class="x" data-act="feelDel" data-id="'+x.id+'" aria-label="Remove '+esc(x.name)+' from the list">×</button></span>').join("")+'</div>';
   const mine=myWords();
   h+='<p class="sub">Teach it your own words</p>'+(mine.length?'<div class="chips" style="margin-bottom:8px">'+mine.map(m=>'<span class="tgw"><span class="fgc on">'+esc(m.w)+' · '+esc(FG[m.g]||"Other")+'</span><button class="x" data-act="wordDel" data-id="'+m.id+'" aria-label="Forget '+esc(m.w)+'">×</button></span>').join("")+'</div>':'')+
-    '<form class="addrow" data-form="foodWord" style="margin-top:0"><input class="field" id="fwWord" name="w" placeholder="A dish or food, any language" maxlength="30" autocomplete="off"><select class="field" id="fwGroup" name="g" aria-label="Food group" style="flex:1 1 120px">'+Object.keys(FG).map(k=>'<option value="'+k+'">'+FG[k]+'</option>').join("")+'</select><button class="btn">Add</button></form>'+
-    '<p class="small" style="margin:8px 0 0">The planner matches words from a built-in list in English, Russian and Hebrew. It does not understand sentences or amounts, so treat this as a rough guide, not dietary advice.</p>';
+    '<form class="addrow" data-form="foodWord" style="margin-top:0"><input class="field" id="fwWord" name="w" placeholder="A dish or food, any language" maxlength="30" autocomplete="off"><select class="field" id="fwGroup" name="g" aria-label="Food group" style="flex:1 1 120px">'+Object.keys(FG).map(k=>'<option value="'+k+'">'+FG[k]+'</option>').join("")+'</select><button class="btn">Add</button></form>';
   return h;
 }
-const MEALS=[["b","Breakfast"],["l","Lunch"],["d","Dinner"],["s","Snacks"]];
+const MEALS=[["b","Breakfast","e.g. yogurt, coffee"],["l","Lunch","e.g. pasta, salad"],["d","Dinner","e.g. soup, bread"],["s","Snacks","e.g. apple, cookie"]];
 const FEELS=[["energised","Energised"],["satisfied","Satisfied"],["hungry","Still hungry"],["heavy","Heavy"],["bloated","Bloated"],["sleepy","Sleepy"],["queasy","Queasy"]];
 const myFeels=()=>(Array.isArray(get("core").feels)?get("core").feels:[]).filter(x=>x&&typeof x==="object"&&x.name);
 function rFood(){
-  const on=!!get("core").foodOn,inBody=(location.hash||"")==="#body";
-  $("#foodCard").hidden=!on;$("#foodOff").hidden=on||!inBody;if(!on)return;
-  const a=document.activeElement;if(a&&a.dataset&&a.dataset.in==="food")return;
-  const ds=st.food,d=parse(ds),f=dayR(ds).food||{},fl=Array.isArray(f.feel)?f.feel:[];
-  $("#food").innerHTML='<div class="row" style="margin-bottom:12px"><button class="btn round" data-act="foodPrev" aria-label="Previous day">‹</button><b style="flex:1;text-align:center">'+(ds===TODAY?"Today · ":"")+DOW[d.getDay()].slice(0,3)+", "+niceDate(ds)+'</b><button class="btn round" data-act="foodNext" aria-label="Next day"'+(ds>=TODAY?" disabled":"")+'>›</button></div>'+
-    MEALS.map(m=>'<label class="meal" for="fd'+m[0]+'"><span>'+m[1]+'</span><input class="field" id="fd'+m[0]+'" data-in="food" data-k="'+m[0]+'" value="'+esc(f[m[0]]||"")+'" placeholder="What did you have?" autocomplete="off"></label>').join("")+
-    '<p class="sub">How I felt</p><div class="chips">'+FEELS.map(x=>{const o=fl.indexOf(x[0])>=0;return '<button class="tg'+(o?" on":"")+'" data-act="feel" data-k="'+x[0]+'" aria-pressed="'+o+'">'+x[1]+'</button>'}).join("")+
-      myFeels().map(x=>{const k="c_"+x.id,o=fl.indexOf(k)>=0;return '<span class="tgw"><button class="tg'+(o?" on":"")+'" data-act="feel" data-k="'+k+'" aria-pressed="'+o+'">'+esc(x.name)+'</button><button class="x" data-act="feelDel" data-id="'+x.id+'" aria-label="Remove '+esc(x.name)+' from the list">×</button></span>'}).join("")+'</div>'+
-    '<form class="addrow" data-form="feel" style="margin-top:8px"><input class="field" id="feelNew" name="name" placeholder="+ add your own" maxlength="30" autocomplete="off"><button class="btn">Add</button></form>'+
-    '<label class="meal" for="fdnote" style="margin-top:12px"><span>Note</span><input class="field" id="fdnote" data-in="food" data-k="note" value="'+esc(f.note||"")+'" placeholder="Anything worth remembering" autocomplete="off"></label>'+
-    '<div id="foodIns" style="margin-top:14px">'+foodInsights(ds)+'</div>'+
-    '<div class="addrow"><button class="btn" data-act="foodOff">Turn off food log</button></div><p class="small" style="margin:8px 0 0">Turning it off only hides this card. Your entries are kept.</p>';
+  const on=!!get("core").foodOn;
+  $("#foodCard").hidden=!on;$("#foodOff").hidden=on;if(!on)return;
+  const a=document.activeElement;if(a&&a.dataset&&/^food/.test(a.dataset.in||"")&&a.closest("#food"))return;
+  const ds=st.date,its=foodItems(ds),f=dayR(ds).food||{},mo=!!(document.querySelector("#foodMore")||{}).open;
+  const all=FEELS.map(x=>[x[0],x[1]]).concat(myFeels().map(x=>["c_"+x.id,x.name]));
+  $("#food").innerHTML='<form class="addrow" data-form="foodAdd" style="margin-top:0"><input class="field" id="foodNew" name="x" placeholder="What did you eat?" maxlength="300" autocomplete="off"><button class="btn">Add</button></form>'+
+    (its.length?'<div style="margin-top:12px">'+its.map(it=>{const op=st.fopen===it.id,sel=it.f.filter(k=>feelName(k));
+      return '<div class="fe"><div class="top"><input type="time" class="tm" id="ft'+it.id+'" data-in="foodT" data-id="'+it.id+'" value="'+it.t+'" aria-label="Time"><span class="ml">'+mealName(it.t)+'</span><button class="x" data-act="foodDel" data-id="'+it.id+'" aria-label="Delete">×</button></div>'+
+        '<input class="line tx" id="fx'+it.id+'" data-in="foodX" data-id="'+it.id+'" value="'+esc(it.x)+'" aria-label="What you ate">'+
+        '<div class="fl">'+(op?all.map(x=>{const o=it.f.indexOf(x[0])>=0;return '<button class="tg'+(o?" on":"")+'" data-act="ifeel" data-id="'+it.id+'" data-k="'+x[0]+'" aria-pressed="'+o+'">'+esc(x[1])+'</button>'}).join("")+'<button class="ask" data-act="feelOpen" data-id="'+it.id+'">close</button>'
+          :sel.map(k=>'<button class="tg on" data-act="ifeel" data-id="'+it.id+'" data-k="'+k+'" aria-pressed="true">'+esc(feelName(k))+'</button>').join("")+'<button class="ask" data-act="feelOpen" data-id="'+it.id+'">'+(sel.length?"+ feeling":"how did it sit?")+'</button>')+'</div>'+
+        (op?'<form class="addrow" data-form="feel" style="margin-top:8px"><input class="field" id="feelNew" name="name" placeholder="+ add your own feeling" maxlength="30" autocomplete="off"><button class="btn">Add</button></form>':'')+'</div>'}).join("")+'</div>':'')+
+    foodSummary(ds)+
+    '<details class="more" id="foodMore"'+(mo?" open":"")+'><summary>Patterns and settings<span class="chev"></span></summary>'+
+    '<label class="meal" for="fdnote" style="margin-top:8px"><span>Note</span><input class="field" id="fdnote" data-in="food" data-k="note" value="'+esc(f.note||"")+'" placeholder="Anything worth remembering" autocomplete="off"></label>'+
+    foodMore(ds)+
+    '<div class="addrow"><button class="btn" data-act="foodOff">Turn off food log</button></div><p class="small" style="margin:8px 0 0">Turning it off only hides this card. Your entries are kept.</p></details>';
 }
 function rSymptoms(c){
   const ds=st.sym,d=parse(ds),day=dayR(ds),p=phaseOf(ds,c),sy=Array.isArray(day.sym)?day.sym:[];
@@ -920,7 +978,12 @@ function rBody(){
     '<p class="sub" style="margin-top:16px">Logged starts</p>'+(c.starts.length?c.starts.slice().reverse().map((s,i,arr)=>{const prev=arr[i+1];return '<div class="row" style="padding:6px 0;border-bottom:1px dashed var(--line)"><b>'+niceDate(s)+", "+s.slice(0,4)+'</b><span class="small muted" style="margin-left:auto">'+(prev?diffDays(s,prev)+"-day cycle":"")+'</span>'+(hasFlow(dayR(s).flow)?'<span class="small" style="padding:0 8px">from calendar</span>':'<button class="x" data-act="cyDel" data-d="'+s+'" aria-label="Remove">×</button>')+'</div>'}).join(""):'<div class="empty">Nothing logged yet.</div>')+
     '<p class="small muted" style="margin:12px 0 0">Kept on this device. If you connect Google, the synced copy in your Drive is encrypted with your sync password, so Google can’t read it. On the device itself it isn’t encrypted.</p>';
 }
-function render(){rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal()}
+function setRange(r){if(r.classList.contains("bare"))return;const p=Math.round((r.value-r.min)/((r.max-r.min)||1)*100);r.style.setProperty("--p",p+"%");
+  let w=r.parentNode;if(!w.classList.contains("rng")){w=document.createElement("span");w.className="rng";const t=document.createElement("span");t.className="pct";t.setAttribute("aria-hidden","true");r.parentNode.insertBefore(w,r);w.appendChild(t);w.appendChild(r)}
+  w.style.setProperty("--p",p+"%");w.firstChild.textContent=p+"%"}
+function fixRanges(){document.querySelectorAll("input[type=range]").forEach(setRange)}
+document.addEventListener("input",e=>{const r=e.target;if(r&&r.type==="range")setRange(r)});
+function render(){rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
 
 /* ---------- link titles: asks YouTube / Spotify for the title and cover ---------- */
 const titleTried={};
@@ -1028,7 +1091,17 @@ document.addEventListener("click",e=>{
     case"wordDel":core.foodWords=myWords().filter(x=>x.id!==id);touch("core");break;
     case"foodPrev":st.food=addDays(st.food,-1);break;
     case"foodNext":if(st.food<TODAY)st.food=addDays(st.food,1);break;
-    case"feel":{day=dayW(st.food);day.food=day.food&&typeof day.food==="object"?day.food:{};const fa=Array.isArray(day.food.feel)?day.food.feel:[],k=el.dataset.k,i=fa.indexOf(k);if(i>=0)fa.splice(i,1);else if(FEELS.some(x=>x[0]===k)||myFeels().some(x=>"c_"+x.id===k))fa.push(k);day.food.feel=fa;saveDay(st.food);break}
+    case"wsSet":{const v=el.dataset.v;if(["work","study","both","none"].indexOf(v)<0)return;core.ws=v;touch("core");st.wsAsk=false;if(v==="none")go("today");break}
+    case"wsAsk":st.wsAsk=true;go("study");break;
+    case"wsBack":st.wsAsk=false;break;
+    case"wdDone":wItems("dl").forEach(x=>{if(String(x.id)===id)x.done=el.checked});touch("work");break;
+    case"wdDel":{const w=get("work");w.dl=wItems("dl").filter(x=>String(x.id)!==id);touch("work");break}
+    case"wtDone":wItems("tasks").forEach(x=>{if(String(x.id)===id)x.d=el.checked});touch("work");break;
+    case"wtDel":{const w=get("work");w.tasks=wItems("tasks").filter(x=>String(x.id)!==id);touch("work");break}
+    case"wiDel":{const w=get("work");w.ideas=wItems("ideas").filter(x=>String(x.id)!==id);touch("work");break}
+    case"feelOpen":{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#food"))ae.blur()}st.fopen=st.fopen===id?null:id;break;
+    case"ifeel":{{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#food"))ae.blur()}const k=el.dataset.k,it=foodItemsW(st.date).filter(x=>String(x.id)===id)[0];if(!it||!feelName(k))break;it.f=Array.isArray(it.f)?it.f:[];const i=it.f.indexOf(k);if(i>=0)it.f.splice(i,1);else it.f.push(k);saveDay(st.date);break}
+    case"foodDel":{{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#food"))ae.blur()}const arr=foodItemsW(st.date),i=arr.findIndex(x=>String(x.id)===id);if(i>=0)arr.splice(i,1);saveDay(st.date);break}
     case"symPrev":st.sym=addDays(st.sym,-1);break;
     case"symNext":if(st.sym<TODAY)st.sym=addDays(st.sym,1);break;
     case"flow":{day=dayW(st.sym);const was=hasFlow(day.flow);if(day.flow===el.dataset.v)delete day.flow;else day.flow=el.dataset.v;saveDay(st.sym);periodMark(st.sym,was,hasFlow(day.flow));break}
@@ -1051,6 +1124,13 @@ document.addEventListener("click",e=>{
       const tv=(dayR(ds).times||{})[h],t0=/^\d\d:\d\d$/.test(tv||"")?tv:pad(h)+":00",m1=(+t0.slice(0,2))*60+(+t0.slice(3))+60,e1=m1>=1440?addDays(ds,1)+"T"+pad(Math.floor((m1-1440)/60))+":"+pad(m1%60)+":00":ds+"T"+pad(Math.floor(m1/60))+":"+pad(m1%60)+":00";
       const en=(dayR(ds).ends||{})[h],e2=okT(en)&&en>t0?ds+"T"+en+":00":e1;
       gcCreate("s"+ds+h,{summary:txt,startTime:ds+"T"+t0+":00",endTime:e2},gid=>{const d=dayW(ds);(d.gc=d.gc||{})[h]=gid;saveDay(ds)});return}
+    case"wdCal":{const x=wItems("dl").filter(y=>String(y.id)===id)[0];if(!x||!x.due)return;
+      const name=x.title+(x.proj?" · "+x.proj:""),done=gid=>{x.gc=gid;touch("work")};
+      if(GC.tasks){if(GC.preTask&&!GC.preTask())return;gcCreate("w"+id,{title:name+(okT(x.time)?" (due "+fmtT(x.time)+")":""),due:x.due},done,"create_task");return}
+      if(okT(x.time)){const m1=(+x.time.slice(0,2))*60+(+x.time.slice(3))+30,e1=m1>=1440?addDays(x.due,1)+"T"+pad(Math.floor((m1-1440)/60))+":"+pad(m1%60)+":00":x.due+"T"+pad(Math.floor(m1/60))+":"+pad(m1%60)+":00";
+        gcCreate("w"+id,{summary:name,startTime:x.due+"T"+x.time+":00",endTime:e1},done)}
+      else gcCreate("w"+id,{summary:name,allDay:true,startTime:x.due+"T00:00:00",endTime:addDays(x.due,1)+"T00:00:00"},done);
+      return}
     case"hwCal":{const x=get("hw").items.filter(y=>y.id===id)[0];if(!x||!x.due)return;
       const name=x.title+(x.course?" · "+x.course:""),done=gid=>{x.gc=gid;touch("hw")};
       if(GC.tasks){if(GC.preTask&&!GC.preTask())return;gcCreate("h"+id,{title:name+(okT(x.time)?" (due "+fmtT(x.time)+")":""),due:x.due},done,"create_task");return}
@@ -1085,7 +1165,11 @@ document.addEventListener("input",e=>{
     case"grTitle":get("grades").items.forEach(x=>{if(x.id===el.dataset.id)x.title=v.slice(0,80)});touch("grades");break;
     case"grScore":{const n=parseFloat(v);if(!isFinite(n))break;get("grades").items.forEach(x=>{if(x.id===el.dataset.id)x.score=Math.max(0,Math.min(100,n))});touch("grades");break}
     case"grWeight":{const n=parseFloat(v);get("grades").items.forEach(x=>{if(x.id===el.dataset.id)x.weight=isFinite(n)?Math.max(0,Math.min(100,n)):0});touch("grades");break}
-    case"food":{const k=el.dataset.k;if(["b","l","d","s","note"].indexOf(k)<0)break;day=dayW(st.food);day.food=day.food&&typeof day.food==="object"?day.food:{};if(v)day.food[k]=v.slice(0,300);else delete day.food[k];saveDay(st.food);break}
+    case"food":{if(el.dataset.k!=="note")break;day=dayW(st.date);day.food=day.food&&typeof day.food==="object"?day.food:{};if(v)day.food.note=v.slice(0,300);else delete day.food.note;saveDay(st.date);break}
+    case"foodX":{const it=foodItemsW(st.date).filter(x=>String(x.id)===el.dataset.id)[0];if(it&&v){it.x=v.slice(0,300);saveDay(st.date)}break}
+    case"foodT":{const it=foodItemsW(st.date).filter(x=>String(x.id)===el.dataset.id)[0];if(it&&okT(v)){it.t=v;saveDay(st.date)}break}
+    case"wdTime":wItems("dl").forEach(x=>{if(String(x.id)===el.dataset.id)x.time=okT(v)?v:""});touch("work");break;
+    case"wtText":wItems("tasks").forEach(x=>{if(String(x.id)===el.dataset.id)x.t=v.slice(0,300)});touch("work");break;
     case"hwTime":get("hw").items.forEach(x=>{if(x.id===el.dataset.id)x.time=okT(v)?v:""});touch("hw");break;
     case"energy":{const n=+v;dayW(st.date).energy=n;saveDay(st.date);const f=$("#efill");f.style.width=n+"%";f.textContent=n+"%";$("#eword").textContent=eword(n);break}
     case"cyLen":get("cycle").len=v===""?28:+v;touch("cycle");rBody();rMonth();break;
@@ -1101,6 +1185,10 @@ document.addEventListener("submit",e=>{
     case"habit":if(!val("name"))return;core.habits.push({id:uid6(),name:val("name"),group:f.dataset.group});touch("core");break;
     case"med":if(!val("name"))return;core.meds=Array.isArray(core.meds)?core.meds:[];core.meds.push({id:uid6(),name:val("name").slice(0,80),time:okT(val("time"))?val("time"):""});touch("core");break;
     case"feel":{const n=val("name").slice(0,30);if(!n)return;core.feels=myFeels();if(!core.feels.some(x=>x.name.toLowerCase()===n.toLowerCase()))core.feels.push({id:uid6(),name:n});touch("core");refocus="#feelNew";break}
+    case"wd":{if(!val("title"))return;const w=get("work");w.dl=wItems("dl");const due=/^\d{4}-\d\d-\d\d$/.test(val("due"))?val("due"):"";w.dl.push({id:uid6(),title:val("title").slice(0,200),proj:val("proj").slice(0,80),due:due,time:due&&okT(val("time"))?val("time"):"",done:false});touch("work");break}
+    case"wtask":{const t=val("t").slice(0,300);if(!t)return;const w=get("work");w.tasks=wItems("tasks");w.tasks.push({id:uid6(),t:t,d:false});touch("work");refocus="#wtNew";break}
+    case"widea":{const t=val("t").slice(0,300);if(!t)return;const w=get("work");w.ideas=wItems("ideas");w.ideas.push({id:uid6(),t:t});touch("work");refocus="#wiNew";break}
+    case"foodAdd":{const x=val("x").slice(0,300);if(!x)return;const n=new Date(),t=st.date===TODAY?pad(n.getHours())+":"+pad(n.getMinutes()):"12:00";foodItemsW(st.date).push({id:uid6(),t:t,x:x,f:[]});saveDay(st.date);refocus="#foodNew";break}
     case"foodWord":{const w=val("w").slice(0,30),g=val("g");if(!w||!FG[g])return;core.foodWords=myWords();if(!core.foodWords.some(x=>x.w.toLowerCase()===w.toLowerCase()))core.foodWords.push({id:uid6(),w:w,g:g});touch("core");break}
     case"hw":if(!val("title"))return;get("hw").items.push({id:uid6(),title:val("title"),course:val("course"),due:val("due"),time:val("due")&&okT(val("time"))?val("time"):"",done:false,sub:false});touch("hw");break;
     case"grade":{const s=parseFloat(val("score"));if(!val("course")||!isFinite(s))return;get("grades").items.push({id:uid6(),course:val("course"),title:val("title"),score:s,weight:parseFloat(val("weight"))||0});touch("grades");break}
@@ -1115,10 +1203,10 @@ document.addEventListener("submit",e=>{
 document.addEventListener("change",e=>{
   const t=e.target;if(t&&t.dataset&&t.dataset.ch==="grCourse"){const nw=t.value.trim().slice(0,60),old=t.dataset.c;if(nw&&nw!==old){const g=get("grades");g.items.forEach(x=>{if(x.course===old)x.course=nw});if(g.courses&&g.courses[old]&&!g.courses[nw]){g.courses[nw]=g.courses[old];delete g.courses[old]}if(OPENC[old]){delete OPENC[old];OPENC[nw]=1;try{localStorage.setItem(LS+"uiCourses",JSON.stringify(OPENC))}catch(e){}}touch("grades")}setTimeout(()=>{pendingRender=false;requestRender()},80);return}
   if(t&&t.dataset&&/^gr(Title|Score|Weight|Exam|Target)$/.test(t.dataset.in||"")){setTimeout(()=>{pendingRender=false;requestRender()},80);return}
-  if(e.target&&e.target.dataset&&(e.target.dataset.in==="food"||e.target.dataset.in==="sched"))setTimeout(()=>{pendingRender=false;requestRender()},80)});
+  if(e.target&&e.target.dataset&&(/^food/.test(e.target.dataset.in||"")||e.target.dataset.in==="sched"))setTimeout(()=>{pendingRender=false;requestRender()},80)});
 gReturn();
 window.addEventListener("hashchange",route);
-["core","hw","grades","cycle"].forEach(get);
+["core","hw","grades","cycle","work"].forEach(get);
 route();render();pwaCalInit();driveInit();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 (get("core").playlists||[]).forEach(p=>{if(!p.thumb||!p.name)fetchTitle(p.id,p.url)});

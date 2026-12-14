@@ -6,11 +6,16 @@ Live app: https://mffeldman2.github.io/planner/
 
 ## What is in it
 
-- **Today**: an hourly plan with optional end times, top 3, to-do list, focus timer, breathing pause, energy level, saved music links and background noise.
-- **Week**: a focus for each day, a habit tracker and a sport tracker.
-- **Month**: a calendar with homework, study and plan marks, and a seasonal bucket list.
-- **Study**: homework with deadlines and Done / Submitted checkboxes, grades with weighted averages, and the grade needed on the final test to reach a target.
-- **Body**: cycle tracking with a tap calendar, symptoms, period history and predictions from your own averages, a medication checklist, energy for the week and an optional food log with word-based food-group hints.
+- **Plan**: one tab with a Day / Week / Month switch.
+  - **Day**: an hourly plan with optional end times, top 3, to-do list, deadlines due that day, an energy battery you drag to set, and an optional food log.
+  - **Week**: a focus for each day, with today highlighted.
+  - **Month**: a calendar with marks for homework, work deadlines, study and plans, plus the Google Calendar settings.
+- **Habits**: a habit tracker, a sport tracker, today's medication and a seasonal bucket list.
+- **Focus**: a focus timer, a breathing pause, background noise and saved music links.
+- **Work / Study**: on first open the tab asks whether you have deadlines for work, study, both or neither, and shows only that. Work has deadlines, tasks and ideas. Study has homework with Done / Submitted checkboxes, grades with weighted averages, and the grade needed on the final test to reach a target. Choosing neither hides the tab; a "+ Work / Study" button in the menu brings it back. Nothing is deleted when you switch.
+- **Body**: cycle tracking with a tap calendar, symptoms, period history and predictions from your own averages, a medication checklist and energy for the week.
+
+The food log is a timed list: add what you ate, then mark how it sat on that entry. It shows which food groups the day has and lacks, one tip, and foods that keep coming with the same feeling.
 
 ## Where data lives
 
@@ -37,7 +42,7 @@ Other requests the app makes: Google Calendar and Google Tasks when connected (e
    - In Google Cloud Console create a project and enable the Google Calendar API, Google Drive API and Google Tasks API.
    - Configure the OAuth consent screen as External, in Testing mode, and add the Google accounts that will use the app as test users.
    - Create an OAuth client ID of type Web application with your Pages URL (with the trailing slash) as an authorised redirect URI.
-   - Put the client ID in the `GOOGLE_CLIENT_ID` constant in `app.js`, or paste it into the app under Month, Google Calendar.
+   - Put the client ID in the `GOOGLE_CLIENT_ID` constant in `app.js`, or paste it into the app under Plan, Month, Google Calendar.
 
 ## Known limits
 
