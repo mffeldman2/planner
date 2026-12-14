@@ -25,7 +25,7 @@
 :root{
   /* layout: sticky pill nav, five views, cards in a responsive grid that stacks on phones */
   /* palette: only these five colours are used anywhere on the page */
-  --coffee:#70271F; --ice:#CCE5FF; --mango:#F24E07; --oat:#F9F5E6; --green:#26422B;
+  --coffee:#70271F; --ice:#CCE5FF; --mango:#F24E07; --oat:#F9F5E6; --green:#26422B; --yel:#EDE986;
   /* added from the second palette */
   --blue:#93ABD8; --pink:#F3619C; --lilac:#E7BEF8;
   --bg:var(--ice); --card:var(--oat); --line:var(--coffee); --muted:var(--coffee);
@@ -48,6 +48,12 @@ nav .in{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;gap:8px;ov
 nav a{flex:none;font:700 13px var(--head);letter-spacing:.04em;text-decoration:none;color:var(--coffee);padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
 nav a.on{background:var(--coffee);color:var(--oat);border-color:var(--coffee)}
 .view{display:none;padding-top:18px}
+.seg{display:flex;gap:4px;margin-top:16px;padding:4px;border:1px solid var(--coffee);border-radius:999px;background:var(--oat);width:max-content;max-width:100%}
+.seg[hidden]{display:none}
+.seg a{font:700 13px var(--head);letter-spacing:.04em;text-decoration:none;color:var(--coffee);padding:7px 18px;border-radius:999px}
+.seg a.on{background:var(--coffee);color:var(--oat)}
+.seg+.view{padding-top:14px}
+details.card{align-self:start}details.card>summary{list-style:none;cursor:pointer}details.card>summary::-webkit-details-marker{display:none}details.card>summary .eyebrow{margin:0}details.card[open]>summary .eyebrow{margin-bottom:16px}details.card>summary .chev{margin-left:auto}details.card[open]>summary .chev{transform:rotate(225deg) translateY(-2px)}
 .view.on{display:block}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
 .card{grid-column:span 12;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}
@@ -103,9 +109,10 @@ footer.ok i{background:var(--green)}
 </head>
 <body>
 <nav aria-label="Planner sections"><div class="in">
-  <a href="#today">Today</a><a href="#week">Week</a><a href="#month">Month</a><a href="#study">Study</a><a href="#body">Body</a>
+  <a href="#today" data-g="plan">Plan</a><a href="#habits" data-g="habits">Habits</a><a href="#focus" data-g="focus">Focus</a><a href="#study" data-g="study">Study</a><a href="#body" data-g="body">Body</a>
 </div></nav>
 <div class="wrap">
+<div class="seg" id="planseg" role="tablist" aria-label="Plan view"><a href="#today">Day</a><a href="#week">Week</a><a href="#month">Month</a></div>
 
 <!-- ================= TODAY ================= -->
 <style>
@@ -127,9 +134,9 @@ footer.ok i{background:var(--green)}
 .sub:first-child{margin-top:0}
 .batt{display:flex;align-items:center;gap:6px}
 .batt .shell{flex:1;height:54px;border:2px solid var(--coffee);border-radius:12px;padding:4px;background:var(--oat)}
-.batt .fill{height:100%;border-radius:7px;background:var(--green);min-width:8px;transition:width .25s;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;color:var(--oat);font:800 18px var(--head)}
+.batt .fill{height:100%;border-radius:7px;background:var(--yel);min-width:8px;transition:width .25s;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;color:var(--coffee);font:800 18px var(--head)}
 .batt .tip{width:6px;height:22px;border-radius:0 4px 4px 0;background:var(--coffee)}
-input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
+input[type=range]{width:100%;accent-color:var(--coffee);margin-top:14px}
 
 .tdisp{font:800 54px/1 var(--head);letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:14px 0}
 .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
@@ -139,12 +146,12 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 .presets button.on small{color:var(--oat)}
 .breath{text-align:center}
 
-.orbbox{height:230px;display:grid;place-items:center;position:relative;--s:.62;--d:.6s}
+.orbbox{height:190px;display:grid;place-items:center;position:relative;--s:.62;--d:.6s}
 .orbbox i{position:absolute;left:50%;top:50%;border-radius:50%;transition:transform var(--d) ease-in-out}
 .orbbox .l1{width:230px;height:230px;margin:-115px;background:radial-gradient(circle closest-side,#FB4645 0%,#F8527A 26%,#F3619C 44%,#D27BD0 62%,#B494F8 78%,rgba(180,148,248,.45) 90%,rgba(180,148,248,0) 100%);transform:scale(var(--s))}
 .orbbox .l2,.orbbox .l3{display:none}
 .orb{position:relative;font:800 17px/1.1 var(--wid);color:#FAF4CD;text-transform:lowercase;max-width:100px}
-.breath p.small{max-width:34ch;margin:10px auto 14px}
+.breath p.small{max-width:34ch;margin:0 auto 14px;opacity:.65}
 .plrow{display:flex;align-items:center;gap:6px;background:var(--oat);border:1px solid var(--coffee);border-radius:16px;padding:8px;margin-bottom:8px}
 .plrow a{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-decoration:none;color:var(--coffee)}
 .plthumb{width:72px;height:48px;border-radius:10px;object-fit:cover;flex:none;background:var(--coffee)}
@@ -163,38 +170,13 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 <section class="view" id="v-today">
   <div class="pagehead" id="dayhead"></div>
   <div class="grid">
-    <div class="card k4">
+    <div class="card c8 k4">
       <p class="eyebrow">Today's plan</p>
       <div class="today2"><div id="sched"></div><div class="lists" id="lists"></div></div>
-    </div>
-    <div class="card c4 timer k2">
-      <p class="eyebrow">Focus timer</p>
-      <label class="small" for="focusText"><b>What I'm focusing on</b></label>
-      <input class="field" id="focusText" data-in="focusText" placeholder="Syntax problem set, chapter 4" style="margin-top:6px">
-      <div class="tdisp" id="tdisp" aria-live="off">25:00</div>
-      <div class="presets" id="presets"></div>
-      <div class="row"><button class="btn dark" id="tgo" data-act="tgo">Start</button><button class="btn" data-act="treset">Reset</button></div>
-    </div>
-    <div class="card c4 breath k3">
-      <p class="eyebrow">Steady yourself</p>
-      <div class="orbbox" id="orbw"><i class="l1"></i><i class="l2"></i><i class="l3"></i><div class="orb" id="orb">breathe</div></div>
-      <p class="small" id="btext">In for 4, hold for 2, out for 6. A long out-breath slows the heart and tells the body it can settle.</p>
-      <button class="btn dark" id="bgo" data-act="bgo">Begin 5 breaths</button>
     </div>
     <div class="card c4 k1">
       <p class="eyebrow">Energy battery</p>
       <div id="energy"></div>
-    </div>
-    <div class="card k5">
-      <p class="eyebrow">Study sounds</p>
-      <div class="noise">
-        <button class="btn" data-act="noise" data-n="brown">Brown noise</button>
-        <button class="btn" data-act="noise" data-n="pink">Pink noise</button>
-        <button class="btn" data-act="noise" data-n="white">White noise</button>
-        <label class="row small" style="flex:1 1 160px">Volume <input type="range" id="nvol" min="0" max="100" value="35" style="margin:0"></label>
-      </div>
-      <p class="small muted" style="margin:6px 0 12px">Noise plays right here. Playlists open in Spotify or YouTube and keep playing while you come back to the planner.</p>
-      <div id="playlists"></div>
     </div>
   </div>
 </section>
@@ -228,8 +210,6 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
   <div class="pagehead" id="weekhead"></div>
   <div class="grid">
     <div class="card k4"><p class="eyebrow">This week's focus</p><div class="days" id="weekfocus"></div></div>
-    <div class="card c6 k1"><p class="eyebrow">Habit tracker <span class="sp" id="habsum"></span></p><div id="hab-daily"></div></div>
-    <div class="card c6 sport k2"><p class="eyebrow">Sport tracker <span class="sp" id="sportsum"></span></p><div id="hab-sport"></div></div>
   </div>
 </section>
 
@@ -257,8 +237,47 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
   <div class="pagehead" id="monthhead"></div>
   <div class="grid">
     <div class="card c7 k3"><p class="eyebrow">Map out your month</p><div id="cal"></div></div>
-    <div class="card c5 plaid k5"><p class="eyebrow" id="bucketTitle">Bucket list</p><div id="bucket"></div></div>
-    <div class="card k4"><p class="eyebrow">Google Calendar <span class="sp" id="gcstat"></span></p><div id="gcal"></div></div>
+    <details class="card c5 k4"><summary><p class="eyebrow">Google Calendar <span class="sp" id="gcstat"></span><span class="chev"></span></p></summary><div id="gcal"></div></details>
+  </div>
+</section>
+
+<section class="view" id="v-habits">
+  <div class="pagehead" id="habhead"></div>
+  <div class="grid">
+    <div class="card c6 k1"><p class="eyebrow">Habit tracker <span class="sp" id="habsum"></span></p><div id="hab-daily"></div></div>
+    <div class="card c6 sport k2"><p class="eyebrow">Sport tracker <span class="sp" id="sportsum"></span></p><div id="hab-sport"></div></div>
+    <div class="card c6 k3" id="habmeds" hidden><p class="eyebrow">Medication today</p><div id="habmedsin"></div></div>
+    <div class="card c6 plaid k5"><p class="eyebrow" id="bucketTitle">Bucket list</p><div id="bucket"></div></div>
+  </div>
+</section>
+<section class="view" id="v-focus">
+  <div class="pagehead"><h1><span>Tools</span>Focus</h1></div>
+  <div class="grid">
+    <div class="card c6 timer k2">
+      <p class="eyebrow">Focus timer</p>
+      <label class="small" for="focusText"><b>What I'm focusing on</b></label>
+      <input class="field" id="focusText" data-in="focusText" placeholder="Syntax problem set, chapter 4" style="margin-top:6px">
+      <div class="tdisp" id="tdisp" aria-live="off">25:00</div>
+      <div class="presets" id="presets"></div>
+      <div class="row"><button class="btn dark" id="tgo" data-act="tgo">Start</button><button class="btn" data-act="treset">Reset</button></div>
+    </div>
+    <div class="card c6 breath k3">
+      <p class="eyebrow">Steady yourself</p>
+      <div class="orbbox" id="orbw"><i class="l1"></i><i class="l2"></i><i class="l3"></i><div class="orb" id="orb">breathe</div></div>
+      <p class="small" id="btext">In for 4, hold for 2, out for 6. A long out-breath slows the heart and tells the body it can settle.</p>
+      <button class="btn dark" id="bgo" data-act="bgo">Begin 5 breaths</button>
+    </div>
+    <div class="card k5">
+      <p class="eyebrow">Study sounds</p>
+      <div class="noise">
+        <button class="btn" data-act="noise" data-n="brown">Brown noise</button>
+        <button class="btn" data-act="noise" data-n="pink">Pink noise</button>
+        <button class="btn" data-act="noise" data-n="white">White noise</button>
+        <label class="row small" style="flex:1 1 160px">Volume <input type="range" id="nvol" min="0" max="100" value="35" style="margin:0"></label>
+      </div>
+      <p class="small muted" style="margin:6px 0 12px">Noise plays right here. Playlists open in Spotify or YouTube and keep playing while you come back to the planner.</p>
+      <div id="playlists"></div>
+    </div>
   </div>
 </section>
 
@@ -286,7 +305,7 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 .course .line:focus,.course .line:hover{border-bottom-color:var(--coffee)}
 .course .bar{margin:8px 0 0}
 .bar{height:8px;border-radius:4px;border:1px solid var(--coffee);margin:6px 0 4px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--green);border-radius:3px}
+.bar i{display:block;height:100%;background:var(--yel);border-radius:3px;border-right:1px solid var(--coffee)}
 .grow{display:flex;align-items:center;gap:10px;font-size:14px;padding:3px 0}
 .grow .s{font-variant-numeric:tabular-nums;font-weight:700}
 .grow .line{padding:4px 2px;flex:1;min-width:0}
@@ -376,7 +395,7 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 .ew .bat{display:flex;flex-direction:column;align-items:center;width:100%}
 .ew .tip{width:12px;height:4px;border-radius:2px 2px 0 0;background:var(--coffee)}
 .ew .cell{width:100%;max-width:40px;height:64px;border:2px solid var(--coffee);border-radius:8px;background:var(--oat);padding:3px;display:flex;align-items:flex-end}
-.ew .cell i{display:block;width:100%;border-radius:4px;background:var(--green)}
+.ew .cell i{display:block;width:100%;border-radius:4px;background:var(--yel)}
 .ew .none .cell{border-style:dashed}
 .ew .now b{text-decoration:underline}
 .set{display:flex;gap:10px;flex-wrap:wrap}
@@ -405,7 +424,7 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 <div id="fx" aria-hidden="true"></div>
 <div id="foodOff" class="optrow" hidden><span><b>Food log</b> is off. It’s optional: meals and how you felt, no calories.</span><button class="btn" data-act="foodOn">Turn on</button></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 37</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 38</p>
 
 </div>
 

@@ -161,9 +161,9 @@ function norm(e,c){
 }
 function eventsOn(ds){const l=GC.months[ds.slice(0,7)];return l?l.filter(e=>e.end?e.day<=ds&&ds<e.end:e.day===ds).sort((a,b)=>a.ts-b.ts):[]}
 function gcMsg(e){const c=e&&e.code;
-  return c==="needs_reauth"||c==="server_not_connected"||c==="selection_required"||c==="server_not_found"?"Google Calendar is signed out. Open Month → Google Calendar and tap Reconnect."
-    :c==="not_in_manifest"||c==="consent_required"||c==="blocked_by_policy"?"Google didn’t allow this. Reconnect Google in Month → Google Calendar."
-    :c==="approval_required"?"Google didn’t allow this. Reconnect Google in Month → Google Calendar."
+  return c==="needs_reauth"||c==="server_not_connected"||c==="selection_required"||c==="server_not_found"?"Google Calendar is signed out. Open Plan → Month → Google Calendar and tap Reconnect."
+    :c==="not_in_manifest"||c==="consent_required"||c==="blocked_by_policy"?"Google didn’t allow this. Reconnect Google in Plan → Month → Google Calendar."
+    :c==="approval_required"?"Google didn’t allow this. Reconnect Google in Plan → Month → Google Calendar."
     :c==="not_granted"||c==="capability_disabled"||c==="capability_removed"||c==="held_export"?"Calendar sync isn’t available right now."
     :"Couldn’t reach Google Calendar just now. Tap Retry."}
 function neededMonths(){const s={};[st.date,st.week,addDays(st.week,6),st.month+"-01"].forEach(d=>{s[d.slice(0,7)]=1});return Object.keys(s)}
@@ -203,7 +203,7 @@ async function initCal(tries){
 }
 async function gcCreate(key,inp,onOk,tool){
   tool=tool||"create_event";
-  if(!GC.mcp){toast("Connect Google Calendar first: Month → Google Calendar.");return}
+  if(!GC.mcp){toast("Connect Google Calendar first: Plan → Month → Google Calendar.");return}
   if(GC.busy[key])return;GC.busy[key]=true;
   const t=tool==="create_event"?gread().target:null;if(t&&t.id)inp.calendarId=t.id;
   try{
@@ -261,7 +261,7 @@ function gReturn(){
   const p=new URLSearchParams(h);
   if(p.get("access_token")&&p.get("state")&&p.get("state")===lsGet(LS+"gstate")){lsSet(LS+"gtok",p.get("access_token"));lsSet(LS+"gexp",String(Date.now()+(+p.get("expires_in")||3600)*1000));lsSet(LS+"gon","1");lsSet(LS+"gscope",p.get("scope")||"")}
   lsSet(LS+"gstate",null);
-  const back=lsGet(LS+"gback");lsSet(LS+"gback",null);const hh=/^#(today|week|month|study|body)$/.test(back||"")?back:"#today";
+  const back=lsGet(LS+"gback");lsSet(LS+"gback",null);const hh=/^#(today|week|month|habits|focus|study|body)$/.test(back||"")?back:"#today";
   try{history.replaceState(null,"",location.pathname+hh)}catch(e){location.hash=hh.slice(1)}
 }
 async function gFetch(path,opt){
@@ -491,11 +491,13 @@ function dayTick(){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)dayTick()});
 setInterval(dayTick,60000);
-const VIEWS=["today","week","month","study","body"];
+const VIEWS=["today","week","month","habits","focus","study","body"],PLANV=["today","week","month"];
 function route(){
   const h=(location.hash||"").slice(1),v=VIEWS.indexOf(h)>=0?h:"today";
   VIEWS.forEach(n=>{$("#v-"+n).classList.toggle("on",n===v)});
-  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+v));
+  const g=PLANV.indexOf(v)>=0?"plan":v;
+  document.querySelectorAll("nav a").forEach(a=>{a.classList.toggle("on",a.dataset.g===g);if(a.dataset.g==="plan"&&g==="plan")a.setAttribute("href","#"+v)});
+  const sg=$("#planseg");sg.hidden=g!=="plan";sg.querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+v));
   const fo=document.getElementById("foodOff");if(fo)fo.hidden=v!=="body"||!!get("core").foodOn;
 }
 function go(v){if(location.hash==="#"+v)route();else location.hash=v}
@@ -548,7 +550,10 @@ function eword(e){return e==null?"Not logged yet":e<=20?"Running on empty":e<=40
 function weekDays(){const a=[];for(let i=0;i<7;i++)a.push(addDays(st.week,i));return a}
 function rWeek(){
   const days=weekDays(),a=parse(days[0]),b=parse(days[6]),c=cyc();
-  $("#weekhead").innerHTML='<h1><span>Week</span>'+esc(MONTHS[a.getMonth()].slice(0,3)+" "+a.getDate()+" – "+(a.getMonth()!==b.getMonth()?MONTHS[b.getMonth()].slice(0,3)+" ":"")+b.getDate())+'</h1><button class="btn round" data-act="wprev" aria-label="Previous week">‹</button>'+(st.week!==weekStart(clamp(TODAY))?'<button class="btn" data-act="wtoday">This week</button>':'')+'<button class="btn round" data-act="wnext" aria-label="Next week">›</button>';
+  const wr=esc(MONTHS[a.getMonth()].slice(0,3)+" "+a.getDate()+" – "+(a.getMonth()!==b.getMonth()?MONTHS[b.getMonth()].slice(0,3)+" ":"")+b.getDate()),wb='</h1><button class="btn round" data-act="wprev" aria-label="Previous week">‹</button>'+(st.week!==weekStart(clamp(TODAY))?'<button class="btn" data-act="wtoday">This week</button>':'')+'<button class="btn round" data-act="wnext" aria-label="Next week">›</button>';
+  $("#weekhead").innerHTML='<h1><span>Week</span>'+wr+wb;$("#habhead").innerHTML='<h1><span>Habits</span>'+wr+wb;
+  const hm=Array.isArray(get("core").meds)&&get("core").meds.length>0;$("#habmeds").hidden=!hm;$("#habmedsin").innerHTML=hm?medRows(TODAY,false,"h"):"";
+  rBucket(a.getMonth());
   $("#weekfocus").innerHTML=days.map(ds=>{const d=parse(ds),day=dayR(ds),p=phaseOf(ds,c);
     return '<div class="day'+(ds===TODAY?" now":"")+'" style="'+(p?"border-top-color:"+PH[p.key].color+";border-left-color:"+PH[p.key].color:"")+'"><div class="top"><div><div class="dn">'+DOW[d.getDay()].slice(0,3)+'</div><button class="dd" data-act="day" data-d="'+ds+'" aria-label="Open '+niceDate(ds)+'">'+d.getDate()+'</button></div>'+
       '<input type="checkbox" class="check" id="fd'+ds+'" data-act="focusDone" data-d="'+ds+'" aria-label="Focus done"'+(day.focusDone?" checked":"")+'></div>'+
@@ -566,6 +571,12 @@ function rWeek(){
   });
 }
 
+function rBucket(m){
+  const se=season(m),core=get("core"),list=(core.bucket&&core.bucket[se])||[];
+  $("#bucketTitle").textContent=se+" bucket list";
+  $("#bucket").innerHTML=(list.length?list.map(x=>'<div class="row"><input type="checkbox" class="check" id="bk'+x.id+'" data-act="bkDone" data-id="'+x.id+'" data-s="'+se+'" aria-label="Done"'+(x.d?" checked":"")+'><span class="'+(x.d?"done":"")+'" style="flex:1;overflow-wrap:anywhere">'+esc(x.t)+'</span><button class="x" data-act="bkDel" data-id="'+x.id+'" data-s="'+se+'" aria-label="Remove">×</button></div>').join(""):'<div class="empty">What do you want from this '+se.toLowerCase()+'? Small things count.</div>')+
+    '<form class="addrow" data-form="bucket" data-s="'+se+'"><input class="field" id="bkNew" name="t" placeholder="+ add a wish" autocomplete="off"><button class="btn">Add</button></form>';
+}
 /* ---------- render: month ---------- */
 function season(m){return m===11||m<2?"Winter":m<5?"Spring":m<8?"Summer":"Autumn"}
 function rMonth(){
@@ -579,10 +590,6 @@ function rMonth(){
   h='<div class="cal">'+h+'</div><div class="legend"><span><i class="k"></i>Homework due</span><span><i class="k s"></i>Study</span><span><i class="k p"></i>Something planned</span><span><i class="sw" style="background:none;outline:2px solid var(--mango);outline-offset:1px;border:0"></i>Today</span>'+
     (c.starts.length?Object.keys(PH).map(k=>'<span><i class="sw" style="background:'+PH[k].color+'"></i>'+PH[k].name+'</span>').join(""):'<span>Log a period in Body to colour cycle phases</span>')+'</div>';
   $("#cal").innerHTML=h;
-  const se=season(m),core=get("core"),list=(core.bucket&&core.bucket[se])||[];
-  $("#bucketTitle").textContent=se+" bucket list";
-  $("#bucket").innerHTML=(list.length?list.map(x=>'<div class="row"><input type="checkbox" class="check" id="bk'+x.id+'" data-act="bkDone" data-id="'+x.id+'" data-s="'+se+'" aria-label="Done"'+(x.d?" checked":"")+'><span class="'+(x.d?"done":"")+'" style="flex:1;overflow-wrap:anywhere">'+esc(x.t)+'</span><button class="x" data-act="bkDel" data-id="'+x.id+'" data-s="'+se+'" aria-label="Remove">×</button></div>').join(""):'<div class="empty">What do you want from this '+se.toLowerCase()+'? Small things count.</div>')+
-    '<form class="addrow" data-form="bucket" data-s="'+se+'"><input class="field" id="bkNew" name="t" placeholder="+ add a wish" autocomplete="off"><button class="btn">Add</button></form>';
 }
 
 /* ---------- render: study ---------- */
@@ -642,9 +649,9 @@ function rBodyCal(c){
     h+='<button data-act="bday" data-d="'+ds+'" class="'+(per?"per ":asm?(fut||p.predicted?"pre ":"asm "):"")+(ds===TODAY?"t":"")+'"'+(fut?" disabled":"")+' aria-label="'+MONTHS[m]+" "+d+(per?", period":asm?", period expected":"")+(day.sex?", sex":"")+'">'+d+'<span class="dots">'+(day.sex?HEART:"")+'</span></button>'}
   $("#bodyCal").innerHTML=h+'</div><div class="legend"><span><i class="sw" style="background:var(--mango)"></i>Period, marked</span><span><i class="sw" style="background:none;border:2px solid var(--mango)"></i>Period, from your log</span><span><i class="sw" style="background:none;border:2px dashed var(--mango)"></i>Expected</span><span>'+HEART+'Sex</span></div><p class="small" style="margin:10px 0 0">Pick Period or Sex, then tap days to mark them. Tap again to clear. The first day of a new run of period days becomes a cycle start.</p>';
 }
-function medRows(ds,manage){
+function medRows(ds,manage,pf){
   const core=get("core"),meds=(Array.isArray(core.meds)?core.meds:[]).slice().sort((a,b)=>((okT(a.time)?a.time:"99")+a.name).localeCompare((okT(b.time)?b.time:"99")+b.name)),tk=dayR(ds).meds||{},nowT=pad(new Date().getHours())+":"+pad(new Date().getMinutes());
-  return meds.map(x=>{const on=!!tk[x.id],late=ds===TODAY&&okT(x.time)&&x.time<nowT&&!on,cid="md"+(manage?"b":"t")+x.id;
+  return meds.map(x=>{const on=!!tk[x.id],late=ds===TODAY&&okT(x.time)&&x.time<nowT&&!on,cid="md"+(pf||(manage?"b":"t"))+x.id;
     return '<div class="medrow"><input type="checkbox" class="check" id="'+cid+'" data-act="med" data-id="'+x.id+'" data-d="'+ds+'"'+(on?" checked":"")+'><label for="'+cid+'" class="'+(on?"done":"")+'"><b>'+esc(x.name)+'</b>'+(okT(x.time)?' <span class="small">'+fmtT(x.time)+'</span>':"")+'</label>'+(late?'<span class="chip due late">Not taken yet</span>':"")+(manage?'<button class="x" data-act="medDel" data-id="'+x.id+'" aria-label="Remove '+esc(x.name)+'">×</button>':"")+'</div>'}).join("");
 }
 function rMeds(){
