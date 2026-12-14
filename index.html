@@ -272,9 +272,19 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 .due{background:var(--blue);border-color:var(--blue)}
 .due.soon{background:var(--ice)}
 .due.late{background:var(--mango);color:var(--oat);border-color:var(--mango)}
-.course{margin-top:14px}
-.course h3{font-weight:800;font-size:16px;display:flex;align-items:baseline;gap:10px}
-.course h3 .num{margin-left:auto;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.course{margin-top:10px;background:var(--oat);border:1px solid var(--coffee);border-radius:14px;padding:12px 14px}
+.chead{display:flex;align-items:baseline;gap:10px;width:100%;border:0;background:none;padding:0;text-align:left;color:var(--coffee);font:800 16px var(--head)}
+.chead .cn{flex:1;min-width:0;overflow-wrap:anywhere}
+.chead .num{font-size:22px;font-variant-numeric:tabular-nums}
+.chev{width:8px;height:8px;border-right:2px solid var(--coffee);border-bottom:2px solid var(--coffee);transform:rotate(45deg) translateY(-3px);flex:none;align-self:center;transition:transform .2s}
+.course.open .chev{transform:rotate(225deg) translateY(-2px)}
+.needline{margin:6px 0 0;font-size:13.5px}
+.cbody{margin-top:10px;padding-top:10px;border-top:1px dashed var(--coffee)}
+.cnotes{margin:6px 0 8px}
+.crename{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:700}
+.course .line{border-bottom-color:transparent}
+.course .line:focus,.course .line:hover{border-bottom-color:var(--coffee)}
+.course .bar{margin:8px 0 0}
 .bar{height:8px;border-radius:4px;border:1px solid var(--coffee);margin:6px 0 4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--green);border-radius:3px}
 .grow{display:flex;align-items:center;gap:10px;font-size:14px;padding:3px 0}
@@ -282,14 +292,11 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 .grow .line{padding:4px 2px;flex:1;min-width:0}
 .grow .num{flex:none;width:58px;text-align:right}
 .gw{display:flex;align-items:center;gap:2px;font-size:12px;flex:none}
-.need{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;font-weight:700;margin-top:10px}
+.need{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;font-weight:700}
 .need label{display:flex;align-items:center;gap:6px}
 .need .num{width:46px;text-align:right;padding:3px 2px;flex:none}
-.needout{margin:6px 0 8px;padding:8px 10px;border-radius:10px;background:var(--oat);border:1px solid var(--coffee)}
-.needout span{display:block;margin-top:2px}
 .gw .num{width:40px}
-.course h3 .cname{flex:1;min-width:0;font:inherit;border-bottom-color:transparent;padding:2px 0}
-.course h3 .cname:focus{border-bottom-color:var(--coffee)}
+.crename .cname{flex:1;min-width:0;padding:3px 2px}
 </style>
 <section class="view" id="v-study">
   <div class="pagehead"><h1><span>Semester</span>Study</h1></div>
@@ -398,7 +405,7 @@ input[type=range]{width:100%;accent-color:var(--mango);margin-top:14px}
 <div id="fx" aria-hidden="true"></div>
 <div id="foodOff" class="optrow" hidden><span><b>Food log</b> is off. It’s optional: meals and how you felt, no calories.</span><button class="btn" data-act="foodOn">Turn on</button></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 36</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 37</p>
 
 </div>
 

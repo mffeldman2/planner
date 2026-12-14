@@ -586,6 +586,7 @@ function rMonth(){
 }
 
 /* ---------- render: study ---------- */
+let OPENC={};try{const o=JSON.parse(localStorage.getItem(LS+"uiCourses")||"{}");if(o&&typeof o==="object")OPENC=o}catch(e){}
 function rStudy(){
   const hw=get("hw").items.slice().sort((a,b)=>(closed(a)-closed(b))||((a.due||"9")+(okT(a.time)?a.time:"99")).localeCompare((b.due||"9")+(okT(b.time)?b.time:"99")));
   const open=hw.filter(x=>!closed(x)),late=open.filter(x=>x.due&&x.due<TODAY).length;
@@ -601,18 +602,21 @@ function rStudy(){
   const names=Object.keys(by).sort();
   $("#grsum").textContent=names.length?"Average "+(names.reduce((s,n)=>s+avg(by[n]).v,0)/names.length).toFixed(1):"";
   $("#grades").innerHTML='<form class="addrow" data-form="grade" style="margin:0 0 4px"><input class="field" id="grCourse" name="course" placeholder="Course" autocomplete="off" required list="courses"><input class="field" id="grTitle" name="title" placeholder="Exam, quiz, paper" autocomplete="off"><input class="field" id="grScore" name="score" type="number" min="0" max="100" step="0.1" placeholder="Grade 0–100" required style="flex:1 1 90px"><input class="field" id="grWeight" name="weight" type="number" min="0" max="100" step="1" placeholder="Weight %" style="flex:1 1 90px"><button class="btn solid">Add</button></form><datalist id="courses">'+names.map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist>'+
-    (names.length?names.map((n,ci)=>{const a=avg(by[n]),cs=(get("grades").courses||{})[n]||{},we=Math.max(0,Math.min(100,+cs.exam||0)),tg=Math.max(1,Math.min(100,+cs.target||90));
-      let need='<span>Enter how much the final test weighs to see the grade you need on it.</span>';
-      if(we>0){const rest=100-we,nd=(100*tg-rest*a.v)/we,best=(rest*a.v+we*100)/100,worst=rest*a.v/100,f=x=>(Math.round(x*10)/10).toString();
-        need=nd>100?'<b>'+tg+' is out of reach.</b> Even 100 on the test finishes the course at '+f(best)+'.'
-          :nd<=0?'<b>You are already there.</b> Any result on the test keeps the course at '+f(worst)+' or higher.'
-          :'<b>You need '+f(nd)+' on the test</b> to finish at '+tg+'. A perfect 100 would give '+f(best)+'.';
-        if(a.w&&a.cover+we>100)need+=' <span>The weights add up to more than 100%, so check them.</span>';
-        else if(a.w&&a.cover+we<100)need+=' <span>'+(100-a.cover-we)+'% of the course is not graded yet; this assumes it goes like your average so far.</span>';
-        else if(!a.w)need+=' <span>Counts your current average as the other '+rest+'% of the course.</span>'}
-      return '<div class="course"><h3><input class="line cname" data-ch="grCourse" data-c="'+esc(n)+'" value="'+esc(n)+'" aria-label="Course name"><span class="num">'+a.v.toFixed(1)+'</span></h3><div class="bar"><i style="width:'+Math.max(0,Math.min(100,a.v))+'%"></i></div><div class="small muted">'+(a.w?"Weighted, "+a.cover+"% of the course graded so far":"Simple average. Add weights to every item for a weighted one")+'</div>'+
-      '<div class="need"><label for="gx'+ci+'">Final test weighs <input class="line num" id="gx'+ci+'" type="number" min="0" max="100" step="1" inputmode="decimal" data-in="grExam" data-c="'+esc(n)+'" value="'+(we?we:"")+'" placeholder="–">%</label><label for="gg'+ci+'">aim for <input class="line num" id="gg'+ci+'" type="number" min="1" max="100" step="1" inputmode="decimal" data-in="grTarget" data-c="'+esc(n)+'" value="'+tg+'"></label></div><p class="small needout">'+need+'</p>'+
-      by[n].map(x=>'<div class="grow"><input class="line" id="gt'+x.id+'" data-in="grTitle" data-id="'+x.id+'" value="'+esc(x.title||"")+'" placeholder="Exam, quiz, paper" aria-label="What the grade is for"><label class="gw" for="gw'+x.id+'"><input class="line num" id="gw'+x.id+'" type="number" min="0" max="100" step="1" inputmode="decimal" data-in="grWeight" data-id="'+x.id+'" value="'+(+x.weight>0?esc(+x.weight):"")+'" placeholder="–" aria-label="Weight, percent">%</label><input class="line num s" id="gs'+x.id+'" type="number" min="0" max="100" step="0.1" inputmode="decimal" data-in="grScore" data-id="'+x.id+'" value="'+esc(+x.score||0)+'" aria-label="Grade"><button class="x" data-act="grDel" data-id="'+x.id+'" aria-label="Delete grade">×</button></div>').join("")+'</div>'}).join("")
+    (names.length?names.map((n,ci)=>{const a=avg(by[n]),cs=(get("grades").courses||{})[n]||{},we=Math.max(0,Math.min(100,+cs.exam||0)),tg=Math.max(1,Math.min(100,+cs.target||90)),open=!!OPENC[n],f=x=>(Math.round(x*10)/10).toString();
+      let line="",notes=[];
+      if(we>0){const rest=100-we,nd=(100*tg-rest*a.v)/we,best=(rest*a.v+we*100)/100,worst=rest*a.v/100;
+        line=nd>100?'<b>'+tg+' is out of reach</b>, '+f(best)+' at most':nd<=0?'<b>Already at '+tg+'</b> whatever the final':'<b>Need '+f(nd)+' on the final</b> for '+tg;
+        notes.push(nd>100?"Even 100 on the test finishes the course at "+f(best)+".":nd<=0?"Any result on the test keeps the course at "+f(worst)+" or higher.":"A perfect 100 would give "+f(best)+".");
+        if(a.w&&a.cover+we>100)notes.push("The weights add up to more than 100%, so check them.");
+        else if(a.w&&a.cover+we<100)notes.push((100-a.cover-we)+"% of the course is not graded yet; this assumes it goes like your average so far.");
+        else if(!a.w)notes.push("Counts your current average as the other "+rest+"% of the course.")}
+      notes.push(a.w?"Weighted average, "+a.cover+"% of the course graded so far.":"Simple average. Add a weight to every grade for a weighted one.");
+      return '<div class="course'+(open?" open":"")+'"><button class="chead" data-act="grOpen" data-c="'+esc(n)+'" aria-expanded="'+open+'"><span class="cn">'+esc(n)+'</span><span class="num">'+a.v.toFixed(1)+'</span><span class="chev" aria-hidden="true"></span></button><div class="bar"><i style="width:'+Math.max(0,Math.min(100,a.v))+'%"></i></div>'+
+        (line?'<p class="needline">'+line+'</p>':'')+
+        (open?'<div class="cbody"><div class="need"><label for="gx'+ci+'">Final test weighs <input class="line num" id="gx'+ci+'" type="number" min="0" max="100" step="1" inputmode="decimal" data-in="grExam" data-c="'+esc(n)+'" value="'+(we?we:"")+'" placeholder="–">%</label><label for="gg'+ci+'">aim for <input class="line num" id="gg'+ci+'" type="number" min="1" max="100" step="1" inputmode="decimal" data-in="grTarget" data-c="'+esc(n)+'" value="'+tg+'"></label></div>'+
+          '<p class="small cnotes">'+notes.map(esc).join(" ")+'</p>'+
+      by[n].map(x=>'<div class="grow"><input class="line" id="gt'+x.id+'" data-in="grTitle" data-id="'+x.id+'" value="'+esc(x.title||"")+'" placeholder="Exam, quiz, paper" aria-label="What the grade is for"><label class="gw" for="gw'+x.id+'"><input class="line num" id="gw'+x.id+'" type="number" min="0" max="100" step="1" inputmode="decimal" data-in="grWeight" data-id="'+x.id+'" value="'+(+x.weight>0?esc(+x.weight):"")+'" placeholder="–" aria-label="Weight, percent">%</label><input class="line num s" id="gs'+x.id+'" type="number" min="0" max="100" step="0.1" inputmode="decimal" data-in="grScore" data-id="'+x.id+'" value="'+esc(+x.score||0)+'" aria-label="Grade"><button class="x" data-act="grDel" data-id="'+x.id+'" aria-label="Delete grade">×</button></div>').join("")+
+          '<label class="crename small" for="gc'+ci+'">Course name <input class="line cname" id="gc'+ci+'" data-ch="grCourse" data-c="'+esc(n)+'" value="'+esc(n)+'"></label></div>':'')+'</div>'}).join("")
     :'<div class="empty" style="margin-top:8px">Add a grade to see each course’s running average.</div>');
 }
 
@@ -1002,6 +1006,7 @@ document.addEventListener("click",e=>{
     case"hwDone":get("hw").items.forEach(x=>{if(x.id===id){x.done=el.checked;if(!el.checked||x.sub===undefined)x.sub=false}});touch("hw");break;
     case"hwSub":get("hw").items.forEach(x=>{if(x.id===id){x.sub=el.checked;if(el.checked)x.done=true}});touch("hw");break;
     case"hwDel":{const h=get("hw");h.items=h.items.filter(x=>x.id!==id);touch("hw");break}
+    case"grOpen":{const c=el.dataset.c;if(OPENC[c])delete OPENC[c];else OPENC[c]=1;try{localStorage.setItem(LS+"uiCourses",JSON.stringify(OPENC))}catch(e){}rStudy();return}
     case"grDel":{const g=get("grades");g.items=g.items.filter(x=>x.id!==id);touch("grades");break}
     case"cyDel":{const c=get("cycle");c.starts=(c.starts||[]).filter(x=>x!==el.dataset.d);touch("cycle");break}
     case"bkDone":(core.bucket[el.dataset.s]||[]).forEach(x=>{if(x.id===id)x.d=el.checked});touch("core");break;
@@ -1101,7 +1106,7 @@ document.addEventListener("submit",e=>{
 });
 
 document.addEventListener("change",e=>{
-  const t=e.target;if(t&&t.dataset&&t.dataset.ch==="grCourse"){const nw=t.value.trim().slice(0,60),old=t.dataset.c;if(nw&&nw!==old){const g=get("grades");g.items.forEach(x=>{if(x.course===old)x.course=nw});if(g.courses&&g.courses[old]&&!g.courses[nw]){g.courses[nw]=g.courses[old];delete g.courses[old]}touch("grades")}setTimeout(()=>{pendingRender=false;requestRender()},80);return}
+  const t=e.target;if(t&&t.dataset&&t.dataset.ch==="grCourse"){const nw=t.value.trim().slice(0,60),old=t.dataset.c;if(nw&&nw!==old){const g=get("grades");g.items.forEach(x=>{if(x.course===old)x.course=nw});if(g.courses&&g.courses[old]&&!g.courses[nw]){g.courses[nw]=g.courses[old];delete g.courses[old]}if(OPENC[old]){delete OPENC[old];OPENC[nw]=1;try{localStorage.setItem(LS+"uiCourses",JSON.stringify(OPENC))}catch(e){}}touch("grades")}setTimeout(()=>{pendingRender=false;requestRender()},80);return}
   if(t&&t.dataset&&/^gr(Title|Score|Weight|Exam|Target)$/.test(t.dataset.in||"")){setTimeout(()=>{pendingRender=false;requestRender()},80);return}
   if(e.target&&e.target.dataset&&(e.target.dataset.in==="food"||e.target.dataset.in==="sched"))setTimeout(()=>{pendingRender=false;requestRender()},80)});
 gReturn();
