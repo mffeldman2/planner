@@ -91,7 +91,7 @@ const saveDay=ds=>touch(mkey(ds));
 /* ---------- cycle ---------- */
 const PH={
   men:{name:"Menstrual",season:"Inner winter",color:"var(--mango)",fg:"var(--oat)",now:"Energy is often at its lowest in the first days. Rest counts as productive here: lighter schedule, gentle movement, warm food.",soon:"Your period is expected. Keep the first two days light if you can."},
-  fol:{name:"Follicular",season:"Inner spring",color:"var(--green)",fg:"var(--oat)",now:"Energy and focus tend to climb. A good stretch for starting new things, heavy study blocks and harder workouts.",soon:"Energy usually starts rising again."},
+  fol:{name:"Follicular",season:"Inner spring",color:"#93ABD8",fg:"var(--coffee)",now:"Energy and focus tend to climb. A good stretch for starting new things, heavy study blocks and harder workouts.",soon:"Energy usually starts rising again."},
   ovu:{name:"Ovulatory",season:"Inner summer",color:"var(--ice)",fg:"var(--coffee)",now:"Often the peak for energy and for being around people. Good days for presentations, group work and big sessions at the gym.",soon:"Often the most energetic, social days of the cycle."},
   lut:{name:"Luteal",season:"Inner autumn",color:"var(--coffee)",fg:"var(--oat)",now:"Energy may taper, and the last days can bring PMS. Finish what’s open, plan steadier workouts, sleep a little more.",soon:"Energy often starts to taper. A good moment to wrap things up."}
 };
