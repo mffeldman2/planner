@@ -731,7 +731,8 @@ Mujaddara;L,G;mujaddara|mujadara|маджадр|מגדרה
 Cholent;P,L,G;cholent|hamin|чолнт|хамин|חמין|צולנט
 Milk;D;milk|молок|=חלב
 Yogurt;D;yogurt|yoghurt|kefir|йогурт|кефир|ряженк|айран|простокваш|יוגורט
-Cheese;D;cheese|feta|mozzarel|parmesan|halloumi|cottage|ricotta|=сыр|=сыра|=сыром|=сыры|сырок|брынз|фета|моцарел|пармезан|халуми|творог|творож|рикотт|גבינ|קוטג|חלומי|צפתית|בולגרית
+Cottage cheese;P,D;cottage|творог|творож|сырник|קוטג
+Cheese;D;cheese|feta|mozzarel|parmesan|halloumi|ricotta|=сыр|=сыра|=сыром|=сыры|сырок|брынз|фета|моцарел|пармезан|халуми|рикотт|גבינ|חלומי|צפתית|בולגרית
 Syrniki;D,G;syrniki|сырник|запеканк
 Cream & butter;D;butter|cream|sour cream|сливк|сметан|сливочн|שמנת|חמאה
 Labneh;D;labneh|labaneh|лабане|לבנה
