@@ -589,47 +589,54 @@ function drawWG(days){
     '<button class="btn dark" data-act="wgDone">Done</button><button class="btn" data-act="wgDel">Delete</button></div>';
   if(st.wfocus){st.wfocus=false;const t=$("#wgT");if(t){t.focus();try{t.setSelectionRange(t.value.length,t.value.length)}catch(e){}}}
 }
+const bookMove=(id,to)=>{const b=books().filter(x=>String(x.id)===id)[0];if(!b)return;const tot=Math.max(0,Math.round(+b.pages)||0),old=Math.max(0,Math.round(+b.page)||0),nw=Math.max(0,Math.min(tot||99999,Math.round(to)));if(nw===old)return;
+  b.page=nw;touch("core");const d=dayW(TODAY);d.read=Math.max(0,(Math.round(+d.read)||0)+(nw-old));if(!d.read)delete d.read;saveDay(TODAY)};
+const books=()=>{const c=get("core");if(!Array.isArray(c.books))c.books=[];return c.books.filter(x=>x&&typeof x==="object")};
 function rRead(days){
-  const core=get("core"),goal=Math.max(1,Math.min(999,Math.round(+core.readGoal)||20)),n=Math.max(0,Math.round(+dayR(TODAY).read)||0);
   let wk=0;days.forEach(ds=>{wk+=Math.max(0,Math.round(+dayR(ds).read)||0)});
-  $("#readsum").textContent=wk+(wk===1?" page":" pages")+" this week";
-  const a=document.activeElement;if(a&&a.closest&&a.closest("#reading")&&a.tagName==="INPUT")return;
-  $("#reading").innerHTML='<div class="rd"><button class="btn round" data-act="readAdd" data-n="-1" aria-label="One page less">−</button><div class="num2">'+n+'<small>pages today</small></div><button class="btn round" data-act="readAdd" data-n="1" aria-label="One page more">+</button><button class="btn" data-act="readAdd" data-n="10">+10</button></div>'+
-    '<div class="bar" style="margin-top:12px"><i style="width:'+Math.min(100,Math.round(n/goal*100))+'%"></i></div>'+
-    '<p class="small" style="margin:6px 0 0">'+(n>=goal?"Goal reached. ":"")+'Goal '+goal+' pages a day.</p>'+
-    '<label class="mini2" for="readGoal">Daily goal <input class="field" type="number" id="readGoal" data-in="readGoal" min="1" max="999" value="'+goal+'" inputmode="numeric"> pages</label>';
+  const bs=books(),open=bs.filter(b=>!(b.pages>0&&b.page>=b.pages)),fin=bs.length-open.length;
+  $("#readsum").textContent=bs.length?(wk+(wk===1?" page":" pages")+" this week"):"";
+  const a=document.activeElement;if(a&&a.closest&&a.closest("#reading")&&(a.tagName==="INPUT"||a.tagName==="SELECT"))return;
+  const row=b=>{const id=esc(String(b.id)),tot=Math.max(0,Math.round(+b.pages)||0),pg=Math.max(0,Math.min(tot||99999,Math.round(+b.page)||0)),done=tot>0&&pg>=tot,pct=tot?Math.round(pg/tot*100):0;
+    return '<div class="course book'+(done?" fin":"")+'"><div class="chead" style="cursor:default"><span class="cn">'+esc(b.title||"Untitled")+'</span>'+(tot?'<span class="num">'+pct+'%</span>':'')+'<button class="x" data-act="bookDel" data-id="'+id+'" aria-label="Remove this book">×</button></div>'+
+      '<p class="small" style="margin:2px 0 8px">'+[b.genre?esc(b.genre):"",b.kind==="study"?"For study":"For fun",done?"Finished":""].filter(Boolean).join(" · ")+'</p>'+
+      (tot?'<div class="bar"><i style="width:'+pct+'%"></i></div>':'')+
+      '<div class="rd" style="margin-top:10px"><button class="btn round" data-act="bookAdd" data-id="'+id+'" data-n="-1" aria-label="One page back">−</button><label class="pgl" for="bp'+id+'">page <input class="field" type="number" id="bp'+id+'" data-in="bookPage" data-id="'+id+'" min="0" max="'+(tot||99999)+'" value="'+pg+'" inputmode="numeric">'+(tot?' of '+tot:'')+'</label><button class="btn round" data-act="bookAdd" data-id="'+id+'" data-n="1" aria-label="One page forward">+</button><button class="btn" data-act="bookAdd" data-id="'+id+'" data-n="10">+10</button></div></div>'};
+  $("#reading").innerHTML=(bs.length?open.map(row).join("")+(fin?'<p class="sub">Finished · '+fin+'</p>'+bs.filter(b=>b.pages>0&&b.page>=b.pages).map(row).join(""):''):'<div class="empty">No book yet. Add the one you’re reading and move the page number as you go.</div>')+
+    '<form class="addrow bookform" data-form="book"><input class="field" id="bkTitle" name="title" placeholder="Book title" maxlength="120" autocomplete="off" required><input class="field" id="bkGenre" name="genre" placeholder="Genre" maxlength="40" autocomplete="off"><select class="field" id="bkKind" name="kind" aria-label="What it is for"><option value="fun">For fun</option><option value="study">For study</option></select><input class="field" id="bkPages" name="pages" type="number" min="1" max="99999" placeholder="Pages" inputmode="numeric" aria-label="Number of pages"><button class="btn solid">Add</button></form>';
 }
 function rWater(){
   const core=get("core"),goal=Math.max(1,Math.min(30,Math.round(+core.waterGoal)||8)),n=Math.max(0,Math.min(60,Math.round(+dayR(TODAY).water)||0)),f=Math.min(1,n/goal);
   $("#watsum").textContent=n>=goal?"Goal reached":"";
   const a=document.activeElement;if(a&&a.closest&&a.closest("#water")&&a.tagName==="INPUT")return;
   const prev=typeof st.wf==="number"?st.wf:f;st.wf=f;
-  const off=v=>"translateY("+((1-v*.9)*130)+"px)",srx=52.5-(1-f*.9)*13,P="M22 26 L36 172 A44 8 0 0 0 124 172 L138 26";
-  $("#water").innerHTML='<div class="glassrow"><button class="glassbtn" data-act="waterAdd" data-n="1" aria-label="Add a glass of water"><svg class="glass" viewBox="0 0 160 200" aria-hidden="true"><defs>'+
-    '<linearGradient id="gWall" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8FA9CC" stop-opacity=".55"/><stop offset=".06" stop-color="#fff" stop-opacity=".5"/><stop offset=".16" stop-color="#fff" stop-opacity=".07"/><stop offset=".78" stop-color="#fff" stop-opacity=".05"/><stop offset=".93" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#7F9AC0" stop-opacity=".55"/></linearGradient>'+
-    '<linearGradient id="gWater" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#2F7DD3"/><stop offset=".12" stop-color="#6CB3F4"/><stop offset=".32" stop-color="#B6DEFF"/><stop offset=".55" stop-color="#86C4FA"/><stop offset=".86" stop-color="#4F9BE6"/><stop offset="1" stop-color="#2A72C6"/></linearGradient>'+
-    '<linearGradient id="gDeep" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".25" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#123E86" stop-opacity=".38"/></linearGradient>'+
-    '<radialGradient id="gSurf" cx=".38" cy=".4" r=".75"><stop offset="0" stop-color="#F4FAFF"/><stop offset=".6" stop-color="#BFE1FF"/><stop offset="1" stop-color="#7DB9F2"/></radialGradient>'+
-    '<linearGradient id="gBase" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#BFD3EC" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/></linearGradient>'+
-    '<linearGradient id="gShine" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".7" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'+
-    '<radialGradient id="gShade" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#141A30" stop-opacity=".42"/><stop offset=".6" stop-color="#141A30" stop-opacity=".14"/><stop offset="1" stop-color="#141A30" stop-opacity="0"/></radialGradient>'+
-    '<radialGradient id="gCaus" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#DFF1FF" stop-opacity=".9"/><stop offset="1" stop-color="#DFF1FF" stop-opacity="0"/></radialGradient>'+
-    '<clipPath id="gclip"><path d="M27 30 L40 160 A40 7 0 0 0 120 160 L133 30 Z"/></clipPath></defs>'+
-    '<ellipse cx="86" cy="184" rx="62" ry="10" fill="url(#gShade)"/><ellipse cx="104" cy="186" rx="26" ry="4.5" fill="url(#gCaus)" opacity="'+(n?.8:.25)+'"/>'+
-    '<ellipse cx="80" cy="26" rx="58" ry="10" fill="#fff" fill-opacity=".1"/>'+
-    '<g clip-path="url(#gclip)" style="opacity:'+(n?1:0)+'"><g class="wt" id="wtfill" style="transform:'+off(prev)+'"><rect x="0" y="30" width="160" height="150" fill="url(#gWater)" opacity=".92"/><rect x="0" y="30" width="160" height="150" fill="url(#gDeep)"/>'+
-      '<path d="M48 38 L56 150" stroke="#fff" stroke-opacity=".22" stroke-width="7" stroke-linecap="round"/>'+
-      '<g class="bub"><circle cx="58" cy="150" r="2.2"/><circle cx="96" cy="150" r="1.5"/><circle cx="74" cy="150" r="1.2"/><circle cx="110" cy="150" r="1.8"/><circle cx="88" cy="150" r="1"/></g>'+
-      '<ellipse cx="80" cy="33" rx="'+srx+'" ry="9" fill="#1F5FAE" opacity=".3"/><ellipse cx="80" cy="30" rx="'+srx+'" ry="9" fill="url(#gSurf)"/><ellipse cx="80" cy="30" rx="'+srx+'" ry="9" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.3"/><ellipse class="glint" cx="64" cy="28" rx="16" ry="2.6" fill="#fff" opacity=".7"/></g></g>'+
+  const TOP=34,BOT=176,H=BOT-TOP,off=v=>"translateY("+((1-v*.9)*H)+"px)",srx=59-(1-f*.9)*7,P="M23 30 L31 178 A54 11 0 0 0 139 178 L147 30",lit=x=>(Math.round(x*25)/100).toString();
+  $("#water").innerHTML='<div class="glassrow"><button class="glassbtn" data-act="waterAdd" data-n="1" aria-label="Add a glass of water"><svg class="glass" viewBox="0 0 170 214" aria-hidden="true"><defs>'+
+    '<filter id="gGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter><filter id="gSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter>'+
+    '<linearGradient id="gWall" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".07" stop-color="#fff" stop-opacity=".3"/><stop offset=".2" stop-color="#fff" stop-opacity=".09"/><stop offset=".74" stop-color="#fff" stop-opacity=".07"/><stop offset=".92" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity=".58"/></linearGradient>'+
+    '<linearGradient id="gWater" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--w1,#FFFFFF)"/><stop offset=".3" style="stop-color:var(--w2,#F1F9FF)"/><stop offset=".68" style="stop-color:var(--w3,#D2ECFF)"/><stop offset=".9" style="stop-color:var(--w4,#A9E6F2)"/><stop offset="1" style="stop-color:var(--w5,#8FE9DC)"/></linearGradient>'+
+    '<linearGradient id="gEdge" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#5E8FE0" stop-opacity=".5"/><stop offset=".14" stop-color="#5E8FE0" stop-opacity=".1"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".86" stop-color="#5E8FE0" stop-opacity=".12"/><stop offset="1" stop-color="#5E8FE0" stop-opacity=".5"/></linearGradient>'+
+    '<radialGradient id="gSurf" cx=".4" cy=".35" r=".8"><stop offset="0" style="stop-color:var(--ws1,#FFFFFF)"/><stop offset=".7" style="stop-color:var(--ws2,#EAF6FF)"/><stop offset="1" style="stop-color:var(--ws3,#BFDFFB)"/></radialGradient>'+
+    '<linearGradient id="gShine" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".75" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'+
+    '<radialGradient id="gShade" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#10152C" stop-opacity=".4"/><stop offset=".6" stop-color="#10152C" stop-opacity=".13"/><stop offset="1" stop-color="#10152C" stop-opacity="0"/></radialGradient>'+
+    '<clipPath id="gclip"><path d="M27 '+TOP+' L34.5 '+BOT+' A50.5 9.5 0 0 0 135.5 '+BOT+' L143 '+TOP+' Z"/></clipPath><clipPath id="gclip2"><rect x="-6" y="18" width="182" height="184"/></clipPath></defs>'+
+    '<ellipse cx="89" cy="197" rx="66" ry="11" fill="url(#gShade)"/>'+
+    '<g clip-path="url(#gclip2)" style="opacity:'+(n?1:0)+'"><g class="wt" style="transform:'+off(prev)+'" data-wt><rect x="30" y="'+(TOP+6)+'" width="110" height="'+(H+10)+'" rx="10" fill="#D9F2FF" opacity=".75" filter="url(#gGlow)"/></g></g>'+
+    '<ellipse cx="85" cy="30" rx="62" ry="13" fill="#fff" fill-opacity=".1"/>'+
+    '<g clip-path="url(#gclip)" style="opacity:'+(n?1:0)+'"><g class="wt" id="wtfill" style="transform:'+off(prev)+'" data-wt><rect x="0" y="'+TOP+'" width="170" height="'+(H+30)+'" fill="url(#gWater)"/><rect x="0" y="'+TOP+'" width="170" height="'+(H+30)+'" fill="url(#gEdge)"/>'+
+      '<ellipse cx="85" cy="'+(BOT+2)+'" rx="46" ry="14" fill="#B8FFF0" opacity=".65" filter="url(#gSoft)" style="transform:translateY(calc(-1px*var(--lv,0)))"/>'+
+      '<g class="bub"><circle cx="58" cy="170" r="2.4"/><circle cx="102" cy="170" r="1.6"/><circle cx="76" cy="170" r="1.2"/><circle cx="118" cy="170" r="2"/><circle cx="91" cy="170" r="1"/><circle cx="48" cy="170" r="1.4"/><circle cx="110" cy="170" r="1.1"/></g>'+
+      '<g class="surf"><ellipse cx="85" cy="'+(TOP+4)+'" rx="'+srx+'" ry="11" fill="#6FA5E8" opacity=".28"/><ellipse cx="85" cy="'+TOP+'" rx="'+srx+'" ry="11" fill="url(#gSurf)"/><ellipse cx="85" cy="'+TOP+'" rx="'+srx+'" ry="11" fill="none" stroke="#fff" stroke-width="1.6"/><ellipse class="glint" cx="66" cy="'+(TOP-2)+'" rx="18" ry="3" fill="#fff" opacity=".9"/></g></g></g>'+
     '<path d="'+P+' Z" fill="url(#gWall)"/>'+
-    '<path d="M36 160 A44 8 0 0 0 124 160 L124 172 A44 8 0 0 1 36 172 Z" fill="url(#gBase)"/><ellipse cx="80" cy="160" rx="41" ry="7" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2"/><path d="M42 175 A44 8 0 0 0 118 175" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/>'+
-    '<path d="'+P+'" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.3" stroke-linejoin="round"/>'+
-    '<path d="M27 30 L40 160" stroke="#fff" stroke-opacity=".35" stroke-width="1"/><path d="M133 30 L120 160" stroke="#fff" stroke-opacity=".3" stroke-width="1"/>'+
-    '<ellipse cx="80" cy="26" rx="58" ry="10" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.3"/><ellipse cx="80" cy="26" rx="54.5" ry="8.2" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="1.6"/><path d="M24 29 A58 10 0 0 0 136 29" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/>'+
-    '<path d="M33 42 L45 150" stroke="url(#gShine)" stroke-width="7" stroke-linecap="round"/><path d="M43 46 L51 120" stroke="#fff" stroke-opacity=".3" stroke-width="2.4" stroke-linecap="round"/><path d="M126 44 L116 140" stroke="#fff" stroke-opacity=".38" stroke-width="3" stroke-linecap="round"/><circle cx="37" cy="36" r="2.4" fill="#fff" opacity=".95"/></svg></button>'+
-    '<div><div class="big">'+n+' <small>of '+goal+' glasses</small></div><div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn dark" data-act="waterAdd" data-n="1">+ glass</button>'+(n?'<button class="btn" data-act="waterAdd" data-n="-1">Undo</button>':'')+'</div></div></div>'+
-    '<label class="mini2" for="waterGoal">Daily goal <input class="field" type="number" id="waterGoal" data-in="waterGoal" min="1" max="30" value="'+goal+'" inputmode="numeric"> glasses</label>';
-  if(prev!==f)requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=$("#wtfill");if(r)r.style.transform=off(f)}));
+    '<path d="M31 166 A54 11 0 0 0 139 166 L139 178 A54 11 0 0 1 31 178 Z" fill="#fff" opacity=".34"/><ellipse cx="85" cy="166" rx="50" ry="9.5" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.2"/><path d="M38 182 A54 11 0 0 0 132 182" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.8" stroke-linecap="round"/>'+
+    '<path d="'+P+'" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="1.2" stroke-linejoin="round"/><path d="'+P+'" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.4" stroke-linejoin="round" transform="translate(0,0)"/>'+
+    '<ellipse cx="85" cy="30" rx="62" ry="13" fill="none" stroke="#fff" stroke-width="5" opacity=".55" filter="url(#gSoft)"/><ellipse cx="85" cy="30" rx="62" ry="13" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="1.2"/><ellipse cx="85" cy="30" rx="60" ry="11.6" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M25 34 A62 13 0 0 0 145 34" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.6" stroke-linecap="round"/>'+
+    '<path d="M33 48 L40 162" stroke="url(#gShine)" stroke-width="8" stroke-linecap="round"/><path d="M45 52 L50 130" stroke="#fff" stroke-opacity=".32" stroke-width="2.6" stroke-linecap="round"/><path d="M137 50 L131 150" stroke="#fff" stroke-opacity=".4" stroke-width="3.2" stroke-linecap="round"/><circle cx="36" cy="41" r="2.6" fill="#fff"/></svg></button>'+
+    '<div class="wside"><div class="big">'+n+' <small>of '+goal+' glasses</small></div><div class="wl">'+lit(n)+' of '+lit(goal)+' L</div>'+
+    '<div class="wseg" aria-hidden="true">'+Array.from({length:Math.min(goal,16)},(_,k)=>'<i class="'+(k<n?"on":"")+'"></i>').join("")+'</div>'+
+    '<div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn dark" data-act="waterAdd" data-n="1">+ glass</button><button class="btn" data-act="waterAdd" data-n="2">+ bottle 0.5 L</button>'+(n?'<button class="btn" data-act="waterAdd" data-n="-1">Undo</button>':'')+'</div></div></div>'+
+    '<label class="mini2" for="waterGoal">Daily goal <input class="field" type="number" id="waterGoal" data-in="waterGoal" min="1" max="30" value="'+goal+'" inputmode="numeric"> glasses of 250 ml</label>';
+  if(prev!==f)requestAnimationFrame(()=>requestAnimationFrame(()=>{document.querySelectorAll("#water [data-wt]").forEach(r=>{r.style.transform=off(f)});const g=$("#water .glass");if(g)g.classList.add("slosh")}));
 }
 const sleepMin=ds=>{const s=dayR(ds).sleep;if(!s||typeof s!=="object"||!okT(s.b)||!okT(s.w))return null;return(mins(s.w)-mins(s.b)+1440)%1440||null};
 const hm=m=>Math.floor(m/60)+" h "+pad(m%60)+" min";
@@ -1209,7 +1216,8 @@ document.addEventListener("click",e=>{
     case"wgDel":{const w=st.wedit;if(w){day=dayW(w.d);["sched","times","ends","gc"].forEach(k=>{if(day[k])delete day[k][w.h]});saveDay(w.d)}st.wedit=null;break}
     case"wview":WVIEW=el.dataset.v==="hours"?"hours":"focus";try{localStorage.setItem(LS+"uiWeek",WVIEW)}catch(e){}break;
     case"waterAdd":{day=dayW(TODAY);day.water=Math.max(0,Math.min(60,(Math.round(+day.water)||0)+(+el.dataset.n||0)));if(!day.water)delete day.water;saveDay(TODAY);break}
-    case"readAdd":{day=dayW(TODAY);day.read=Math.max(0,Math.min(2000,(Math.round(+day.read)||0)+(+el.dataset.n||0)));if(!day.read)delete day.read;saveDay(TODAY);break}
+    case"bookAdd":{const b=books().filter(x=>String(x.id)===id)[0];if(b)bookMove(id,(Math.round(+b.page)||0)+(+el.dataset.n||0));break}
+    case"bookDel":core.books=books().filter(x=>String(x.id)!==id);touch("core");break;
     case"feelOpen":{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#food"))ae.blur()}st.fopen=st.fopen===id?null:id;break;
     case"ifeel":{{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#food"))ae.blur()}const k=el.dataset.k,it=foodItemsW(st.date).filter(x=>String(x.id)===id)[0];if(!it||!feelName(k))break;it.f=Array.isArray(it.f)?it.f:[];const i=it.f.indexOf(k);if(i>=0)it.f.splice(i,1);else it.f.push(k);saveDay(st.date);break}
     case"foodDel":{{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#food"))ae.blur()}const arr=foodItemsW(st.date),i=arr.findIndex(x=>String(x.id)===id);if(i>=0)arr.splice(i,1);saveDay(st.date);break}
@@ -1285,7 +1293,7 @@ document.addEventListener("input",e=>{
     case"wgStart":{const w=st.wedit;if(!w)break;day=dayW(w.d);day.times=day.times||{};if(okT(v)&&v!==pad(w.h)+":00")day.times[w.h]=v;else delete day.times[w.h];saveDay(w.d);drawWG(weekDays());break}
     case"wgEnd":{const w=st.wedit;if(!w)break;day=dayW(w.d);day.ends=day.ends||{};if(okT(v))day.ends[w.h]=v;else delete day.ends[w.h];saveDay(w.d);drawWG(weekDays());break}
     case"waterGoal":{const n=Math.round(+v);if(n>=1&&n<=30){get("core").waterGoal=n;touch("core")}break}
-    case"readGoal":{const n=Math.round(+v);if(n>=1&&n<=999){get("core").readGoal=n;touch("core")}break}
+    case"bookPage":{if(v!==""&&isFinite(+v))bookMove(el.dataset.id,+v);break}
     case"sleepGoal":{const n=+v;if(n>=4&&n<=12){get("core").sleepGoal=Math.round(n*2)/2;touch("core")}break}
     case"sleepT":{const k=el.dataset.k==="w"?"w":"b";day=dayW(TODAY);day.sleep=day.sleep&&typeof day.sleep==="object"?day.sleep:{};if(okT(v))day.sleep[k]=v;else delete day.sleep[k];if(!day.sleep.b&&!day.sleep.w)delete day.sleep;saveDay(TODAY);rSleep();break}
     case"wdTime":wItems("dl").forEach(x=>{if(String(x.id)===el.dataset.id)x.time=okT(v)?v:""});touch("work");break;
@@ -1308,6 +1316,7 @@ document.addEventListener("submit",e=>{
     case"wd":{if(!val("title"))return;const w=get("work");w.dl=wItems("dl");const due=/^\d{4}-\d\d-\d\d$/.test(val("due"))?val("due"):"";w.dl.push({id:uid6(),title:val("title").slice(0,200),proj:val("proj").slice(0,80),due:due,time:due&&okT(val("time"))?val("time"):"",done:false});touch("work");break}
     case"wtask":{const t=val("t").slice(0,300);if(!t)return;const w=get("work");w.tasks=wItems("tasks");w.tasks.push({id:uid6(),t:t,d:false});touch("work");refocus="#wtNew";break}
     case"widea":{const t=val("t").slice(0,300);if(!t)return;const w=get("work");w.ideas=wItems("ideas");w.ideas.push({id:uid6(),t:t});touch("work");refocus="#wiNew";break}
+    case"book":{const t=val("title").slice(0,120);if(!t)return;const pg=Math.max(0,Math.min(99999,Math.round(+val("pages"))||0));core.books=books();core.books.push({id:uid6(),title:t,genre:val("genre").slice(0,40),kind:val("kind")==="study"?"study":"fun",pages:pg,page:0});touch("core");break}
     case"foodAdd":{const x=val("x").slice(0,300);if(!x)return;const n=new Date(),t=st.date===TODAY?pad(n.getHours())+":"+pad(n.getMinutes()):"12:00";foodItemsW(st.date).push({id:uid6(),t:t,x:x,f:[]});saveDay(st.date);refocus="#foodNew";break}
     case"foodWord":{const w=val("w").slice(0,30),g=val("g");if(!w||!FG[g])return;core.foodWords=myWords();if(!core.foodWords.some(x=>x.w.toLowerCase()===w.toLowerCase()))core.foodWords.push({id:uid6(),w:w,g:g});touch("core");break}
     case"hw":if(!val("title"))return;get("hw").items.push({id:uid6(),title:val("title"),course:val("course"),due:val("due"),time:val("due")&&okT(val("time"))?val("time"):"",done:false,sub:false});touch("hw");break;
@@ -1322,7 +1331,7 @@ document.addEventListener("submit",e=>{
 
 document.addEventListener("change",e=>{
   const t=e.target;if(t&&t.dataset&&t.dataset.ch==="grCourse"){const nw=t.value.trim().slice(0,60),old=t.dataset.c;if(nw&&nw!==old){const g=get("grades");g.items.forEach(x=>{if(x.course===old)x.course=nw});if(g.courses&&g.courses[old]&&!g.courses[nw]){g.courses[nw]=g.courses[old];delete g.courses[old]}if(OPENC[old]){delete OPENC[old];OPENC[nw]=1;try{localStorage.setItem(LS+"uiCourses",JSON.stringify(OPENC))}catch(e){}}touch("grades")}setTimeout(()=>{pendingRender=false;requestRender()},80);return}
-  if(t&&t.dataset&&/^(gr(Title|Score|Weight|Exam|Target)|(hw|wd)(Due|Time)|sleepT|waterGoal|readGoal|sleepGoal)$/.test(t.dataset.in||"")){setTimeout(()=>{pendingRender=false;requestRender()},80);return}
+  if(t&&t.dataset&&/^(gr(Title|Score|Weight|Exam|Target)|(hw|wd)(Due|Time)|sleepT|waterGoal|bookPage|sleepGoal)$/.test(t.dataset.in||"")){setTimeout(()=>{pendingRender=false;requestRender()},80);return}
   if(e.target&&e.target.dataset&&(/^food/.test(e.target.dataset.in||"")||e.target.dataset.in==="sched"))setTimeout(()=>{pendingRender=false;requestRender()},80)});
 /* trackpad pinch (arrives as ctrl+wheel, or gesture events in Safari) zooms the page a few percent and makes it slide around */
 window.addEventListener("wheel",e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});

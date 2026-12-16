@@ -537,22 +537,35 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
 .wg .col{cursor:cell}
 .wg .pl{background:var(--yel)}.wg .ev{background:#F8C6DA}.wg .un{background:#F9D2B0}
 .glassrow{display:flex;gap:16px;align-items:center}
-.glass{width:150px;flex:none;display:block}
+.glass{width:168px;flex:none;display:block;overflow:visible}
+.glass .surf{transform-box:fill-box;transform-origin:center}
+.glass.slosh .surf{animation:slosh 1.1s ease-out}
+@keyframes slosh{0%{transform:rotate(0)}18%{transform:rotate(3.2deg)}40%{transform:rotate(-2.4deg)}62%{transform:rotate(1.4deg)}82%{transform:rotate(-.6deg)}100%{transform:rotate(0)}}
+.wside{min-width:0}.wl{font:700 12.5px var(--head);opacity:.75;margin-top:2px}
+.wseg{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;max-width:230px}
+.wseg i{display:block;width:22px;height:5px;border-radius:3px;background:var(--oat);border:1px solid var(--line)}
+.wseg i.on{background:var(--coffee);border-color:var(--coffee)}
+html[data-theme=glass] .glass{--w1:#D3E9FF;--w2:#B9DBFF;--w3:#93C6FB;--w4:#84CDEF;--w5:#7FDCD4;--ws1:#F2F9FF;--ws2:#C4E1FF;--ws3:#8FC0F5}
+html[data-theme=glass] .k5{--acc:rgba(147,171,216,.9)}
+html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transparent;background:rgba(255,255,255,.35)}html[data-theme=glass] .wseg i.on{background:#1E2233}html[data-theme=dark] .wseg i{background:rgba(255,255,255,.18)}html[data-theme=dark] .wseg i.on{background:#fff}
 .glassbtn{border:0;background:none;padding:0;flex:none;color:inherit;cursor:pointer;border-radius:16px;transition:transform .15s}
 .glassbtn:active{transform:scale(.96)}
 .glass .bub circle{fill:#fff;opacity:0;animation:bub 4.2s linear infinite}
 .glass .bub circle:nth-child(2){animation-delay:1.3s;animation-duration:5.1s}.glass .bub circle:nth-child(3){animation-delay:2.4s;animation-duration:3.6s}.glass .bub circle:nth-child(4){animation-delay:.7s;animation-duration:5.8s}.glass .bub circle:nth-child(5){animation-delay:3.1s;animation-duration:4.6s}
-@keyframes bub{0%{transform:translateY(0);opacity:0}12%{opacity:.75}85%{opacity:.6}100%{transform:translateY(-112px);opacity:0}}
+@keyframes bub{0%{transform:translateY(0);opacity:0}12%{opacity:.75}85%{opacity:.6}100%{transform:translateY(-124px);opacity:0}}
 .glass .glint{animation:glint 5s ease-in-out infinite}
 @keyframes glint{0%,100%{transform:translateX(0);opacity:.7}50%{transform:translateX(18px);opacity:.4}}
 @media(prefers-reduced-motion:reduce){.glass .bub circle,.glass .glint{animation:none}}
-.glass .wt{transition:transform .9s cubic-bezier(.25,.8,.3,1)}
+.glass .wt{transition:transform 1s cubic-bezier(.25,.8,.3,1)}
 .glassrow .big{font:800 34px/1 var(--head)}.glassrow .big small{font:700 13px var(--head);opacity:.7}
 .mini2{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:12px}.mini2 .field{width:74px;padding:6px 8px}
 .slrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .slrow label{display:block;font:700 12px var(--head)}.slrow .field{margin-top:4px}
 .slbig{font:800 34px/1 var(--head);margin:12px 0 2px}.slbig small{font:700 13px var(--head);opacity:.7}
 .rd{display:flex;align-items:center;gap:10px}
+.book{margin-bottom:8px}.book.fin{opacity:.7}.book .chead .x{margin-left:6px}
+.pgl{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font:700 13px var(--head);white-space:nowrap}.pgl .field{width:74px;padding:6px 8px;text-align:center}
+.bookform .field{flex:1 1 130px}.bookform #bkTitle{flex:2 1 200px}
 .rd .num2{font:800 40px/1 var(--head);min-width:2ch;text-align:center;flex:1}
 .rd .num2 small{display:block;font:700 12px var(--head);opacity:.7;margin-top:2px}
 .ew{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
@@ -595,7 +608,7 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 3.23</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 3.24</p>
 
 </div>
 
