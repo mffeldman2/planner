@@ -500,7 +500,13 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
 .wg .col{cursor:cell}
 .wg .pl{background:var(--yel)}.wg .ev{background:#F8C6DA}.wg .un{background:#F9D2B0}
 .glassrow{display:flex;gap:16px;align-items:center}
-.glass{width:118px;flex:none}
+.glass{width:150px;flex:none}
+.glass .bub circle{fill:#fff;opacity:0;animation:bub 4.2s linear infinite}
+.glass .bub circle:nth-child(2){animation-delay:1.3s;animation-duration:5.1s}.glass .bub circle:nth-child(3){animation-delay:2.4s;animation-duration:3.6s}.glass .bub circle:nth-child(4){animation-delay:.7s;animation-duration:5.8s}.glass .bub circle:nth-child(5){animation-delay:3.1s;animation-duration:4.6s}
+@keyframes bub{0%{transform:translateY(0);opacity:0}12%{opacity:.75}85%{opacity:.6}100%{transform:translateY(-112px);opacity:0}}
+.glass .glint{animation:glint 5s ease-in-out infinite}
+@keyframes glint{0%,100%{transform:translateX(0);opacity:.7}50%{transform:translateX(18px);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.glass .bub circle,.glass .glint{animation:none}}
 .glass .wt{transition:transform .9s cubic-bezier(.25,.8,.3,1)}
 .glassrow .big{font:800 34px/1 var(--head)}.glassrow .big small{font:700 13px var(--head);opacity:.7}
 .mini2{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:12px}.mini2 .field{width:74px;padding:6px 8px}
@@ -550,7 +556,7 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 3.19</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 3.20</p>
 
 </div>
 

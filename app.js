@@ -604,22 +604,29 @@ function rWater(){
   $("#watsum").textContent=n>=goal?"Goal reached":"";
   const a=document.activeElement;if(a&&a.closest&&a.closest("#water")&&a.tagName==="INPUT")return;
   const prev=typeof st.wf==="number"?st.wf:f;st.wf=f;
-  const off=v=>"translateY("+((1-v)*112)+"px)";
-  $("#water").innerHTML='<div class="glassrow"><svg class="glass" viewBox="0 0 120 152" aria-hidden="true"><defs>'+
-    '<linearGradient id="gBody" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".18" stop-color="#fff" stop-opacity=".12"/><stop offset=".7" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".42"/></linearGradient>'+
-    '<linearGradient id="gWater" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#5FA8EE"/><stop offset=".28" stop-color="#A9D6FF"/><stop offset=".62" stop-color="#8CC4F8"/><stop offset="1" stop-color="#4E97E0"/></linearGradient>'+
-    '<linearGradient id="gDeep" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset="1" stop-color="#1F4E9A" stop-opacity=".28"/></linearGradient>'+
-    '<radialGradient id="gShade" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1E2233" stop-opacity=".28"/><stop offset="1" stop-color="#1E2233" stop-opacity="0"/></radialGradient>'+
-    '<clipPath id="gclip"><path d="M19 20 L28.5 127 A31.5 5.5 0 0 0 91.5 127 L101 20 Z"/></clipPath></defs>'+
-    '<ellipse cx="60" cy="141" rx="44" ry="7" fill="url(#gShade)"/>'+
-    '<path d="M15 16 L25.5 131 A34.5 6.5 0 0 0 94.5 131 L105 16 Z" fill="url(#gBody)"/>'+
-    '<g clip-path="url(#gclip)"><g class="wt" id="wtfill" style="transform:'+off(prev)+'"><rect x="0" y="22" width="120" height="120" fill="url(#gWater)" opacity=".9"/><rect x="0" y="22" width="120" height="120" fill="url(#gDeep)"/>'+
-      '<ellipse cx="60" cy="22" rx="42" ry="6.5" fill="#D8EEFF"/><ellipse cx="60" cy="22" rx="42" ry="6.5" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1"/>'+
-      '<circle cx="44" cy="52" r="1.8" fill="#fff" opacity=".7"/><circle cx="71" cy="70" r="1.3" fill="#fff" opacity=".6"/><circle cx="55" cy="88" r="1" fill="#fff" opacity=".6"/><circle cx="80" cy="44" r="1.1" fill="#fff" opacity=".55"/></g></g>'+
-    '<path d="M25.5 127 A34.5 6.5 0 0 0 94.5 127 L94.5 131 A34.5 6.5 0 0 1 25.5 131 Z" fill="#fff" opacity=".45"/>'+
-    '<path d="M15 16 L25.5 131 A34.5 6.5 0 0 0 94.5 131 L105 16" fill="none" stroke="currentColor" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/>'+
-    '<ellipse cx="60" cy="16" rx="45" ry="7.5" fill="#fff" fill-opacity=".18" stroke="currentColor" stroke-opacity=".38" stroke-width="1.4"/><ellipse cx="60" cy="16" rx="42.5" ry="6" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.2"/>'+
-    '<path d="M24 30 L32 118" stroke="#fff" stroke-opacity=".75" stroke-width="4.5" stroke-linecap="round"/><path d="M31 34 L36 96" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><path d="M95 32 L89 110" stroke="#fff" stroke-opacity=".4" stroke-width="2.2" stroke-linecap="round"/></svg>'+
+  const off=v=>"translateY("+((1-v*.9)*130)+"px)",srx=52.5-(1-f*.9)*13,P="M22 26 L36 172 A44 8 0 0 0 124 172 L138 26";
+  $("#water").innerHTML='<div class="glassrow"><svg class="glass" viewBox="0 0 160 200" aria-hidden="true"><defs>'+
+    '<linearGradient id="gWall" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8FA9CC" stop-opacity=".55"/><stop offset=".06" stop-color="#fff" stop-opacity=".5"/><stop offset=".16" stop-color="#fff" stop-opacity=".07"/><stop offset=".78" stop-color="#fff" stop-opacity=".05"/><stop offset=".93" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#7F9AC0" stop-opacity=".55"/></linearGradient>'+
+    '<linearGradient id="gWater" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#2F7DD3"/><stop offset=".12" stop-color="#6CB3F4"/><stop offset=".32" stop-color="#B6DEFF"/><stop offset=".55" stop-color="#86C4FA"/><stop offset=".86" stop-color="#4F9BE6"/><stop offset="1" stop-color="#2A72C6"/></linearGradient>'+
+    '<linearGradient id="gDeep" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".25" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#123E86" stop-opacity=".38"/></linearGradient>'+
+    '<radialGradient id="gSurf" cx=".38" cy=".4" r=".75"><stop offset="0" stop-color="#F4FAFF"/><stop offset=".6" stop-color="#BFE1FF"/><stop offset="1" stop-color="#7DB9F2"/></radialGradient>'+
+    '<linearGradient id="gBase" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#BFD3EC" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/></linearGradient>'+
+    '<linearGradient id="gShine" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".7" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'+
+    '<radialGradient id="gShade" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#141A30" stop-opacity=".42"/><stop offset=".6" stop-color="#141A30" stop-opacity=".14"/><stop offset="1" stop-color="#141A30" stop-opacity="0"/></radialGradient>'+
+    '<radialGradient id="gCaus" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#DFF1FF" stop-opacity=".9"/><stop offset="1" stop-color="#DFF1FF" stop-opacity="0"/></radialGradient>'+
+    '<clipPath id="gclip"><path d="M27 30 L40 160 A40 7 0 0 0 120 160 L133 30 Z"/></clipPath></defs>'+
+    '<ellipse cx="86" cy="184" rx="62" ry="10" fill="url(#gShade)"/><ellipse cx="104" cy="186" rx="26" ry="4.5" fill="url(#gCaus)" opacity="'+(n?.8:.25)+'"/>'+
+    '<ellipse cx="80" cy="26" rx="58" ry="10" fill="#fff" fill-opacity=".1"/>'+
+    '<g clip-path="url(#gclip)" style="opacity:'+(n?1:0)+'"><g class="wt" id="wtfill" style="transform:'+off(prev)+'"><rect x="0" y="30" width="160" height="150" fill="url(#gWater)" opacity=".92"/><rect x="0" y="30" width="160" height="150" fill="url(#gDeep)"/>'+
+      '<path d="M48 38 L56 150" stroke="#fff" stroke-opacity=".22" stroke-width="7" stroke-linecap="round"/>'+
+      '<g class="bub"><circle cx="58" cy="150" r="2.2"/><circle cx="96" cy="150" r="1.5"/><circle cx="74" cy="150" r="1.2"/><circle cx="110" cy="150" r="1.8"/><circle cx="88" cy="150" r="1"/></g>'+
+      '<ellipse cx="80" cy="33" rx="'+srx+'" ry="9" fill="#1F5FAE" opacity=".3"/><ellipse cx="80" cy="30" rx="'+srx+'" ry="9" fill="url(#gSurf)"/><ellipse cx="80" cy="30" rx="'+srx+'" ry="9" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.3"/><ellipse class="glint" cx="64" cy="28" rx="16" ry="2.6" fill="#fff" opacity=".7"/></g></g>'+
+    '<path d="'+P+' Z" fill="url(#gWall)"/>'+
+    '<path d="M36 160 A44 8 0 0 0 124 160 L124 172 A44 8 0 0 1 36 172 Z" fill="url(#gBase)"/><ellipse cx="80" cy="160" rx="41" ry="7" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2"/><path d="M42 175 A44 8 0 0 0 118 175" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/>'+
+    '<path d="'+P+'" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.3" stroke-linejoin="round"/>'+
+    '<path d="M27 30 L40 160" stroke="#fff" stroke-opacity=".35" stroke-width="1"/><path d="M133 30 L120 160" stroke="#fff" stroke-opacity=".3" stroke-width="1"/>'+
+    '<ellipse cx="80" cy="26" rx="58" ry="10" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.3"/><ellipse cx="80" cy="26" rx="54.5" ry="8.2" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="1.6"/><path d="M24 29 A58 10 0 0 0 136 29" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/>'+
+    '<path d="M33 42 L45 150" stroke="url(#gShine)" stroke-width="7" stroke-linecap="round"/><path d="M43 46 L51 120" stroke="#fff" stroke-opacity=".3" stroke-width="2.4" stroke-linecap="round"/><path d="M126 44 L116 140" stroke="#fff" stroke-opacity=".38" stroke-width="3" stroke-linecap="round"/><circle cx="37" cy="36" r="2.4" fill="#fff" opacity=".95"/></svg>'+
     '<div><div class="big">'+n+' <small>of '+goal+' glasses</small></div><div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn dark" data-act="waterAdd" data-n="1">+ glass</button>'+(n?'<button class="btn" data-act="waterAdd" data-n="-1">Undo</button>':'')+'</div></div></div>'+
     '<label class="mini2" for="waterGoal">Daily goal <input class="field" type="number" id="waterGoal" data-in="waterGoal" min="1" max="30" value="'+goal+'" inputmode="numeric"> glasses</label>';
   if(prev!==f)requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=$("#wtfill");if(r)r.style.transform=off(f)}));
