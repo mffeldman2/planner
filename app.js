@@ -22,7 +22,7 @@ const weekStart=s=>addDays(s,-parse(s).getDay());
 const numIn=(v,lo,hi,def)=>{v=Number(v);return isFinite(v)&&v>=lo&&v<=hi?Math.round(v):def};
 
 /* ---------- storage: this browser first, account sync when available ---------- */
-const LS="planner1:";
+const LS="planner1:";try{if(localStorage.getItem(LS+"uiTheme")==="glass")document.documentElement.dataset.theme="glass"}catch(e){}
 const mem={},pulled={},pulling={},timers={},busy={},dirty={};
 let db=null,me=null,pendingRender=false;
 function defaults(key){
@@ -604,12 +604,25 @@ function rWater(){
   $("#watsum").textContent=n>=goal?"Goal reached":"";
   const a=document.activeElement;if(a&&a.closest&&a.closest("#water")&&a.tagName==="INPUT")return;
   const prev=typeof st.wf==="number"?st.wf:f;st.wf=f;
-  $("#water").innerHTML='<div class="glassrow"><svg class="glass" viewBox="0 0 80 100" aria-hidden="true"><defs><clipPath id="gclip"><path d="M11 6 L69 6 L62 92 Q61.5 97 57 97 L23 97 Q18.5 97 18 92 Z"/></clipPath></defs>'+
-    '<path d="M11 6 L69 6 L62 92 Q61.5 97 57 97 L23 97 Q18.5 97 18 92 Z" fill="#F9F5E6"/><g clip-path="url(#gclip)"><rect class="wt" id="wtfill" x="0" y="6" width="80" height="92" fill="#CCE5FF" style="transform:translateY('+((1-prev)*92)+'px)"/></g>'+
-    '<path d="M11 6 L69 6 L62 92 Q61.5 97 57 97 L23 97 Q18.5 97 18 92 Z" fill="none" stroke="#1F2A5C" stroke-width="3" stroke-linejoin="round"/></svg>'+
+  const off=v=>"translateY("+((1-v)*112)+"px)";
+  $("#water").innerHTML='<div class="glassrow"><svg class="glass" viewBox="0 0 120 152" aria-hidden="true"><defs>'+
+    '<linearGradient id="gBody" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".18" stop-color="#fff" stop-opacity=".12"/><stop offset=".7" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".42"/></linearGradient>'+
+    '<linearGradient id="gWater" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#5FA8EE"/><stop offset=".28" stop-color="#A9D6FF"/><stop offset=".62" stop-color="#8CC4F8"/><stop offset="1" stop-color="#4E97E0"/></linearGradient>'+
+    '<linearGradient id="gDeep" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset="1" stop-color="#1F4E9A" stop-opacity=".28"/></linearGradient>'+
+    '<radialGradient id="gShade" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1E2233" stop-opacity=".28"/><stop offset="1" stop-color="#1E2233" stop-opacity="0"/></radialGradient>'+
+    '<clipPath id="gclip"><path d="M19 20 L28.5 127 A31.5 5.5 0 0 0 91.5 127 L101 20 Z"/></clipPath></defs>'+
+    '<ellipse cx="60" cy="141" rx="44" ry="7" fill="url(#gShade)"/>'+
+    '<path d="M15 16 L25.5 131 A34.5 6.5 0 0 0 94.5 131 L105 16 Z" fill="url(#gBody)"/>'+
+    '<g clip-path="url(#gclip)"><g class="wt" id="wtfill" style="transform:'+off(prev)+'"><rect x="0" y="22" width="120" height="120" fill="url(#gWater)" opacity=".9"/><rect x="0" y="22" width="120" height="120" fill="url(#gDeep)"/>'+
+      '<ellipse cx="60" cy="22" rx="42" ry="6.5" fill="#D8EEFF"/><ellipse cx="60" cy="22" rx="42" ry="6.5" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1"/>'+
+      '<circle cx="44" cy="52" r="1.8" fill="#fff" opacity=".7"/><circle cx="71" cy="70" r="1.3" fill="#fff" opacity=".6"/><circle cx="55" cy="88" r="1" fill="#fff" opacity=".6"/><circle cx="80" cy="44" r="1.1" fill="#fff" opacity=".55"/></g></g>'+
+    '<path d="M25.5 127 A34.5 6.5 0 0 0 94.5 127 L94.5 131 A34.5 6.5 0 0 1 25.5 131 Z" fill="#fff" opacity=".45"/>'+
+    '<path d="M15 16 L25.5 131 A34.5 6.5 0 0 0 94.5 131 L105 16" fill="none" stroke="currentColor" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/>'+
+    '<ellipse cx="60" cy="16" rx="45" ry="7.5" fill="#fff" fill-opacity=".18" stroke="currentColor" stroke-opacity=".38" stroke-width="1.4"/><ellipse cx="60" cy="16" rx="42.5" ry="6" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.2"/>'+
+    '<path d="M24 30 L32 118" stroke="#fff" stroke-opacity=".75" stroke-width="4.5" stroke-linecap="round"/><path d="M31 34 L36 96" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><path d="M95 32 L89 110" stroke="#fff" stroke-opacity=".4" stroke-width="2.2" stroke-linecap="round"/></svg>'+
     '<div><div class="big">'+n+' <small>of '+goal+' glasses</small></div><div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn dark" data-act="waterAdd" data-n="1">+ glass</button>'+(n?'<button class="btn" data-act="waterAdd" data-n="-1">Undo</button>':'')+'</div></div></div>'+
     '<label class="mini2" for="waterGoal">Daily goal <input class="field" type="number" id="waterGoal" data-in="waterGoal" min="1" max="30" value="'+goal+'" inputmode="numeric"> glasses</label>';
-  if(prev!==f)requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=$("#wtfill");if(r)r.style.transform="translateY("+((1-f)*92)+"px)"}));
+  if(prev!==f)requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=$("#wtfill");if(r)r.style.transform=off(f)}));
 }
 const sleepMin=ds=>{const s=dayR(ds).sleep;if(!s||typeof s!=="object"||!okT(s.b)||!okT(s.w))return null;return(mins(s.w)-mins(s.b)+1440)%1440||null};
 const hm=m=>Math.floor(m/60)+" h "+pad(m%60)+" min";
@@ -677,6 +690,8 @@ let OPENC={};try{const o=JSON.parse(localStorage.getItem(LS+"uiCourses")||"{}");
 const wsMode=()=>{const m=get("core").ws;return["work","study","both","none"].indexOf(m)>=0?m:null};
 const wsHas=k=>{const m=wsMode();return m===k||m==="both"||(k==="study"&&m===null)};
 const wItems=k=>{const w=get("work");if(!Array.isArray(w[k]))w[k]=[];return w[k].filter(x=>x&&typeof x==="object")};
+function applyTheme(){const t=get("core").theme==="glass"?"glass":"colour";document.documentElement.dataset.theme=t;try{localStorage.setItem(LS+"uiTheme",t)}catch(e){}
+  document.querySelectorAll(".themes button").forEach(b=>b.classList.toggle("on",b.dataset.v===t))}
 function wsNav(){
   const m=wsMode(),here=(location.hash||"")==="#study",a=$("#navWs"),pl=$("#navPlus");
   a.textContent=m==="both"?"Work & Study":m==="work"?"Work":m==="study"?"Study":"Work / Study";
@@ -1059,7 +1074,7 @@ function setRange(r){if(r.classList.contains("bare"))return;const p=Math.round((
   w.style.setProperty("--p",p+"%");w.firstChild.textContent=p+"%"}
 function fixRanges(){document.querySelectorAll("input[type=range]").forEach(setRange)}
 document.addEventListener("input",e=>{const r=e.target;if(r&&r.type==="range")setRange(r)});
-function render(){rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
+function render(){applyTheme();rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
 
 /* ---------- link titles: asks YouTube / Spotify for the title and cover ---------- */
 const titleTried={};
@@ -1175,6 +1190,9 @@ document.addEventListener("click",e=>{
     case"wtDone":wItems("tasks").forEach(x=>{if(String(x.id)===id)x.d=el.checked});touch("work");break;
     case"wtDel":{const w=get("work");w.tasks=wItems("tasks").filter(x=>String(x.id)!==id);touch("work");break}
     case"wiDel":{const w=get("work");w.ideas=wItems("ideas").filter(x=>String(x.id)!==id);touch("work");break}
+    case"setOpen":$("#setPanel").hidden=false;return;
+    case"setClose":$("#setPanel").hidden=true;return;
+    case"theme":core.theme=el.dataset.v==="glass"?"glass":"colour";touch("core");applyTheme();return;
     case"wgEdit":{const ae=document.activeElement;if(ae&&ae.blur)ae.blur();st.wedit={d:el.dataset.d,h:+el.dataset.h};st.wfocus=true;break}
     case"wgNew":{if(e.target!==el)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();const r=el.getBoundingClientRect();let h=Math.max(6,Math.min(23,6+Math.floor((e.clientY-r.top)/30)));
       const sc=dayR(el.dataset.d).sched||{};if(sc[h]){for(let k=h;k<=23;k++){if(!sc[k]){h=k;break}}}
