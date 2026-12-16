@@ -422,6 +422,11 @@ html[data-theme=glass] .sheet .box{background:linear-gradient(135deg,rgba(255,25
 .hwchk{flex:1 1 100%;display:flex;gap:18px}
 .hwchk label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;cursor:pointer}
 .hwrow .tx{flex:1;min-width:0}
+.fintg{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:10px;padding:10px 14px;border:1px dashed var(--line);border-radius:14px;background:transparent;color:inherit;font:inherit;font-weight:700;font-size:13px;cursor:pointer;transition:background .25s ease}
+.fintg i{font-style:normal;font-weight:400;opacity:.7}
+.fintg:hover{background:rgba(127,127,127,.12)}
+.finbox{animation:finIn .35s ease both}.finbox .hwrow:last-child{border-bottom:0}
+@keyframes finIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .hwrow .tx b{display:block;overflow-wrap:anywhere}
 .tm.dt{min-width:0;font-weight:500;font-size:12.5px}
 .due{background:var(--blue);border-color:var(--blue)}
@@ -640,7 +645,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 4.1</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 4.2</p>
 
 </div>
 
