@@ -1198,6 +1198,7 @@ document.addEventListener("click",e=>{
     case"wtDel":{const w=get("work");w.tasks=wItems("tasks").filter(x=>String(x.id)!==id);touch("work");break}
     case"wiDel":{const w=get("work");w.ideas=wItems("ideas").filter(x=>String(x.id)!==id);touch("work");break}
     case"setOpen":$("#setPanel").hidden=false;return;
+    case"setBack":if(e.target===el)$("#setPanel").hidden=true;return;
     case"setClose":$("#setPanel").hidden=true;return;
     case"theme":core.theme=el.dataset.v==="glass"?"glass":"colour";touch("core");applyTheme();return;
     case"wgEdit":{const ae=document.activeElement;if(ae&&ae.blur)ae.blur();st.wedit={d:el.dataset.d,h:+el.dataset.h};st.wfocus=true;break}
@@ -1326,6 +1327,7 @@ document.addEventListener("change",e=>{
 /* trackpad pinch (arrives as ctrl+wheel, or gesture events in Safari) zooms the page a few percent and makes it slide around */
 window.addEventListener("wheel",e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
 ["gesturestart","gesturechange"].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#setPanel").hidden)$("#setPanel").hidden=true});
 gReturn();
 window.addEventListener("hashchange",route);
 ["core","hw","grades","cycle","work"].forEach(get);

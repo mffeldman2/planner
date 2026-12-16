@@ -45,8 +45,8 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .wrap{max-width:1080px;margin:0 auto;padding:0 16px 48px}
-nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-nav .in{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center}
+nav .in{flex:1;min-width:0;max-width:1080px;margin:0 auto;padding:10px 16px 10px 10px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 nav a{flex:none;font:700 13px var(--head);letter-spacing:.04em;text-decoration:none;color:var(--coffee);padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
 nav a.on{background:var(--ink2);color:var(--oat);border-color:transparent}
 .view{display:none;padding-top:18px}
@@ -113,8 +113,8 @@ footer.ok i{background:var(--green)}
 </style>
 </head>
 <body>
-<nav aria-label="Planner sections"><div class="in">
-  <a href="#today" data-g="plan">Plan</a><a href="#habits" data-g="habits">Habits</a><a href="#focus" data-g="focus">Focus</a><a href="#study" data-g="study" id="navWs">Work / Study</a><a href="#body" data-g="body">Body</a><button class="plus" id="navPlus" data-act="wsAsk" hidden>+ Work / Study</button><button class="plus gear" data-act="setOpen" aria-label="Settings">Settings</button>
+<nav aria-label="Planner sections"><button class="burger" data-act="setOpen" aria-label="Open settings"><i></i><i></i><i></i></button><div class="in">
+  <a href="#today" data-g="plan">Plan</a><a href="#habits" data-g="habits">Habits</a><a href="#focus" data-g="focus">Focus</a><a href="#study" data-g="study" id="navWs">Work / Study</a><a href="#body" data-g="body">Body</a><button class="plus" id="navPlus" data-act="wsAsk" hidden>+ Work / Study</button>
 </div></nav>
 <div class="wrap">
 <div class="seg" id="planseg" role="tablist" aria-label="Plan view"><a href="#today">Day</a><a href="#week">Week</a><a href="#month">Month</a></div>
@@ -309,12 +309,15 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
 .askc .opts button small{display:block;font:500 12px var(--body);opacity:.7;margin-top:3px}
 .plus{flex:none;border:1px dashed var(--coffee);background:none;border-radius:999px;padding:8px 14px;font:700 13px var(--head);color:var(--coffee)}
 .plus[hidden],nav a[hidden]{display:none}
-.plus.gear{margin-left:auto;border-style:solid}
-.sheet{position:fixed;inset:0;z-index:40;background:rgba(31,42,92,.28);display:grid;place-items:center;padding:16px}
+.burger{flex:none;margin-left:12px;width:40px;height:36px;border:1px solid var(--line);background:var(--card);border-radius:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:0}
+.burger i{display:block;width:18px;height:2px;border-radius:2px;background:var(--coffee)}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(31,42,92,.28);display:flex;justify-content:flex-start}
 .sheet[hidden]{display:none}
-.sheet .box{background:var(--bg);border:1px solid var(--coffee);border-radius:20px;padding:18px;width:100%;max-width:420px}
+.sheet .box{background:var(--bg);border-right:1px solid var(--coffee);border-radius:0 22px 22px 0;padding:22px 18px;width:86%;max-width:340px;height:100%;overflow-y:auto;animation:drawer .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes drawer{from{transform:translateX(-100%)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.sheet .box{animation:none}}
 .shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.shead h2{font:800 26px/1 var(--wid);margin:0;text-transform:lowercase}
-.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.themes{display:grid;grid-template-columns:1fr;gap:10px}
 .themes button{border:1px solid var(--coffee);background:var(--oat);border-radius:16px;padding:10px;text-align:left;color:var(--coffee)}
 .themes button.on{outline:3px solid var(--mango);outline-offset:1px}
 .themes b{display:block;font:800 15px var(--head);margin-top:8px}.themes small{font-size:12px;opacity:.75}
@@ -329,7 +332,7 @@ html[data-theme=glass] nav{background:rgba(255,255,255,.28);border-bottom-color:
 html[data-theme=glass] .card,html[data-theme=glass] .optrow,html[data-theme=glass] .seg{background:linear-gradient(135deg,rgba(255,255,255,.58) 0%,rgba(255,255,255,.2) 36%,rgba(255,255,255,.12) 64%,rgba(255,255,255,.36) 100%)!important;border:1px solid rgba(255,255,255,.8);box-shadow:0 18px 44px rgba(45,50,95,.16),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.4),inset 0 0 26px rgba(255,255,255,.22);-webkit-backdrop-filter:blur(26px) saturate(1.9) brightness(1.05);backdrop-filter:blur(26px) saturate(1.9) brightness(1.05)}
 html[data-theme=glass] .card{border-radius:26px}
 html[data-theme=glass] .card .eyebrow,html[data-theme=glass] .askc h2{color:#1E2233!important}
-html[data-theme=glass] .field,html[data-theme=glass] .btn,html[data-theme=glass] nav a,html[data-theme=glass] .plus,html[data-theme=glass] .presets button,html[data-theme=glass] .tg,html[data-theme=glass] .fe,html[data-theme=glass] .irow,html[data-theme=glass] .course,html[data-theme=glass] .day,html[data-theme=glass] .wg,html[data-theme=glass] .wed,html[data-theme=glass] .tip2{border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 10px rgba(45,50,95,.07)}
+html[data-theme=glass] .field,html[data-theme=glass] .btn,html[data-theme=glass] nav a,html[data-theme=glass] .plus,html[data-theme=glass] .burger,html[data-theme=glass] .presets button,html[data-theme=glass] .tg,html[data-theme=glass] .fe,html[data-theme=glass] .irow,html[data-theme=glass] .course,html[data-theme=glass] .day,html[data-theme=glass] .wg,html[data-theme=glass] .wed,html[data-theme=glass] .tip2{border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 10px rgba(45,50,95,.07)}
 html[data-theme=glass] .btn.dark,html[data-theme=glass] .btn.solid,html[data-theme=glass] .tg.on,html[data-theme=glass] .presets button.on,html[data-theme=glass] .check,html[data-theme=glass] .dot,html[data-theme=glass] .plplay,html[data-theme=glass] .chip,html[data-theme=glass] nav a.on,html[data-theme=glass] .seg a.on,html[data-theme=glass] .seg.mini button.on,html[data-theme=glass] .cb{--oat:#fff}
 html[data-theme=glass] .btn.dark,html[data-theme=glass] .k3 .btn.dark,html[data-theme=glass] .k5 .btn.dark,html[data-theme=glass] .k5 .noise button.on,html[data-theme=glass] .k5 .tg.on,html[data-theme=glass] nav a.on,html[data-theme=glass] .seg a.on,html[data-theme=glass] .seg.mini button.on{background:rgba(26,29,44,.8)!important;color:#fff!important;border-color:rgba(255,255,255,.35)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px rgba(26,29,44,.25);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 html[data-theme=glass] .check:not(:checked),html[data-theme=glass] .dot:not(.on){background:rgba(255,255,255,.55);border-color:rgba(30,34,51,.45)}
@@ -339,6 +342,7 @@ html[data-theme=glass] .day.now,html[data-theme=glass] .wg .col.now,html[data-th
 html[data-theme=glass] .wg .pl{background:rgba(255,255,255,.75)}html[data-theme=glass] .wg .ev{background:rgba(247,165,202,.6)}html[data-theme=glass] .wg .un{background:rgba(251,214,160,.7)}
 html[data-theme=glass] .wg .blk{border-color:rgba(30,34,51,.35)}
 html[data-theme=glass] .sheet{background:rgba(30,34,51,.18)}
+html[data-theme=glass] .burger{box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
 html[data-theme=glass] .sheet .box{background:linear-gradient(135deg,rgba(255,255,255,.8),rgba(255,255,255,.55));border-color:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8)}
 .sw2{background:linear-gradient(135deg,#A7C3F6,#F7A5CA 55%,#C6AEFA)!important}.sw2 i{background:rgba(255,255,255,.45)!important;border:1px solid rgba(255,255,255,.9)}
 #wsWork+#wsStudy{margin-top:14px}
@@ -542,7 +546,7 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
   </div>
 </section>
 
-<div id="setPanel" class="sheet" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+<div id="setPanel" class="sheet" data-act="setBack" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="shead"><h2 id="setTitle">Settings</h2><button class="x" data-act="setClose" aria-label="Close settings">×</button></div>
   <p class="sub" style="margin-top:0">Theme</p>
   <div class="themes"><button data-act="theme" data-v="colour"><span class="sw sw1"><i></i><i></i><i></i><i></i></span><b>Colour</b><small>bright cards from your palette</small></button><button data-act="theme" data-v="glass"><span class="sw sw2"><i></i><i></i><i></i><i></i></span><b>Glass</b><small>see-through panes, soft light</small></button></div>
@@ -556,7 +560,7 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 3.20</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 3.21</p>
 
 </div>
 
