@@ -9,13 +9,13 @@ Live app: https://mffeldman2.github.io/planner/
 - **Plan**: one tab with a Day / Week / Month switch.
   - **Day**: an hourly plan with optional end times, top 3, to-do list, deadlines due that day, an energy battery you drag to set, and an optional food log.
   - **Week**: a focus for each day with today highlighted, or the same week as an hour-by-hour grid (switch between Focus and Hours).
-  - **Month**: a calendar with marks for homework, work deadlines, study and plans, plus the Google Calendar settings.
+  - **Month**: a calendar with marks for homework, work deadlines, study and plans.
 - **Habits**: a habit tracker, a sport tracker, a reading tracker (add a book with its genre, whether it is for study or for fun and its page count, then move the page number as you read), today's medication and a seasonal bucket list.
 - **Focus**: a focus timer, a breathing pause, background noise and saved music links.
-- **Work / Study**: on first open the tab asks whether you have deadlines for work, study, both or neither, and shows only that. Work has deadlines, tasks and ideas. Study has homework with Done / Submitted checkboxes, grades with weighted averages, and the grade needed on the final test to reach a target. Submitted homework, finished work deadlines and done work tasks fold into one line at the bottom of the list ("Submitted · 2"); tap it to see them again. Choosing neither hides the tab; a "+ Work / Study" button in the menu brings it back. Nothing is deleted when you switch.
+- **Work / Study**: on first open the tab asks whether you have deadlines for work, study, both or neither, and shows only that. Work has deadlines, tasks and ideas. Study has homework with Done / Submitted checkboxes, grades with weighted averages, and the grade needed on the final test to reach a target. Submitted homework, finished work deadlines and done work tasks fold into one line at the bottom of the list ("Submitted · 2"); tap it to see them again. Choosing neither hides the tab; Settings bring it back. Nothing is deleted when you switch.
 - **Body**: cycle tracking with a tap calendar, symptoms, period history and predictions from your own averages, a medication checklist, a water glass that fills as you tap it or log a glass or a bottle, sleep hours from bedtime and wake-up time, and energy for the week.
 
-**Settings** (the three-line button at the left of the menu) open as a side drawer with four themes: Colour, the bright cards; Glass, see-through panes over a soft colour wash; Dark, smoked glass over deep colour; and Aura, saturated cards lit from inside with thin white type. The choice syncs with the rest of the planner.
+**Settings** (the three-line button at the left of the menu) open as a side drawer. It holds the food log switch, the Work / Study choice, the Google Calendar connection, sync status with the sync password, and four themes: Colour, the bright cards; Glass, see-through panes over a soft colour wash; Dark, smoked glass over deep colour; and Aura, saturated cards lit from inside with thin white type. The choice syncs with the rest of the planner.
 
 The food log is a timed list: add what you ate, then mark how it sat on that entry. It shows which food groups the day has and lacks, one tip, and foods that keep coming with the same feeling.
 
@@ -44,7 +44,7 @@ Other requests the app makes: Google Calendar and Google Tasks when connected (e
    - In Google Cloud Console create a project and enable the Google Calendar API, Google Drive API and Google Tasks API.
    - Configure the OAuth consent screen as External, in Testing mode, and add the Google accounts that will use the app as test users.
    - Create an OAuth client ID of type Web application with your Pages URL (with the trailing slash) as an authorised redirect URI.
-   - Put the client ID in the `GOOGLE_CLIENT_ID` constant in `app.js`, or paste it into the app under Plan, Month, Google Calendar.
+   - Put the client ID in the `GOOGLE_CLIENT_ID` constant in `app.js`, or paste it into the app under Settings, Google Calendar.
 
 ## Known limits
 

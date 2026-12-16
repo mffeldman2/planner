@@ -463,7 +463,7 @@ function driveSoon(){if(SY.busy)SY.again=true;clearTimeout(SY.timer);SY.timer=se
 function syncStatus(){
   const f=$("#status");let ok=false,t="Saved on this device";
   if(clientId()){
-    if(!gToken())t=lsGet(LS+"gon")?"Sync paused. Tap here to reconnect Google":"Saved on this device. Connect Google in Month to sync";
+    if(!gToken())t=lsGet(LS+"gon")?"Sync paused. Tap here to reconnect Google":"Saved on this device. Connect Google in Settings to sync";
     else if(!hasDrive())t="Tap here and reconnect Google once to sync between devices";
     else if(SY.err==="setpw")t="Tap here to set a sync password. Your synced copy will be encrypted";
     else if(SY.err==="pw")t="Tap here and enter your sync password to keep syncing";
@@ -473,12 +473,24 @@ function syncStatus(){
     else t="Syncing…";
   }
   f.className=ok?"ok":"";f.lastElementChild.textContent=t;
+  const sx=$("#setSync"),sb=$("#setSyncBtn"),sc=$("#setSyncPw");
+  if(sx&&sb&&sc){let x="Connect Google Calendar above and your planner will sync between your devices.",l="";
+    if(clientId()&&gToken()){
+      if(!hasDrive()){x="Reconnect Google once to switch on sync between devices.";l="Reconnect Google"}
+      else if(SY.err==="setpw"){x="Set a sync password. Your synced copy is encrypted on this device before it goes to Google Drive.";l="Set sync password"}
+      else if(SY.err==="pw"){x="Enter the sync password you chose on your other device.";l="Enter sync password"}
+      else if(SY.err==="drive"){x="Sync is off: Google Drive API isn’t switched on yet."}
+      else if(SY.err==="net"){x="Couldn’t reach Google Drive. Trying again soon.";l="Try now"}
+      else if(SY.at){x="Synced and encrypted · "+tfmt(new Date(SY.at));l="Sync now"}
+      else x="Syncing…";
+    }else if(clientId()&&lsGet(LS+"gon")){x="Sync paused. Reconnect Google to keep syncing.";l="Reconnect Google"}
+    sx.textContent=x;sb.textContent=l;sb.hidden=!l;sc.hidden=!(ok&&hasKey());}
 }
 function driveInit(){
   $("#status").style.cursor="pointer";
   $("#status").addEventListener("click",()=>{if(clientId()&&(!gToken()||!hasDrive()))gConnect();else if(SY.err==="setpw")openPw("set");else if(SY.err==="pw")openPw("enter");else driveSync()});
   document.addEventListener("submit",e=>{if(e.target&&e.target.id==="pwForm"){e.preventDefault();e.stopPropagation();pwSubmit()}},true);
-  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-pw]");if(!b)return;if(b.dataset.pw==="close")$("#pwModal").hidden=true;else if(b.dataset.pw==="forgot")openPw("reset")});
+  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-pw]");if(!b)return;if(b.dataset.pw==="close")$("#pwModal").hidden=true;else if(b.dataset.pw==="forgot")openPw("reset");else if(b.dataset.pw==="sync"){$("#setPanel").hidden=true;$("#status").click()}else if(b.dataset.pw==="change"){$("#setPanel").hidden=true;openPw("reset")}});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)driveSync()});
   setInterval(()=>{if(!document.hidden)driveSync()},60000);
   driveSync();
@@ -503,7 +515,7 @@ function route(){
   document.querySelectorAll("nav a").forEach(a=>{a.classList.toggle("on",a.dataset.g===g);if(a.dataset.g==="plan"&&g==="plan")a.setAttribute("href","#"+v)});
   if(typeof wsNav==="function"&&mem.core)wsNav();
   const sg=$("#planseg");sg.hidden=g!=="plan";sg.querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+v));
-  const fo=document.getElementById("foodOff");if(fo)fo.hidden=!!get("core").foodOn;
+  
 }
 function go(v){if(location.hash==="#"+v)route();else location.hash=v}
 function requestRender(){
@@ -704,16 +716,16 @@ const wItems=k=>{const w=get("work");if(!Array.isArray(w[k]))w[k]=[];return w[k]
 function applyTheme(){const c0=get("core").theme,t=c0==="glass"||c0==="dark"||c0==="aura"?c0:"colour";document.documentElement.dataset.theme=t;try{localStorage.setItem(LS+"uiTheme",t)}catch(e){}
   document.querySelectorAll(".themes button").forEach(b=>b.classList.toggle("on",b.dataset.v===t))}
 function wsNav(){
-  const m=wsMode(),here=(location.hash||"")==="#study",a=$("#navWs"),pl=$("#navPlus");
+  const m=wsMode(),here=(location.hash||"")==="#study",a=$("#navWs");
   a.textContent=m==="both"?"Work & Study":m==="work"?"Work":m==="study"?"Study":"Work / Study";
-  a.hidden=m==="none"&&!here;pl.hidden=m!=="none"||here;
+  a.hidden=m==="none"&&!here;
 }
 let FIN={};
 function finList(k,list,isFin,row){const a=list.filter(x=>!isFin(x)),b=list.filter(isFin),w=k==="hw"?"Submitted":"Done";
   return (a.length?a.map(row).join(""):'<div class="empty">Nothing open right now.</div>')+(b.length?'<button class="fintg" data-act="finTg" data-k="'+k+'" aria-expanded="'+(FIN[k]?"true":"false")+'"><span>'+w+' · '+b.length+'</span><i>'+(FIN[k]?"hide":"show")+'</i></button>'+(FIN[k]?'<div class="finbox">'+b.map(row).join("")+'</div>':''):'')}
 function rWork(){
   const m=wsMode(),ask=m===null||m==="none"||!!st.wsAsk;wsNav();
-  $("#wshead").innerHTML='<h1><span>'+(ask?"Deadlines, tasks, grades":m==="work"?"Deadlines, tasks, ideas":m==="study"?"Semester":"Deadlines, tasks, grades")+'</span>'+(ask?"Work / Study":m==="both"?"Work &amp; Study":m==="work"?"Work":"Study")+'</h1>'+(ask?(m&&m!=="none"?'<button class="btn" data-act="wsBack">Cancel</button>':''):'<button class="btn" data-act="wsAsk">Change</button>');
+  $("#wshead").innerHTML='<h1><span>'+(ask?"Deadlines, tasks, grades":m==="work"?"Deadlines, tasks, ideas":m==="study"?"Semester":"Deadlines, tasks, grades")+'</span>'+(ask?"Work / Study":m==="both"?"Work &amp; Study":m==="work"?"Work":"Study")+'</h1>';
   $("#wsAsk").hidden=!ask;$("#wsWork").hidden=ask||!(m==="work"||m==="both");$("#wsStudy").hidden=ask||!(m==="study"||m==="both");
   if(ask||!(m==="work"||m==="both"))return;
   const a=document.activeElement;if(a&&a.dataset&&/^(wtText|wdDue|wdTime)$/.test(a.dataset.in||""))return;
@@ -1012,7 +1024,7 @@ const FEELS=[["energised","Energised"],["satisfied","Satisfied"],["hungry","Stil
 const myFeels=()=>(Array.isArray(get("core").feels)?get("core").feels:[]).filter(x=>x&&typeof x==="object"&&x.name);
 function rFood(){
   const on=!!get("core").foodOn;
-  $("#foodCard").hidden=!on;$("#foodOff").hidden=on;if(!on)return;
+  $("#foodCard").hidden=!on;if(!on)return;
   const a=document.activeElement;if(a&&a.dataset&&/^food/.test(a.dataset.in||"")&&a.closest("#food"))return;
   const ds=st.date,its=foodItems(ds),f=dayR(ds).food||{},mo=!!(document.querySelector("#foodMore")||{}).open;
   const all=FEELS.map(x=>[x[0],x[1]]).concat(myFeels().map(x=>["c_"+x.id,x.name]));
@@ -1024,10 +1036,10 @@ function rFood(){
           :sel.map(k=>'<button class="tg on" data-act="ifeel" data-id="'+it.id+'" data-k="'+k+'" aria-pressed="true">'+esc(feelName(k))+'</button>').join("")+'<button class="ask" data-act="feelOpen" data-id="'+it.id+'">'+(sel.length?"+ feeling":"how did it sit?")+'</button>')+'</div>'+
         (op?'<form class="addrow" data-form="feel" style="margin-top:8px"><input class="field" id="feelNew" name="name" placeholder="+ add your own feeling" maxlength="30" autocomplete="off"><button class="btn">Add</button></form>':'')+'</div>'}).join("")+'</div>':'')+
     foodSummary(ds)+
-    '<details class="more" id="foodMore"'+(mo?" open":"")+'><summary>Patterns and settings<span class="chev"></span></summary>'+
+    '<details class="more" id="foodMore"'+(mo?" open":"")+'><summary>Patterns and note<span class="chev"></span></summary>'+
     '<label class="meal" for="fdnote" style="margin-top:8px"><span>Note</span><input class="field" id="fdnote" data-in="food" data-k="note" value="'+esc(f.note||"")+'" placeholder="Anything worth remembering" autocomplete="off"></label>'+
     foodMore(ds)+
-    '<div class="addrow"><button class="btn" data-act="foodOff">Turn off food log</button></div><p class="small" style="margin:8px 0 0">Turning it off only hides this card. Your entries are kept.</p></details>';
+    '</details>';
 }
 function rSymptoms(c){
   const ds=st.sym,d=parse(ds),day=dayR(ds),p=phaseOf(ds,c),sy=Array.isArray(day.sym)?day.sym:[];
@@ -1088,7 +1100,8 @@ function setRange(r){if(r.classList.contains("bare"))return;const p=Math.round((
   w.style.setProperty("--p",p+"%");w.firstChild.textContent=p+"%"}
 function fixRanges(){document.querySelectorAll("input[type=range]").forEach(setRange)}
 document.addEventListener("input",e=>{const r=e.target;if(r&&r.type==="range")setRange(r)});
-function render(){applyTheme();rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
+function rSet(){const f=$("#setFood");if(f)f.setAttribute("aria-checked",get("core").foodOn?"true":"false");const m=wsMode();document.querySelectorAll("#setWs button").forEach(b=>b.classList.toggle("on",b.dataset.v===m))}
+function render(){applyTheme();rSet();rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
 
 /* ---------- link titles: asks YouTube / Spotify for the title and cover ---------- */
 const titleTried={};
@@ -1191,13 +1204,14 @@ document.addEventListener("click",e=>{
     case"tset":if(T.run)clearInterval(T.int);T.run=false;T.paused=false;core.timerMin=+el.dataset.m;touch("core");rPresets();return;
     case"tgo":audio();if(T.run){clearInterval(T.int);T.run=false;T.paused=true}else{if(T.left<=0)T.left=(core.timerMin||25)*60;T.end=Date.now()+T.left*1000;T.run=true;T.paused=false;T.int=setInterval(tTick,250)}tDraw();return;
     case"treset":clearInterval(T.int);T.run=false;T.paused=false;T.left=(core.timerMin||25)*60;tDraw();return;
+    case"foodTg":core.foodOn=!core.foodOn;touch("core");break;
     case"foodOn":core.foodOn=true;touch("core");break;
     case"foodOff":core.foodOn=false;touch("core");break;
     case"feelDel":core.feels=myFeels().filter(x=>x.id!==id);touch("core");break;
     case"wordDel":core.foodWords=myWords().filter(x=>x.id!==id);touch("core");break;
     case"foodPrev":st.food=addDays(st.food,-1);break;
     case"foodNext":if(st.food<TODAY)st.food=addDays(st.food,1);break;
-    case"wsSet":{const v=el.dataset.v;if(["work","study","both","none"].indexOf(v)<0)return;core.ws=v;touch("core");st.wsAsk=false;if(v==="none")go("today");break}
+    case"wsSet":{const v=el.dataset.v;if(["work","study","both","none"].indexOf(v)<0)return;core.ws=v;touch("core");st.wsAsk=false;if(v==="none"&&location.hash==="#study")go("today");break}
     case"wsAsk":st.wsAsk=true;go("study");break;
     case"wsBack":st.wsAsk=false;break;
     case"wdDone":wItems("dl").forEach(x=>{if(String(x.id)===id)x.done=el.checked});touch("work");break;

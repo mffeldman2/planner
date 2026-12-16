@@ -114,7 +114,7 @@ footer.ok i{background:var(--green)}
 </head>
 <body>
 <nav aria-label="Planner sections"><button class="burger" data-act="setOpen" aria-label="Open settings"><i></i><i></i><i></i></button><div class="in">
-  <a href="#today" data-g="plan">Plan</a><a href="#habits" data-g="habits">Habits</a><a href="#focus" data-g="focus">Focus</a><a href="#study" data-g="study" id="navWs">Work / Study</a><a href="#body" data-g="body">Body</a><button class="plus" id="navPlus" data-act="wsAsk" hidden>+ Work / Study</button>
+  <a href="#today" data-g="plan">Plan</a><a href="#habits" data-g="habits">Habits</a><a href="#focus" data-g="focus">Focus</a><a href="#study" data-g="study" id="navWs">Work / Study</a><a href="#body" data-g="body">Body</a>
 </div></nav>
 <div class="wrap">
 <div class="seg" id="planseg" role="tablist" aria-label="Plan view"><a href="#today">Day</a><a href="#week">Week</a><a href="#month">Month</a></div>
@@ -194,7 +194,6 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
         <div id="energy"></div>
       </div>
       <div class="card k6" id="foodCard" hidden><p class="eyebrow">Food log <span class="sp" id="foodsum"></span></p><div id="food"></div></div>
-      <div id="foodOff" class="optrow" hidden><span><b>Food log</b> is off. It’s optional: meals and how you felt, no calories.</span><button class="btn" data-act="foodOn">Turn on</button></div>
     </div>
   </div>
 </section>
@@ -255,8 +254,7 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
 <section class="view" id="v-month">
   <div class="pagehead" id="monthhead"></div>
   <div class="grid">
-    <div class="card c7 k4"><p class="eyebrow">Map out your month</p><div id="cal"></div></div>
-    <details class="card c5 k3"><summary><p class="eyebrow">Google Calendar <span class="sp" id="gcstat"></span><span class="chev"></span></p></summary><div id="gcal"></div></details>
+    <div class="card k4 calwide"><p class="eyebrow">Map out your month</p><div id="cal"></div></div>
   </div>
 </section>
 
@@ -318,6 +316,15 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
 @keyframes drawer{from{transform:translateX(-100%)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.sheet .box{animation:none}}
 .shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.shead h2{font:800 26px/1 var(--wid);margin:0;text-transform:lowercase}
+.sgap{margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)}
+.setrow{display:flex;align-items:center;gap:12px;font-size:13px}.setrow span{flex:1}
+.swt{flex:none;width:48px;height:28px;border-radius:999px;border:1px solid var(--coffee);background:transparent;position:relative;padding:0;cursor:pointer;transition:background .3s ease}
+.swt i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--coffee);opacity:.45;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+.swt[aria-checked=true] i{transform:translateX(20px);opacity:1}
+.setws{display:flex;flex-wrap:wrap;gap:8px}
+#setPanel .sp{float:right;font-weight:400;letter-spacing:0;text-transform:none;opacity:.7}
+#setPanel .cals{grid-template-columns:1fr}
+@media(min-width:760px){.calwide{max-width:820px}}
 .themes{display:grid;grid-template-columns:1fr;gap:10px}
 .themes button{border:1px solid var(--coffee);background:var(--oat);border-radius:16px;padding:10px;text-align:left;color:var(--coffee)}
 .themes button.on{outline:3px solid var(--mango);outline-offset:1px}
@@ -460,7 +467,7 @@ html[data-theme=glass] .sheet .box{background:linear-gradient(135deg,rgba(255,25
 </style>
 <section class="view" id="v-study">
   <div class="pagehead" id="wshead"></div>
-  <div class="grid" id="wsAsk" hidden><div class="card k1 askc"><h2>do you have deadlines for work or study?</h2><p class="small" style="margin:0">The tab shows only what you pick. You can change it any time, and nothing you wrote is deleted.</p>
+  <div class="grid" id="wsAsk" hidden><div class="card k1 askc"><h2>do you have deadlines for work or study?</h2><p class="small" style="margin:0">The tab shows only what you pick. You can change it any time in Settings, and nothing you wrote is deleted.</p>
     <div class="opts"><button data-act="wsSet" data-v="work">Work<small>deadlines, tasks, ideas</small></button><button data-act="wsSet" data-v="study">Study<small>homework, grades</small></button><button data-act="wsSet" data-v="both">Both<small>everything</small></button><button data-act="wsSet" data-v="none">Neither<small>hide this tab</small></button></div></div></div>
   <div class="grid" id="wsWork" hidden>
     <div class="card k1"><p class="eyebrow">Work deadlines <span class="sp" id="wdsum"></span></p><div id="wdl"></div></div>
@@ -636,6 +643,16 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
   <p class="sub" style="margin-top:0">Theme</p>
   <div class="themes"><button data-act="theme" data-v="colour"><span class="sw sw1"><i></i><i></i><i></i><i></i></span><b>Colour</b><small>bright cards from your palette</small></button><button data-act="theme" data-v="glass"><span class="sw sw2"><i></i><i></i><i></i><i></i></span><b>Glass</b><small>see-through panes, soft light</small></button><button data-act="theme" data-v="dark"><span class="sw sw3"><i></i><i></i><i></i><i></i></span><b>Dark</b><small>smoked glass on deep colour</small></button><button data-act="theme" data-v="aura"><span class="sw sw4"><i></i><i></i><i></i><i></i></span><b>Aura</b><small>colour cards that glow from inside</small></button></div>
   <p class="small" style="margin:12px 0 0">The theme is saved with your planner and follows you to your other devices.</p>
+  <p class="sub sgap">Food log</p>
+  <div class="setrow"><span>Meals and how they sat, no calories. Turning it off only hides the card.</span><button class="swt" id="setFood" role="switch" aria-checked="false" aria-label="Food log" data-act="foodTg"><i></i></button></div>
+  <p class="sub sgap">Work / Study tab</p>
+  <div class="setws" id="setWs"><button class="tg" data-act="wsSet" data-v="work">Work</button><button class="tg" data-act="wsSet" data-v="study">Study</button><button class="tg" data-act="wsSet" data-v="both">Both</button><button class="tg" data-act="wsSet" data-v="none">Hide tab</button></div>
+  <p class="small" style="margin:8px 0 0">Nothing you wrote is deleted when you switch.</p>
+  <p class="sub sgap">Google Calendar <span class="sp" id="gcstat"></span></p>
+  <div id="gcal"></div>
+  <p class="sub sgap">Sync between devices</p>
+  <p class="small" id="setSync" style="margin:0 0 8px"></p>
+  <div class="addrow"><button class="btn" id="setSyncBtn" data-pw="sync" hidden></button><button class="btn" id="setSyncPw" data-pw="change" hidden>Change sync password</button></div>
 </div></div>
 <div id="toast" role="status" hidden></div>
 <div id="pwModal" class="modal" hidden><form class="card k1" id="pwForm"><p class="eyebrow">Sync password</p><p class="small" id="pwText" style="margin:0 0 12px"></p>
@@ -645,7 +662,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 4.3</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 4.4</p>
 
 </div>
 
