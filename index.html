@@ -49,6 +49,9 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 nav .in{flex:1;min-width:0;max-width:1080px;margin:0 auto;padding:10px 16px 10px 10px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 nav a{flex:none;font:700 13px var(--head);letter-spacing:.04em;text-decoration:none;color:var(--coffee);padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
 nav a.on{background:var(--ink2);color:var(--oat);border-color:transparent}
+@media(max-width:560px){nav .in{gap:5px;padding:9px 10px 9px 6px;overflow:hidden}nav a{flex:1 1 auto;min-width:0;text-align:center;padding:8px 6px;font-size:12px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.burger{margin-left:6px;width:34px}}
+@media(max-width:374px){nav .in{gap:4px}nav a{padding:7px 4px;font-size:11px}}
+@media(max-width:340px){nav .in{gap:3px;padding-right:6px}nav a{padding:7px 2px;font-size:10px}.burger{width:28px;margin-left:4px}}
 .view{display:none;padding-top:18px}
 .seg{display:flex;gap:4px;margin-top:16px;padding:4px;border:1px solid var(--coffee);border-radius:999px;background:var(--oat);width:max-content;max-width:100%}
 .seg[hidden]{display:none}
@@ -664,7 +667,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 4.6</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 4.7</p>
 
 </div>
 
