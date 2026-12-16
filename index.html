@@ -81,6 +81,7 @@ nav a.on,.seg a.on{background:#93ABD8!important;color:#FAF4CD!important;border-c
 .small{font-size:12.5px}
 .pagehead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 16px}
 .pagehead h1{font-family:var(--wid);font-weight:800;font-size:clamp(24px,6vw,36px);letter-spacing:-.02em;line-height:1.1;margin-right:auto}
+@media(max-width:560px){#dayhead h1{flex:1 1 100%}}
 .pagehead h1 span{display:block;font:700 12px var(--head);letter-spacing:.14em;text-transform:uppercase;color:var(--mango);margin-bottom:4px}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font:700 13px var(--head)}
 .btn.solid{background:var(--mango);border-color:var(--mango);color:var(--oat)}
@@ -527,7 +528,9 @@ html[data-theme=glass] .sheet .box{background:linear-gradient(135deg,rgba(255,25
 .nowline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
 .nowline i{width:14px;height:14px;border-radius:50%;border:1px solid var(--coffee);flex:none}
 .nowline b{font:800 17px var(--head)}
-.strip i{display:block;height:100%}
+.strip i{display:block;height:100%}.strip i.cur{background:var(--coffee)}
+html[data-theme=aura] .phchip,html[data-theme=dark] .phchip{background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.03)),color-mix(in srgb,var(--pc) 42%,transparent)!important;border-color:color-mix(in srgb,var(--pc) 65%,rgba(255,255,255,.3))!important;color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+html[data-theme=aura] .strip i.cur,html[data-theme=dark] .strip i.cur{background:rgba(255,255,255,.34)}
 .two{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:620px){.two{grid-template-columns:1fr 1fr}}
 .two div{background:var(--oat);color:var(--coffee);border-radius:12px;padding:12px}
@@ -608,6 +611,7 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
 .wg .gut div{height:30px;font:700 10px var(--head);opacity:.65;text-align:right;padding:1px 5px 0 0}
 .wg .col{position:relative;border-left:1px dashed rgba(31,42,92,.25);background:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,rgba(31,42,92,.12) 29px,rgba(31,42,92,.12) 30px)}
 .wg .col.now{background-color:color-mix(in srgb,#93ABD8 14%,var(--oat))}
+.wg .blk.sh{white-space:nowrap;text-overflow:ellipsis;overflow-wrap:normal;text-align:left;display:block}.wg .blk.sh b{display:inline;margin-right:4px}
 .wg .blk{position:absolute;left:2px;right:2px;border:1px solid var(--coffee)}
 .wg .blk b{display:block;font-size:9.5px;opacity:.75}
 .wed{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--oat);border:1px solid var(--coffee);border-radius:14px;padding:10px;margin-bottom:10px}
@@ -637,7 +641,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 .glassbtn:active{transform:scale(.96)}
 .glassrow .big{font:800 34px/1 var(--head)}.glassrow .big small{font:700 13px var(--head);opacity:.7}
 .mini2{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:12px}.mini2 .field{width:74px;padding:6px 8px}
-.slrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.slrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.slrow label{min-width:0}.slrow .field{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:center;min-height:42px}
 .slrow label{display:block;font:700 12px var(--head)}.slrow .field{margin-top:4px}
 .slbig{font:800 34px/1 var(--head);margin:12px 0 2px}.slbig small{font:700 13px var(--head);opacity:.7}
 .rd{display:flex;align-items:center;gap:10px}
@@ -696,7 +700,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 4.8</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 4.9</p>
 
 </div>
 

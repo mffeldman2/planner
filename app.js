@@ -530,7 +530,7 @@ document.addEventListener("focusout",()=>{if(pendingRender)setTimeout(()=>{if(pe
 function rToday(){
   const ds=st.date,d=parse(ds),day=dayR(ds),p=phaseOf(ds);
   $("#dayhead").innerHTML='<h1><span>'+(ds===TODAY?"Today":DOW[d.getDay()])+'</span>'+esc((ds===TODAY?DOW[d.getDay()]+", ":"")+MONTHS[d.getMonth()]+" "+d.getDate()+(d.getFullYear()!==new Date().getFullYear()?", "+d.getFullYear():""))+'</h1>'+
-    (p?'<a href="#body" class="chip" style="background:'+PH[p.key].color+';border-color:'+PH[p.key].color+';text-decoration:none;color:'+PH[p.key].fg+'">'+PH[p.key].name+' · day '+p.day+'</a>':'')+
+    (p?'<a href="#body" class="chip phchip" style="--pc:'+PH[p.key].color+';background:'+PH[p.key].color+';border-color:'+PH[p.key].color+';text-decoration:none;color:'+PH[p.key].fg+'">'+PH[p.key].name+' · day '+p.day+'</a>':'')+
     '<button class="btn round" data-act="dprev" aria-label="Previous day">‹</button>'+(ds!==clamp(TODAY)?'<button class="btn" data-act="dtoday">Today</button>':'')+'<button class="btn round" data-act="dnext" aria-label="Next day">›</button>';
   let h="";const sc=day.sched||{},gc=day.gc||{},tms=day.times||{},ends=day.ends||{},evs=eventsOn(ds);
   const evRow=e=>{const pr=String(e.time).split(" – "),nm=e.link?'<a href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer">'+esc(e.title)+'</a>':esc(e.title);
@@ -627,8 +627,8 @@ function rWeekGrid(days){
     bl.forEach(b=>{if(grp.length&&b.a>=gend){close();gend=-1}let l=0;while(lanes[l]>b.a)l++;lanes[l]=b.b;b.l=l;grp.push(b);gend=Math.max(gend,b.b)});close();
     h+='<div class="col'+(days[ix]===TODAY?" now":"")+'" data-act="wgNew" data-d="'+days[ix]+'" style="height:'+(H1-H0)*PX+'px">'+bl.map(b=>{const a=Math.max(H0*60,b.a),e=Math.min(H1*60,b.b);if(e<=a)return"";
       const sel=b.k==="pl"&&st.wedit&&st.wedit.d===days[ix]&&+st.wedit.h===b.h,stl='style="top:'+((a-H0*60)/60*PX)+'px;height:'+Math.max(16,(e-a)/60*PX-1)+'px;left:calc('+(b.l/b.n*100)+'% + 2px);right:calc('+((b.n-b.l-1)/b.n*100)+'% + 2px)" title="'+esc(b.lab+" "+b.t)+'"',inner='<b>'+esc(b.lab)+'</b>'+esc(b.t);
-      return b.k==="pl"?'<button class="blk pl'+(sel?" sel":"")+'" data-act="wgEdit" data-d="'+days[ix]+'" data-h="'+b.h+'" '+stl+'>'+inner+'</button>'
-        :b.link?'<a class="blk '+b.k+'" href="'+esc(b.link)+'" target="_blank" rel="noopener noreferrer" '+stl+'>'+inner+'</a>':'<div class="blk '+b.k+'" '+stl+'>'+inner+'</div>'}).join("")+'</div>'});
+      const shc=(e-a)/60*PX<40?" sh":"";return b.k==="pl"?'<button class="blk pl'+shc+(sel?" sel":"")+'" data-act="wgEdit" data-d="'+days[ix]+'" data-h="'+b.h+'" '+stl+'>'+inner+'</button>'
+        :b.link?'<a class="blk '+b.k+shc+'" href="'+esc(b.link)+'" target="_blank" rel="noopener noreferrer" '+stl+'>'+inner+'</a>':'<div class="blk '+b.k+shc+'" '+stl+'>'+inner+'</div>'}).join("")+'</div>'});
   return h+'</div></div></div><p class="small" style="margin:10px 0 0">Yellow is your own plan: tap a block to edit it, or tap an empty hour to add one. Pink and orange come from Google Calendar and open there.</p>';
 }
 function drawWG(days){
@@ -1117,7 +1117,7 @@ function rBody(){
     const a=ahead(TODAY,c),P=PH[p.key],ovu=c.len-14;
     const seg=[["men",c.pl],["fol",Math.max(0,ovu-2-c.pl)],["ovu",3],["lut",c.len-ovu-1]];
     $("#cycleNow").innerHTML='<div class="nowline"><i style="background:'+P.color+'"></i><b>'+P.season+'</b><span>'+P.name+' · day '+p.day+' of '+p.len+(p.predicted?" · predicted":"")+'</span></div>'+
-      '<div class="strip">'+seg.map(s=>'<i style="width:'+(s[1]/c.len*100)+'%;background:'+(s[0]===p.key?"var(--coffee)":"transparent")+';border-right:1px solid var(--coffee)"></i>').join("")+'</div>'+
+      '<div class="strip">'+seg.map(s=>'<i'+(s[0]===p.key?' class="cur"':'')+' style="width:'+(s[1]/c.len*100)+'%;border-right:1px solid var(--coffee)"></i>').join("")+'</div>'+
       '<p class="small" style="margin:8px 0 0">'+P.now.split(". ")[0].replace(/\.$/,"")+'.</p>'+
       '<p class="small" style="margin:4px 0 0">'+(a.next?'<b>'+PH[a.next.key].name+'</b> '+inDays(a.next.inDays)+'.':'')+(a.period?' Next period around <b>'+niceDate(a.period.date)+'</b>, '+inDays(a.period.inDays)+'.':'')+' <span style="white-space:nowrap">An estimate.</span></p>';
   }
