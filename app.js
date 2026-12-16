@@ -728,7 +728,7 @@ function rWork(){
     :'<div class="empty">No work deadlines yet. Add one and it will show up on the day it’s due and in the month view.</div>');
   const ts=wItems("tasks");
   $("#wtsum").textContent=ts.length?ts.filter(x=>x.d).length+" of "+ts.length+" done":"";
-  $("#wtasks").innerHTML=ts.map(t=>{const id=esc(String(t.id));return '<div class="row"><input type="checkbox" class="check" id="wc'+id+'" data-act="wtDone" data-id="'+id+'" aria-label="Done"'+(t.d?" checked":"")+'><input class="line'+(t.d?" done":"")+'" id="wx'+id+'" data-in="wtText" data-id="'+id+'" value="'+esc(t.t||"")+'"><button class="x" data-act="wtDel" data-id="'+id+'" aria-label="Delete task">×</button></div>'}).join("")+
+  $("#wtasks").innerHTML=(ts.length?finList("wt",ts,t=>!!t.d,t=>{const id=esc(String(t.id));return '<div class="row"><input type="checkbox" class="check" id="wc'+id+'" data-act="wtDone" data-id="'+id+'" aria-label="Done"'+(t.d?" checked":"")+'><input class="line'+(t.d?" done":"")+'" id="wx'+id+'" data-in="wtText" data-id="'+id+'" value="'+esc(t.t||"")+'"><button class="x" data-act="wtDel" data-id="'+id+'" aria-label="Delete task">×</button></div>'}):"")+
     '<form class="addrow" data-form="wtask"><input class="field" id="wtNew" name="t" placeholder="+ add a task" autocomplete="off"><button class="btn">Add</button></form>';
   const is=wItems("ideas");
   $("#wideas").innerHTML=is.map(x=>'<div class="irow"><span>'+esc(x.t||"")+'</span><button class="x" data-act="wiDel" data-id="'+esc(String(x.id))+'" aria-label="Delete idea">×</button></div>').join("")+
