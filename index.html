@@ -227,7 +227,7 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
 <section class="view" id="v-week">
   <div class="pagehead" id="weekhead"></div>
   <div class="grid">
-    <div class="card k4"><div class="wtop"><p class="eyebrow" id="weekTitle">This week's focus</p><div class="seg mini" id="wseg"><button data-act="wview" data-v="focus">Focus</button><button data-act="wview" data-v="hours">Hours</button></div></div><div class="days" id="weekfocus"></div><div id="weekgrid" hidden></div></div>
+    <div class="card k4"><div class="wtop"><p class="eyebrow" id="weekTitle">This week's focus</p><div class="seg mini" id="wseg"><button data-act="wview" data-v="focus">Focus</button><button data-act="wview" data-v="hours">Hours</button></div></div><div class="days" id="weekfocus"></div><div id="weekgrid" hidden><div id="wedit"></div><div id="wgbody"></div></div></div>
   </div>
 </section>
 
@@ -459,6 +459,13 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
 .wg .col.now{background-color:color-mix(in srgb,#93ABD8 14%,var(--oat))}
 .wg .blk{position:absolute;left:2px;right:2px;border:1px solid var(--coffee)}
 .wg .blk b{display:block;font-size:9.5px;opacity:.75}
+.wed{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--oat);border:1px solid var(--coffee);border-radius:14px;padding:10px;margin-bottom:10px}
+.wed .wd{flex:1 1 100%;font:800 11px var(--head);letter-spacing:.12em;text-transform:uppercase}
+.wed #wgT{flex:1 1 200px}.wed .tlab .field{width:auto}
+.wg button.blk{font:inherit;font-size:10.5px;text-align:left;color:var(--coffee);cursor:pointer;display:block}
+.wg a.blk{color:var(--coffee);text-decoration:none;display:block}
+.wg .blk.sel{outline:2.5px solid var(--mango);outline-offset:1px;z-index:2}
+.wg .col{cursor:cell}
 .wg .pl{background:var(--yel)}.wg .ev{background:#F8C6DA}.wg .un{background:#F9D2B0}
 .glassrow{display:flex;gap:16px;align-items:center}
 .glass{width:92px;flex:none}
@@ -505,7 +512,7 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 3.17</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 3.18</p>
 
 </div>
 

@@ -559,10 +559,10 @@ function dayBlocks(ds){
   const day=dayR(ds),sc=day.sched||{},gc=day.gc||{},tms=day.times||{},ends=day.ends||{},out=[],all=[],mine={};
   Object.keys(gc).forEach(k=>{mine[String(gc[k])]=1});
   for(let i=6;i<=23;i++){const tx=String(sc[i]||"").trim();if(!tx)continue;const t0=okT(tms[i])?tms[i]:pad(i)+":00",a=mins(t0);let b=okT(ends[i])?mins(ends[i]):a+60;if(b<=a)b=a+60;
-    mine[tx.toLowerCase()+"|"+t0]=1;out.push({a:a,b:b,t:tx,k:"pl",lab:fmtT(t0)})}
+    mine[tx.toLowerCase()+"|"+t0]=1;out.push({a:a,b:b,t:tx,k:"pl",lab:fmtT(t0),h:i})}
   eventsOn(ds).forEach(e=>{if(mine[e.id])return;if(!e.ts){all.push(e);return}const sd=new Date(e.ts),a=sd.getHours()*60+sd.getMinutes();
     if(mine[String(e.title).trim().toLowerCase()+"|"+pad(sd.getHours())+":"+pad(sd.getMinutes())])return;
-    let b=e.te?a+Math.round((e.te-e.ts)/60000):a+60;if(b<=a)b=a+60;out.push({a:a,b:b,t:e.title,k:e.cal==="uni"?"un":"ev",lab:String(e.time).split(" – ")[0]})});
+    let b=e.te?a+Math.round((e.te-e.ts)/60000):a+60;if(b<=a)b=a+60;out.push({a:a,b:b,t:e.title,k:e.cal==="uni"?"un":"ev",lab:String(e.time).split(" – ")[0],link:e.link})});
   return{blocks:out,all:all};
 }
 function rWeekGrid(days){
@@ -573,9 +573,21 @@ function rWeekGrid(days){
   data.forEach((x,ix)=>{const bl=x.blocks.slice().sort((p,q)=>p.a-q.a||q.b-p.b),lanes=[];
     let grp=[],gend=-1;const close=()=>{const n=Math.max(1,lanes.length);grp.forEach(b=>{b.n=n});grp=[];lanes.length=0};
     bl.forEach(b=>{if(grp.length&&b.a>=gend){close();gend=-1}let l=0;while(lanes[l]>b.a)l++;lanes[l]=b.b;b.l=l;grp.push(b);gend=Math.max(gend,b.b)});close();
-    h+='<div class="col'+(days[ix]===TODAY?" now":"")+'" style="height:'+(H1-H0)*PX+'px">'+bl.map(b=>{const a=Math.max(H0*60,b.a),e=Math.min(H1*60,b.b);if(e<=a)return"";
-      return '<div class="blk '+b.k+'" style="top:'+((a-H0*60)/60*PX)+'px;height:'+Math.max(16,(e-a)/60*PX-1)+'px;left:calc('+(b.l/b.n*100)+'% + 2px);right:calc('+((b.n-b.l-1)/b.n*100)+'% + 2px)" title="'+esc(b.lab+" "+b.t)+'"><b>'+esc(b.lab)+'</b>'+esc(b.t)+'</div>'}).join("")+'</div>'});
-  return h+'</div></div></div><p class="small" style="margin:10px 0 0">Yellow is your own plan, pink and orange come from Google Calendar. Tap a date to open that day and edit it.</p>';
+    h+='<div class="col'+(days[ix]===TODAY?" now":"")+'" data-act="wgNew" data-d="'+days[ix]+'" style="height:'+(H1-H0)*PX+'px">'+bl.map(b=>{const a=Math.max(H0*60,b.a),e=Math.min(H1*60,b.b);if(e<=a)return"";
+      const sel=b.k==="pl"&&st.wedit&&st.wedit.d===days[ix]&&+st.wedit.h===b.h,stl='style="top:'+((a-H0*60)/60*PX)+'px;height:'+Math.max(16,(e-a)/60*PX-1)+'px;left:calc('+(b.l/b.n*100)+'% + 2px);right:calc('+((b.n-b.l-1)/b.n*100)+'% + 2px)" title="'+esc(b.lab+" "+b.t)+'"',inner='<b>'+esc(b.lab)+'</b>'+esc(b.t);
+      return b.k==="pl"?'<button class="blk pl'+(sel?" sel":"")+'" data-act="wgEdit" data-d="'+days[ix]+'" data-h="'+b.h+'" '+stl+'>'+inner+'</button>'
+        :b.link?'<a class="blk '+b.k+'" href="'+esc(b.link)+'" target="_blank" rel="noopener noreferrer" '+stl+'>'+inner+'</a>':'<div class="blk '+b.k+'" '+stl+'>'+inner+'</div>'}).join("")+'</div>'});
+  return h+'</div></div></div><p class="small" style="margin:10px 0 0">Yellow is your own plan: tap a block to edit it, or tap an empty hour to add one. Pink and orange come from Google Calendar and open there.</p>';
+}
+function drawWG(days){
+  const hrs=WVIEW==="hours";$("#wgbody").innerHTML=hrs?rWeekGrid(days):"";
+  const w=st.wedit,box=$("#wedit");if(!hrs||!w){box.innerHTML="";return}
+  const a=document.activeElement;if(a&&a.closest&&a.closest("#wedit")&&a.tagName==="INPUT")return;
+  const day=dayR(w.d),h=w.h,t0=okT((day.times||{})[h])?day.times[h]:pad(h)+":00",en=okT((day.ends||{})[h])?day.ends[h]:"";
+  box.innerHTML='<div class="wed"><b class="wd">'+esc(niceDate(w.d))+'</b><input class="field" id="wgT" data-in="wgTitle" value="'+esc((day.sched||{})[h]||"")+'" placeholder="What’s happening" maxlength="200" autocomplete="off" aria-label="Plan">'+
+    '<label class="tlab" for="wgS">from<input class="field" type="time" id="wgS" data-in="wgStart" value="'+t0+'"></label><label class="tlab" for="wgE">until<input class="field" type="time" id="wgE" data-in="wgEnd" value="'+en+'"></label>'+
+    '<button class="btn dark" data-act="wgDone">Done</button><button class="btn" data-act="wgDel">Delete</button></div>';
+  if(st.wfocus){st.wfocus=false;const t=$("#wgT");if(t){t.focus();try{t.setSelectionRange(t.value.length,t.value.length)}catch(e){}}}
 }
 function rRead(days){
   const core=get("core"),goal=Math.max(1,Math.min(999,Math.round(+core.readGoal)||20)),n=Math.max(0,Math.round(+dayR(TODAY).read)||0);
@@ -621,7 +633,7 @@ function rWeek(){
   rBucket(a.getMonth());
   rRead(days);
   {const hrs=WVIEW==="hours";$("#weekTitle").textContent=hrs?"This week by the hour":"This week's focus";$("#weekfocus").hidden=hrs;$("#weekgrid").hidden=!hrs;
-   $("#wseg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===WVIEW));$("#weekgrid").innerHTML=hrs?rWeekGrid(days):""}
+   $("#wseg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===WVIEW));drawWG(days)}
   $("#weekfocus").innerHTML=days.map(ds=>{const d=parse(ds),day=dayR(ds),p=phaseOf(ds,c);
     return '<div class="day'+(ds===TODAY?" now":"")+'" style="'+(p?"border-top-color:"+PH[p.key].color+";border-left-color:"+PH[p.key].color:"")+'"><div class="top"><div><div class="dn">'+DOW[d.getDay()].slice(0,3)+'</div><button class="dd" data-act="day" data-d="'+ds+'" aria-label="Open '+niceDate(ds)+'">'+d.getDate()+'</button></div>'+
       '<input type="checkbox" class="check" id="fd'+ds+'" data-act="focusDone" data-d="'+ds+'" aria-label="Focus done"'+(day.focusDone?" checked":"")+'></div>'+
@@ -1163,6 +1175,12 @@ document.addEventListener("click",e=>{
     case"wtDone":wItems("tasks").forEach(x=>{if(String(x.id)===id)x.d=el.checked});touch("work");break;
     case"wtDel":{const w=get("work");w.tasks=wItems("tasks").filter(x=>String(x.id)!==id);touch("work");break}
     case"wiDel":{const w=get("work");w.ideas=wItems("ideas").filter(x=>String(x.id)!==id);touch("work");break}
+    case"wgEdit":{const ae=document.activeElement;if(ae&&ae.blur)ae.blur();st.wedit={d:el.dataset.d,h:+el.dataset.h};st.wfocus=true;break}
+    case"wgNew":{if(e.target!==el)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();const r=el.getBoundingClientRect();let h=Math.max(6,Math.min(23,6+Math.floor((e.clientY-r.top)/30)));
+      const sc=dayR(el.dataset.d).sched||{};if(sc[h]){for(let k=h;k<=23;k++){if(!sc[k]){h=k;break}}}
+      st.wedit={d:el.dataset.d,h:h};st.wfocus=true;break}
+    case"wgDone":st.wedit=null;break;
+    case"wgDel":{const w=st.wedit;if(w){day=dayW(w.d);["sched","times","ends","gc"].forEach(k=>{if(day[k])delete day[k][w.h]});saveDay(w.d)}st.wedit=null;break}
     case"wview":WVIEW=el.dataset.v==="hours"?"hours":"focus";try{localStorage.setItem(LS+"uiWeek",WVIEW)}catch(e){}break;
     case"waterAdd":{day=dayW(TODAY);day.water=Math.max(0,Math.min(60,(Math.round(+day.water)||0)+(+el.dataset.n||0)));if(!day.water)delete day.water;saveDay(TODAY);break}
     case"readAdd":{day=dayW(TODAY);day.read=Math.max(0,Math.min(2000,(Math.round(+day.read)||0)+(+el.dataset.n||0)));if(!day.read)delete day.read;saveDay(TODAY);break}
@@ -1237,6 +1255,9 @@ document.addEventListener("input",e=>{
     case"foodT":{const it=foodItemsW(st.date).filter(x=>String(x.id)===el.dataset.id)[0];if(it&&okT(v)){it.t=v;saveDay(st.date)}break}
     case"hwDue":if(/^\d{4}-\d\d-\d\d$/.test(v)){get("hw").items.forEach(x=>{if(x.id===el.dataset.id){x.due=v;delete x.gc}});touch("hw")}break;
     case"wdDue":if(/^\d{4}-\d\d-\d\d$/.test(v)){wItems("dl").forEach(x=>{if(String(x.id)===el.dataset.id){x.due=v;delete x.gc}});touch("work")}break;
+    case"wgTitle":{const w=st.wedit;if(!w)break;day=dayW(w.d);day.sched=day.sched||{};if(v.trim())day.sched[w.h]=v.slice(0,200);else delete day.sched[w.h];saveDay(w.d);drawWG(weekDays());break}
+    case"wgStart":{const w=st.wedit;if(!w)break;day=dayW(w.d);day.times=day.times||{};if(okT(v)&&v!==pad(w.h)+":00")day.times[w.h]=v;else delete day.times[w.h];saveDay(w.d);drawWG(weekDays());break}
+    case"wgEnd":{const w=st.wedit;if(!w)break;day=dayW(w.d);day.ends=day.ends||{};if(okT(v))day.ends[w.h]=v;else delete day.ends[w.h];saveDay(w.d);drawWG(weekDays());break}
     case"waterGoal":{const n=Math.round(+v);if(n>=1&&n<=30){get("core").waterGoal=n;touch("core")}break}
     case"readGoal":{const n=Math.round(+v);if(n>=1&&n<=999){get("core").readGoal=n;touch("core")}break}
     case"sleepGoal":{const n=+v;if(n>=4&&n<=12){get("core").sleepGoal=Math.round(n*2)/2;touch("core")}break}
