@@ -8,12 +8,12 @@ Live app: https://mffeldman2.github.io/planner/
 
 - **Plan**: one tab with a Day / Week / Month switch.
   - **Day**: an hourly plan with optional end times, top 3, to-do list, deadlines due that day, an energy battery you drag to set, and an optional food log.
-  - **Week**: a focus for each day, with today highlighted.
+  - **Week**: a focus for each day with today highlighted, or the same week as an hour-by-hour grid (switch between Focus and Hours).
   - **Month**: a calendar with marks for homework, work deadlines, study and plans, plus the Google Calendar settings.
-- **Habits**: a habit tracker, a sport tracker, today's medication and a seasonal bucket list.
+- **Habits**: a habit tracker, a sport tracker, a reading counter with a daily page goal, today's medication and a seasonal bucket list.
 - **Focus**: a focus timer, a breathing pause, background noise and saved music links.
 - **Work / Study**: on first open the tab asks whether you have deadlines for work, study, both or neither, and shows only that. Work has deadlines, tasks and ideas. Study has homework with Done / Submitted checkboxes, grades with weighted averages, and the grade needed on the final test to reach a target. Choosing neither hides the tab; a "+ Work / Study" button in the menu brings it back. Nothing is deleted when you switch.
-- **Body**: cycle tracking with a tap calendar, symptoms, period history and predictions from your own averages, a medication checklist and energy for the week.
+- **Body**: cycle tracking with a tap calendar, symptoms, period history and predictions from your own averages, a medication checklist, a water glass that fills as you log glasses, sleep hours from bedtime and wake-up time, and energy for the week.
 
 The food log is a timed list: add what you ate, then mark how it sat on that entry. It shows which food groups the day has and lacks, one tip, and foods that keep coming with the same feeling.
 

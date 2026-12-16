@@ -200,6 +200,7 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
 
 <!-- ================= WEEK ================= -->
 <style>
+.days[hidden]{display:none}
 .days{display:grid;gap:8px;grid-template-columns:repeat(7,minmax(0,1fr))}
 @media(max-width:759px){.days{grid-template-columns:1fr}}
 .day{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--oat);display:flex;flex-direction:column;gap:6px;min-width:0;border-top:6px solid var(--line)}
@@ -226,7 +227,7 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
 <section class="view" id="v-week">
   <div class="pagehead" id="weekhead"></div>
   <div class="grid">
-    <div class="card k4"><p class="eyebrow">This week's focus</p><div class="days" id="weekfocus"></div></div>
+    <div class="card k4"><div class="wtop"><p class="eyebrow" id="weekTitle">This week's focus</p><div class="seg mini" id="wseg"><button data-act="wview" data-v="focus">Focus</button><button data-act="wview" data-v="hours">Hours</button></div></div><div class="days" id="weekfocus"></div><div id="weekgrid" hidden></div></div>
   </div>
 </section>
 
@@ -264,6 +265,7 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
     <div class="card c6 k1"><p class="eyebrow">Habit tracker <span class="sp" id="habsum"></span></p><div id="hab-daily"></div></div>
     <div class="card c6 sport k2"><p class="eyebrow">Sport tracker <span class="sp" id="sportsum"></span></p><div id="hab-sport"></div></div>
     <div class="card c6 k3" id="habmeds" hidden><p class="eyebrow">Medication today</p><div id="habmedsin"></div></div>
+    <div class="card c6 k4"><p class="eyebrow">Reading <span class="sp" id="readsum"></span></p><div id="reading"></div></div>
     <div class="card c6 plaid k5"><p class="eyebrow" id="bucketTitle">Bucket list</p><div id="bucket"></div></div>
   </div>
 </section>
@@ -440,6 +442,35 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
 .stats div{background:var(--oat);border:1px solid var(--coffee);border-radius:12px;padding:8px 10px}
 .stats b{display:block;font:800 20px var(--head);font-variant-numeric:tabular-nums}
 .stats span{font-size:11.5px}
+.wtop{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.seg.mini{margin:0 0 12px;padding:3px}.seg.mini button{border:0;background:none;font:700 12px var(--head);letter-spacing:.04em;color:var(--coffee);padding:5px 13px;border-radius:999px}
+.seg.mini button.on{background:#93ABD8;color:#FAF4CD}
+.wg{overflow-x:auto;border:1px solid var(--coffee);border-radius:14px;background:var(--oat)}
+.wg .in{min-width:660px}
+.wg .hd,.wg .ad{display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr))}
+.wg .hd button{border:0;background:none;padding:8px 2px 6px;font:800 10.5px var(--head);letter-spacing:.12em;text-transform:uppercase;color:var(--coffee);border-left:1px dashed rgba(31,42,92,.25)}
+.wg .hd button b{display:block;font-size:17px;letter-spacing:0}
+.wg .hd button.now{background:color-mix(in srgb,#93ABD8 30%,var(--oat))}
+.wg .ad>div{border-left:1px dashed rgba(31,42,92,.25);padding:2px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wg .ad span,.wg .blk{border-radius:6px;font-size:10.5px;line-height:1.2;padding:2px 4px;overflow:hidden;overflow-wrap:anywhere}
+.wg .body{position:relative;display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr));border-top:1px solid var(--coffee)}
+.wg .gut div{height:30px;font:700 10px var(--head);opacity:.65;text-align:right;padding:1px 5px 0 0}
+.wg .col{position:relative;border-left:1px dashed rgba(31,42,92,.25);background:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,rgba(31,42,92,.12) 29px,rgba(31,42,92,.12) 30px)}
+.wg .col.now{background-color:color-mix(in srgb,#93ABD8 14%,var(--oat))}
+.wg .blk{position:absolute;left:2px;right:2px;border:1px solid var(--coffee)}
+.wg .blk b{display:block;font-size:9.5px;opacity:.75}
+.wg .pl{background:var(--yel)}.wg .ev{background:#F8C6DA}.wg .un{background:#F9D2B0}
+.glassrow{display:flex;gap:16px;align-items:center}
+.glass{width:92px;flex:none}
+.glass .wt{transition:transform .6s cubic-bezier(.3,.7,.3,1)}
+.glassrow .big{font:800 34px/1 var(--head)}.glassrow .big small{font:700 13px var(--head);opacity:.7}
+.mini2{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:12px}.mini2 .field{width:74px;padding:6px 8px}
+.slrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.slrow label{display:block;font:700 12px var(--head)}.slrow .field{margin-top:4px}
+.slbig{font:800 34px/1 var(--head);margin:12px 0 2px}.slbig small{font:700 13px var(--head);opacity:.7}
+.rd{display:flex;align-items:center;gap:10px}
+.rd .num2{font:800 40px/1 var(--head);min-width:2ch;text-align:center;flex:1}
+.rd .num2 small{display:block;font:700 12px var(--head);opacity:.7;margin-top:2px}
 .ew{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .ew button{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--coffee);font:700 11px var(--head);min-width:0}
 .ew .bat{display:flex;flex-direction:column;align-items:center;width:100%}
@@ -460,6 +491,8 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
     <div class="card c6 k5"><p class="eyebrow">Symptoms</p><div id="symptoms"></div></div>
     <div class="card c6 k2"><p class="eyebrow">Medication <span class="sp" id="medsum"></span></p><div id="meds"></div></div>
     <div class="card c6 k4"><p class="eyebrow">Period history <span class="sp" id="histsum"></span></p><div id="history"></div></div>
+    <div class="card c6 k1"><p class="eyebrow">Water <span class="sp" id="watsum"></span></p><div id="water"></div></div>
+    <div class="card c6 k5"><p class="eyebrow">Sleep <span class="sp" id="slsum"></span></p><div id="sleep"></div></div>
     <div class="card k1"><p class="eyebrow">Energy this week <span class="sp" id="ewsum"></span></p><div id="energyWeek"></div></div>
   </div>
 </section>
@@ -472,7 +505,7 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 3.16</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 3.17</p>
 
 </div>
 

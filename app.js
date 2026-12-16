@@ -155,7 +155,7 @@ function toast(t){const el=$("#toast");el.textContent=t;el.hidden=false;clearTim
 function norm(e,c){
   if(!e||e.status==="cancelled"||!e.start)return null;
   const o={id:String(e.id||""),title:String(e.summary||"(no title)"),cal:c.name,link:typeof e.htmlLink==="string"&&/^https:\/\//.test(e.htmlLink)?e.htmlLink:""};
-  if(e.start.dateTime){const s=new Date(e.start.dateTime);if(isNaN(s))return null;const en=e.end&&e.end.dateTime?new Date(e.end.dateTime):null;o.day=ymd(s);o.ts=+s;o.time=tfmt(s)+(en&&!isNaN(en)?" – "+tfmt(en):"")}
+  if(e.start.dateTime){const s=new Date(e.start.dateTime);if(isNaN(s))return null;const en=e.end&&e.end.dateTime?new Date(e.end.dateTime):null;o.day=ymd(s);o.ts=+s;if(en&&!isNaN(en))o.te=+en;o.time=tfmt(s)+(en&&!isNaN(en)?" – "+tfmt(en):"")}
   else if(e.start.date){o.day=String(e.start.date).slice(0,10);o.end=e.end&&e.end.date?String(e.end.date).slice(0,10):addDays(o.day,1);if(o.end<=o.day)o.end=addDays(o.day,1);o.ts=0;o.time="All day"}
   else return null;
   return o;
@@ -553,12 +553,75 @@ function eword(e){return e==null?"Not logged yet":e<=20?"Running on empty":e<=40
 
 /* ---------- render: week ---------- */
 function weekDays(){const a=[];for(let i=0;i<7;i++)a.push(addDays(st.week,i));return a}
+let WVIEW="focus";try{if(localStorage.getItem(LS+"uiWeek")==="hours")WVIEW="hours"}catch(e){}
+const mins=t=>(+t.slice(0,2))*60+(+t.slice(3));
+function dayBlocks(ds){
+  const day=dayR(ds),sc=day.sched||{},gc=day.gc||{},tms=day.times||{},ends=day.ends||{},out=[],all=[],mine={};
+  Object.keys(gc).forEach(k=>{mine[String(gc[k])]=1});
+  for(let i=6;i<=23;i++){const tx=String(sc[i]||"").trim();if(!tx)continue;const t0=okT(tms[i])?tms[i]:pad(i)+":00",a=mins(t0);let b=okT(ends[i])?mins(ends[i]):a+60;if(b<=a)b=a+60;
+    mine[tx.toLowerCase()+"|"+t0]=1;out.push({a:a,b:b,t:tx,k:"pl",lab:fmtT(t0)})}
+  eventsOn(ds).forEach(e=>{if(mine[e.id])return;if(!e.ts){all.push(e);return}const sd=new Date(e.ts),a=sd.getHours()*60+sd.getMinutes();
+    if(mine[String(e.title).trim().toLowerCase()+"|"+pad(sd.getHours())+":"+pad(sd.getMinutes())])return;
+    let b=e.te?a+Math.round((e.te-e.ts)/60000):a+60;if(b<=a)b=a+60;out.push({a:a,b:b,t:e.title,k:e.cal==="uni"?"un":"ev",lab:String(e.time).split(" – ")[0]})});
+  return{blocks:out,all:all};
+}
+function rWeekGrid(days){
+  const H0=6,H1=24,PX=30,data=days.map(dayBlocks);
+  let h='<div class="wg"><div class="in"><div class="hd"><span></span>'+days.map(ds=>{const d=parse(ds);return '<button data-act="day" data-d="'+ds+'" class="'+(ds===TODAY?"now":"")+'" aria-label="Open '+niceDate(ds)+'">'+DOW[d.getDay()].slice(0,3)+'<b>'+d.getDate()+'</b></button>'}).join("")+'</div>';
+  if(data.some(x=>x.all.length))h+='<div class="ad"><span></span>'+data.map(x=>'<div>'+x.all.map(e=>'<span class="'+(e.cal==="uni"?"un":"ev")+'">'+esc(e.title)+'</span>').join("")+'</div>').join("")+'</div>';
+  h+='<div class="body"><div class="gut">';for(let i=H0;i<H1;i++)h+='<div>'+(i%12||12)+(i<12?" am":" pm")+'</div>';h+='</div>';
+  data.forEach((x,ix)=>{const bl=x.blocks.slice().sort((p,q)=>p.a-q.a||q.b-p.b),lanes=[];
+    let grp=[],gend=-1;const close=()=>{const n=Math.max(1,lanes.length);grp.forEach(b=>{b.n=n});grp=[];lanes.length=0};
+    bl.forEach(b=>{if(grp.length&&b.a>=gend){close();gend=-1}let l=0;while(lanes[l]>b.a)l++;lanes[l]=b.b;b.l=l;grp.push(b);gend=Math.max(gend,b.b)});close();
+    h+='<div class="col'+(days[ix]===TODAY?" now":"")+'" style="height:'+(H1-H0)*PX+'px">'+bl.map(b=>{const a=Math.max(H0*60,b.a),e=Math.min(H1*60,b.b);if(e<=a)return"";
+      return '<div class="blk '+b.k+'" style="top:'+((a-H0*60)/60*PX)+'px;height:'+Math.max(16,(e-a)/60*PX-1)+'px;left:calc('+(b.l/b.n*100)+'% + 2px);right:calc('+((b.n-b.l-1)/b.n*100)+'% + 2px)" title="'+esc(b.lab+" "+b.t)+'"><b>'+esc(b.lab)+'</b>'+esc(b.t)+'</div>'}).join("")+'</div>'});
+  return h+'</div></div></div><p class="small" style="margin:10px 0 0">Yellow is your own plan, pink and orange come from Google Calendar. Tap a date to open that day and edit it.</p>';
+}
+function rRead(days){
+  const core=get("core"),goal=Math.max(1,Math.min(999,Math.round(+core.readGoal)||20)),n=Math.max(0,Math.round(+dayR(TODAY).read)||0);
+  let wk=0;days.forEach(ds=>{wk+=Math.max(0,Math.round(+dayR(ds).read)||0)});
+  $("#readsum").textContent=wk+(wk===1?" page":" pages")+" this week";
+  const a=document.activeElement;if(a&&a.closest&&a.closest("#reading")&&a.tagName==="INPUT")return;
+  $("#reading").innerHTML='<div class="rd"><button class="btn round" data-act="readAdd" data-n="-1" aria-label="One page less">−</button><div class="num2">'+n+'<small>pages today</small></div><button class="btn round" data-act="readAdd" data-n="1" aria-label="One page more">+</button><button class="btn" data-act="readAdd" data-n="10">+10</button></div>'+
+    '<div class="bar" style="margin-top:12px"><i style="width:'+Math.min(100,Math.round(n/goal*100))+'%"></i></div>'+
+    '<p class="small" style="margin:6px 0 0">'+(n>=goal?"Goal reached. ":"")+'Goal '+goal+' pages a day.</p>'+
+    '<label class="mini2" for="readGoal">Daily goal <input class="field" type="number" id="readGoal" data-in="readGoal" min="1" max="999" value="'+goal+'" inputmode="numeric"> pages</label>';
+}
+function rWater(){
+  const core=get("core"),goal=Math.max(1,Math.min(30,Math.round(+core.waterGoal)||8)),n=Math.max(0,Math.min(60,Math.round(+dayR(TODAY).water)||0)),f=Math.min(1,n/goal);
+  $("#watsum").textContent=n>=goal?"Goal reached":"";
+  const a=document.activeElement;if(a&&a.closest&&a.closest("#water")&&a.tagName==="INPUT")return;
+  const prev=typeof st.wf==="number"?st.wf:f;st.wf=f;
+  $("#water").innerHTML='<div class="glassrow"><svg class="glass" viewBox="0 0 80 100" aria-hidden="true"><defs><clipPath id="gclip"><path d="M11 6 L69 6 L62 92 Q61.5 97 57 97 L23 97 Q18.5 97 18 92 Z"/></clipPath></defs>'+
+    '<path d="M11 6 L69 6 L62 92 Q61.5 97 57 97 L23 97 Q18.5 97 18 92 Z" fill="#F9F5E6"/><g clip-path="url(#gclip)"><rect class="wt" id="wtfill" x="0" y="6" width="80" height="92" fill="#CCE5FF" style="transform:translateY('+((1-prev)*92)+'px)"/></g>'+
+    '<path d="M11 6 L69 6 L62 92 Q61.5 97 57 97 L23 97 Q18.5 97 18 92 Z" fill="none" stroke="#1F2A5C" stroke-width="3" stroke-linejoin="round"/></svg>'+
+    '<div><div class="big">'+n+' <small>of '+goal+' glasses</small></div><div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn dark" data-act="waterAdd" data-n="1">+ glass</button>'+(n?'<button class="btn" data-act="waterAdd" data-n="-1">Undo</button>':'')+'</div></div></div>'+
+    '<label class="mini2" for="waterGoal">Daily goal <input class="field" type="number" id="waterGoal" data-in="waterGoal" min="1" max="30" value="'+goal+'" inputmode="numeric"> glasses</label>';
+  if(prev!==f)requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=$("#wtfill");if(r)r.style.transform="translateY("+((1-f)*92)+"px)"}));
+}
+const sleepMin=ds=>{const s=dayR(ds).sleep;if(!s||typeof s!=="object"||!okT(s.b)||!okT(s.w))return null;return(mins(s.w)-mins(s.b)+1440)%1440||null};
+const hm=m=>Math.floor(m/60)+" h "+pad(m%60)+" min";
+function rSleep(){
+  const core=get("core"),goal=Math.max(4,Math.min(12,+core.sleepGoal||8)),s=dayR(TODAY).sleep||{},m=sleepMin(TODAY),ws=weekStart(clamp(TODAY));
+  let sum=0,cnt=0,wk='<div class="ew">';
+  for(let i=0;i<7;i++){const ds=addDays(ws,i),d=parse(ds),v=sleepMin(ds);if(v!=null){sum+=v;cnt++}
+    wk+='<button data-act="day" data-d="'+ds+'" class="'+(v==null?"none ":"")+(ds===TODAY?"now":"")+'" aria-label="'+DOW[d.getDay()]+", "+(v==null?"not logged":hm(v))+'"><b>'+DOW[d.getDay()].slice(0,3)+'</b><span class="bat"><span class="cell"><i style="height:'+(v==null?0:Math.max(6,Math.min(100,v/(goal*60)*100)))+'%"></i></span></span><span>'+(v==null?"–":(Math.round(v/6)/10))+'</span></button>'}
+  $("#slsum").textContent=cnt?"Average "+(Math.round(sum/cnt/6)/10)+" h":"";
+  const out='<div class="slbig">'+(m==null?'– <small>last night</small>':hm(m)+' <small>'+(m>=goal*60?"goal reached":"goal "+goal+" h")+'</small>')+'</div><p class="sub">This week, hours</p>'+wk+'</div>';
+  const a=document.activeElement;if(a&&a.closest&&a.closest("#sleep")&&a.tagName==="INPUT"&&$("#slOut")){$("#slOut").innerHTML=out;return}
+  $("#sleep").innerHTML='<div class="slrow"><label for="slB">Fell asleep<input class="field" type="time" id="slB" data-in="sleepT" data-k="b" value="'+(okT(s.b)?s.b:"")+'"></label><label for="slW">Woke up<input class="field" type="time" id="slW" data-in="sleepT" data-k="w" value="'+(okT(s.w)?s.w:"")+'"></label></div>'+
+    '<div id="slOut">'+out+'</div>'+
+    '<label class="mini2" for="sleepGoal">Goal <input class="field" type="number" id="sleepGoal" data-in="sleepGoal" min="4" max="12" step="0.5" value="'+goal+'" inputmode="decimal"> hours a night</label>';
+}
 function rWeek(){
   const days=weekDays(),a=parse(days[0]),b=parse(days[6]),c=cyc();
   const wr=esc(MONTHS[a.getMonth()].slice(0,3)+" "+a.getDate()+" – "+(a.getMonth()!==b.getMonth()?MONTHS[b.getMonth()].slice(0,3)+" ":"")+b.getDate()),wb='</h1><button class="btn round" data-act="wprev" aria-label="Previous week">‹</button>'+(st.week!==weekStart(clamp(TODAY))?'<button class="btn" data-act="wtoday">This week</button>':'')+'<button class="btn round" data-act="wnext" aria-label="Next week">›</button>';
   $("#weekhead").innerHTML='<h1><span>Week</span>'+wr+wb;$("#habhead").innerHTML='<h1><span>Habits</span>'+wr+wb;
   const hm=Array.isArray(get("core").meds)&&get("core").meds.length>0;$("#habmeds").hidden=!hm;$("#habmedsin").innerHTML=hm?medRows(TODAY,false,"h"):"";
   rBucket(a.getMonth());
+  rRead(days);
+  {const hrs=WVIEW==="hours";$("#weekTitle").textContent=hrs?"This week by the hour":"This week's focus";$("#weekfocus").hidden=hrs;$("#weekgrid").hidden=!hrs;
+   $("#wseg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===WVIEW));$("#weekgrid").innerHTML=hrs?rWeekGrid(days):""}
   $("#weekfocus").innerHTML=days.map(ds=>{const d=parse(ds),day=dayR(ds),p=phaseOf(ds,c);
     return '<div class="day'+(ds===TODAY?" now":"")+'" style="'+(p?"border-top-color:"+PH[p.key].color+";border-left-color:"+PH[p.key].color:"")+'"><div class="top"><div><div class="dn">'+DOW[d.getDay()].slice(0,3)+'</div><button class="dd" data-act="day" data-d="'+ds+'" aria-label="Open '+niceDate(ds)+'">'+d.getDate()+'</button></div>'+
       '<input type="checkbox" class="check" id="fd'+ds+'" data-act="focusDone" data-d="'+ds+'" aria-label="Focus done"'+(day.focusDone?" checked":"")+'></div>'+
@@ -964,7 +1027,7 @@ function rBody(){
       '<p class="small" style="margin:8px 0 0">'+P.now.split(". ")[0].replace(/\.$/,"")+'.</p>'+
       '<p class="small" style="margin:4px 0 0">'+(a.next?'<b>'+PH[a.next.key].name+'</b> '+inDays(a.next.inDays)+'.':'')+(a.period?' Next period around <b>'+niceDate(a.period.date)+'</b>, '+inDays(a.period.inDays)+'.':'')+' <span style="white-space:nowrap">An estimate.</span></p>';
   }
-  rBodyCal(c);rMeds();rSymptoms(c);rHistory(c);rFood();
+  rBodyCal(c);rMeds();rSymptoms(c);rHistory(c);rFood();rWater();rSleep();
   {const ws=weekStart(clamp(TODAY));let sum=0,cnt=0,h='<div class="ew">';
     for(let i=0;i<7;i++){const ds=addDays(ws,i),d=parse(ds),raw=dayR(ds).energy,e=raw==null?null:Math.max(0,Math.min(100,Math.round(+raw)||0));
       if(e!=null){sum+=e;cnt++}
@@ -1100,6 +1163,9 @@ document.addEventListener("click",e=>{
     case"wtDone":wItems("tasks").forEach(x=>{if(String(x.id)===id)x.d=el.checked});touch("work");break;
     case"wtDel":{const w=get("work");w.tasks=wItems("tasks").filter(x=>String(x.id)!==id);touch("work");break}
     case"wiDel":{const w=get("work");w.ideas=wItems("ideas").filter(x=>String(x.id)!==id);touch("work");break}
+    case"wview":WVIEW=el.dataset.v==="hours"?"hours":"focus";try{localStorage.setItem(LS+"uiWeek",WVIEW)}catch(e){}break;
+    case"waterAdd":{day=dayW(TODAY);day.water=Math.max(0,Math.min(60,(Math.round(+day.water)||0)+(+el.dataset.n||0)));if(!day.water)delete day.water;saveDay(TODAY);break}
+    case"readAdd":{day=dayW(TODAY);day.read=Math.max(0,Math.min(2000,(Math.round(+day.read)||0)+(+el.dataset.n||0)));if(!day.read)delete day.read;saveDay(TODAY);break}
     case"feelOpen":{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#food"))ae.blur()}st.fopen=st.fopen===id?null:id;break;
     case"ifeel":{{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#food"))ae.blur()}const k=el.dataset.k,it=foodItemsW(st.date).filter(x=>String(x.id)===id)[0];if(!it||!feelName(k))break;it.f=Array.isArray(it.f)?it.f:[];const i=it.f.indexOf(k);if(i>=0)it.f.splice(i,1);else it.f.push(k);saveDay(st.date);break}
     case"foodDel":{{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#food"))ae.blur()}const arr=foodItemsW(st.date),i=arr.findIndex(x=>String(x.id)===id);if(i>=0)arr.splice(i,1);saveDay(st.date);break}
@@ -1171,6 +1237,10 @@ document.addEventListener("input",e=>{
     case"foodT":{const it=foodItemsW(st.date).filter(x=>String(x.id)===el.dataset.id)[0];if(it&&okT(v)){it.t=v;saveDay(st.date)}break}
     case"hwDue":if(/^\d{4}-\d\d-\d\d$/.test(v)){get("hw").items.forEach(x=>{if(x.id===el.dataset.id){x.due=v;delete x.gc}});touch("hw")}break;
     case"wdDue":if(/^\d{4}-\d\d-\d\d$/.test(v)){wItems("dl").forEach(x=>{if(String(x.id)===el.dataset.id){x.due=v;delete x.gc}});touch("work")}break;
+    case"waterGoal":{const n=Math.round(+v);if(n>=1&&n<=30){get("core").waterGoal=n;touch("core")}break}
+    case"readGoal":{const n=Math.round(+v);if(n>=1&&n<=999){get("core").readGoal=n;touch("core")}break}
+    case"sleepGoal":{const n=+v;if(n>=4&&n<=12){get("core").sleepGoal=Math.round(n*2)/2;touch("core")}break}
+    case"sleepT":{const k=el.dataset.k==="w"?"w":"b";day=dayW(TODAY);day.sleep=day.sleep&&typeof day.sleep==="object"?day.sleep:{};if(okT(v))day.sleep[k]=v;else delete day.sleep[k];if(!day.sleep.b&&!day.sleep.w)delete day.sleep;saveDay(TODAY);rSleep();break}
     case"wdTime":wItems("dl").forEach(x=>{if(String(x.id)===el.dataset.id)x.time=okT(v)?v:""});touch("work");break;
     case"wtText":wItems("tasks").forEach(x=>{if(String(x.id)===el.dataset.id)x.t=v.slice(0,300)});touch("work");break;
     case"hwTime":get("hw").items.forEach(x=>{if(x.id===el.dataset.id)x.time=okT(v)?v:""});touch("hw");break;
@@ -1205,7 +1275,7 @@ document.addEventListener("submit",e=>{
 
 document.addEventListener("change",e=>{
   const t=e.target;if(t&&t.dataset&&t.dataset.ch==="grCourse"){const nw=t.value.trim().slice(0,60),old=t.dataset.c;if(nw&&nw!==old){const g=get("grades");g.items.forEach(x=>{if(x.course===old)x.course=nw});if(g.courses&&g.courses[old]&&!g.courses[nw]){g.courses[nw]=g.courses[old];delete g.courses[old]}if(OPENC[old]){delete OPENC[old];OPENC[nw]=1;try{localStorage.setItem(LS+"uiCourses",JSON.stringify(OPENC))}catch(e){}}touch("grades")}setTimeout(()=>{pendingRender=false;requestRender()},80);return}
-  if(t&&t.dataset&&/^(gr(Title|Score|Weight|Exam|Target)|(hw|wd)(Due|Time))$/.test(t.dataset.in||"")){setTimeout(()=>{pendingRender=false;requestRender()},80);return}
+  if(t&&t.dataset&&/^(gr(Title|Score|Weight|Exam|Target)|(hw|wd)(Due|Time)|sleepT|waterGoal|readGoal|sleepGoal)$/.test(t.dataset.in||"")){setTimeout(()=>{pendingRender=false;requestRender()},80);return}
   if(e.target&&e.target.dataset&&(/^food/.test(e.target.dataset.in||"")||e.target.dataset.in==="sched"))setTimeout(()=>{pendingRender=false;requestRender()},80)});
 /* trackpad pinch (arrives as ctrl+wheel, or gesture events in Safari) zooms the page a few percent and makes it slide around */
 window.addEventListener("wheel",e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
