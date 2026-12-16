@@ -187,10 +187,17 @@ async function loadMonth(m){
   if(err&&!out.length){GC.failed[m]=true;GC.err=gcMsg(err)}else{GC.months[m]=out;GC.fresh[m]=true;GC.err="";GC.at=Date.now();lsSet(LS+"gcache",JSON.stringify(GC.months))}
   requestRender();
 }
+/* repairs a saved calendar choice whose ids no longer match Google (matches by name, drops repeats) */
+function fixCals(){if(!GC.cals||!GC.cals.length)return;const g=get("core").gcal;if(!g||typeof g!=="object")return;
+  const byId={},byName={};GC.cals.forEach(c=>{byId[c.id]=c;if(!(c.name in byName))byName[c.name]=c});
+  const seen={},out=[];let ch=false;
+  (Array.isArray(g.cals)?g.cals:[]).forEach(x=>{const c=x&&(byId[x.id]||byName[x.name]);if(!c||seen[c.id]){ch=true;return}if(c.id!==x.id)ch=true;seen[c.id]=1;out.push({id:c.id,name:c.name})});
+  if(g.target&&g.target.id&&!byId[g.target.id]){const c=byName[g.target.name];g.target=c?{id:c.id,name:c.name}:PRIMARY;ch=true}
+  if(ch){g.cals=out;touch("core");GC.gen++;GC.fresh={};GC.failed={}}}
 async function loadCals(){
   if(!GC.mcp||GC.cals)return;
   try{const r=await GC.mcp.callTool(SERVER,"list_calendars",{pageSize:250},{cache:{staleTime:300000,gcTime:600000}});const p=r&&r.payload;
-    GC.cals=(p&&Array.isArray(p.calendars)?p.calendars:[]).filter(c=>c&&c.id).map(c=>({id:String(c.id),name:String(c.summary||c.id)}))}
+    GC.cals=(p&&Array.isArray(p.calendars)?p.calendars:[]).filter(c=>c&&c.id).map(c=>({id:String(c.id),name:String(c.summary||c.id)}));fixCals()}
   catch(e){GC.err=gcMsg(e)}
 }
 async function startCal(){GC.ready=false;GC.err="";GC.failed={};requestRender();await loadCals();GC.ready=true;ensureCal();requestRender()}
@@ -345,7 +352,13 @@ function sanitizeDoc(k,d){
   if(!d||typeof d!=="object"||Array.isArray(d))return null;
   let j;try{j=JSON.stringify(d)}catch(e){return null}
   if(j.length>2000000)return null;
-  d=JSON.parse(j);cleanIds(d,0);d._t=+d._t||0;
+  d=JSON.parse(j);
+  /* Google calendar ids are addresses, not short ids: keep them out of the id clean-up, which would replace them */
+  let gc=null;if(k==="core"&&d.gcal&&typeof d.gcal==="object"&&!Array.isArray(d.gcal)){gc=d.gcal;delete d.gcal}
+  cleanIds(d,0);d._t=+d._t||0;
+  if(gc){const okc=x=>x&&typeof x==="object"&&typeof x.id==="string"&&/^[\w.@#%+-]{1,200}$/.test(x.id),seen={};
+    d.gcal={cals:(Array.isArray(gc.cals)?gc.cals:[]).filter(x=>okc(x)&&!seen[x.id]&&(seen[x.id]=1)).slice(0,60).map(x=>({id:x.id,name:String(x.name||"").slice(0,120)})),
+      target:gc.target&&typeof gc.target==="object"&&(gc.target.id===""||okc(gc.target))?{id:gc.target.id,name:String(gc.target.name||"").slice(0,120)}:{id:"",name:"Primary calendar"}}}
   if(d._ft&&typeof d._ft==="object"){Object.keys(d._ft).forEach(x=>{d._ft[x]=+d._ft[x]||0})}else delete d._ft;
   if(k==="hw"||k==="grades"){d.items=Array.isArray(d.items)?d.items.filter(x=>x&&typeof x==="object"):[];
     d.items.forEach(x=>{if(k==="hw"){x.due=DATE.test(x.due)?x.due:"";x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:"";x.done=!!x.done;if("sub" in x)x.sub=!!x.sub;x.title=String(x.title||"");x.course=String(x.course||"")}else{x.score=+x.score||0;x.weight=+x.weight||0;x.course=String(x.course||"");x.title=String(x.title||"")}})}
