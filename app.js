@@ -22,7 +22,7 @@ const weekStart=s=>addDays(s,-parse(s).getDay());
 const numIn=(v,lo,hi,def)=>{v=Number(v);return isFinite(v)&&v>=lo&&v<=hi?Math.round(v):def};
 
 /* ---------- storage: this browser first, account sync when available ---------- */
-const LS="planner1:";try{if(localStorage.getItem(LS+"uiTheme")==="glass")document.documentElement.dataset.theme="glass"}catch(e){}
+const LS="planner1:";try{const t0=localStorage.getItem(LS+"uiTheme");if(t0==="glass"||t0==="dark")document.documentElement.dataset.theme=t0}catch(e){}
 const mem={},pulled={},pulling={},timers={},busy={},dirty={};
 let db=null,me=null,pendingRender=false;
 function defaults(key){
@@ -605,7 +605,7 @@ function rWater(){
   const a=document.activeElement;if(a&&a.closest&&a.closest("#water")&&a.tagName==="INPUT")return;
   const prev=typeof st.wf==="number"?st.wf:f;st.wf=f;
   const off=v=>"translateY("+((1-v*.9)*130)+"px)",srx=52.5-(1-f*.9)*13,P="M22 26 L36 172 A44 8 0 0 0 124 172 L138 26";
-  $("#water").innerHTML='<div class="glassrow"><svg class="glass" viewBox="0 0 160 200" aria-hidden="true"><defs>'+
+  $("#water").innerHTML='<div class="glassrow"><button class="glassbtn" data-act="waterAdd" data-n="1" aria-label="Add a glass of water"><svg class="glass" viewBox="0 0 160 200" aria-hidden="true"><defs>'+
     '<linearGradient id="gWall" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8FA9CC" stop-opacity=".55"/><stop offset=".06" stop-color="#fff" stop-opacity=".5"/><stop offset=".16" stop-color="#fff" stop-opacity=".07"/><stop offset=".78" stop-color="#fff" stop-opacity=".05"/><stop offset=".93" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#7F9AC0" stop-opacity=".55"/></linearGradient>'+
     '<linearGradient id="gWater" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#2F7DD3"/><stop offset=".12" stop-color="#6CB3F4"/><stop offset=".32" stop-color="#B6DEFF"/><stop offset=".55" stop-color="#86C4FA"/><stop offset=".86" stop-color="#4F9BE6"/><stop offset="1" stop-color="#2A72C6"/></linearGradient>'+
     '<linearGradient id="gDeep" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".25" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#123E86" stop-opacity=".38"/></linearGradient>'+
@@ -626,7 +626,7 @@ function rWater(){
     '<path d="'+P+'" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.3" stroke-linejoin="round"/>'+
     '<path d="M27 30 L40 160" stroke="#fff" stroke-opacity=".35" stroke-width="1"/><path d="M133 30 L120 160" stroke="#fff" stroke-opacity=".3" stroke-width="1"/>'+
     '<ellipse cx="80" cy="26" rx="58" ry="10" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.3"/><ellipse cx="80" cy="26" rx="54.5" ry="8.2" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="1.6"/><path d="M24 29 A58 10 0 0 0 136 29" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/>'+
-    '<path d="M33 42 L45 150" stroke="url(#gShine)" stroke-width="7" stroke-linecap="round"/><path d="M43 46 L51 120" stroke="#fff" stroke-opacity=".3" stroke-width="2.4" stroke-linecap="round"/><path d="M126 44 L116 140" stroke="#fff" stroke-opacity=".38" stroke-width="3" stroke-linecap="round"/><circle cx="37" cy="36" r="2.4" fill="#fff" opacity=".95"/></svg>'+
+    '<path d="M33 42 L45 150" stroke="url(#gShine)" stroke-width="7" stroke-linecap="round"/><path d="M43 46 L51 120" stroke="#fff" stroke-opacity=".3" stroke-width="2.4" stroke-linecap="round"/><path d="M126 44 L116 140" stroke="#fff" stroke-opacity=".38" stroke-width="3" stroke-linecap="round"/><circle cx="37" cy="36" r="2.4" fill="#fff" opacity=".95"/></svg></button>'+
     '<div><div class="big">'+n+' <small>of '+goal+' glasses</small></div><div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn dark" data-act="waterAdd" data-n="1">+ glass</button>'+(n?'<button class="btn" data-act="waterAdd" data-n="-1">Undo</button>':'')+'</div></div></div>'+
     '<label class="mini2" for="waterGoal">Daily goal <input class="field" type="number" id="waterGoal" data-in="waterGoal" min="1" max="30" value="'+goal+'" inputmode="numeric"> glasses</label>';
   if(prev!==f)requestAnimationFrame(()=>requestAnimationFrame(()=>{const r=$("#wtfill");if(r)r.style.transform=off(f)}));
@@ -697,7 +697,7 @@ let OPENC={};try{const o=JSON.parse(localStorage.getItem(LS+"uiCourses")||"{}");
 const wsMode=()=>{const m=get("core").ws;return["work","study","both","none"].indexOf(m)>=0?m:null};
 const wsHas=k=>{const m=wsMode();return m===k||m==="both"||(k==="study"&&m===null)};
 const wItems=k=>{const w=get("work");if(!Array.isArray(w[k]))w[k]=[];return w[k].filter(x=>x&&typeof x==="object")};
-function applyTheme(){const t=get("core").theme==="glass"?"glass":"colour";document.documentElement.dataset.theme=t;try{localStorage.setItem(LS+"uiTheme",t)}catch(e){}
+function applyTheme(){const c0=get("core").theme,t=c0==="glass"||c0==="dark"?c0:"colour";document.documentElement.dataset.theme=t;try{localStorage.setItem(LS+"uiTheme",t)}catch(e){}
   document.querySelectorAll(".themes button").forEach(b=>b.classList.toggle("on",b.dataset.v===t))}
 function wsNav(){
   const m=wsMode(),here=(location.hash||"")==="#study",a=$("#navWs"),pl=$("#navPlus");
@@ -1200,7 +1200,7 @@ document.addEventListener("click",e=>{
     case"setOpen":$("#setPanel").hidden=false;return;
     case"setBack":if(e.target===el)$("#setPanel").hidden=true;return;
     case"setClose":$("#setPanel").hidden=true;return;
-    case"theme":core.theme=el.dataset.v==="glass"?"glass":"colour";touch("core");applyTheme();return;
+    case"theme":core.theme=["glass","dark"].indexOf(el.dataset.v)>=0?el.dataset.v:"colour";touch("core");applyTheme();return;
     case"wgEdit":{const ae=document.activeElement;if(ae&&ae.blur)ae.blur();st.wedit={d:el.dataset.d,h:+el.dataset.h};st.wfocus=true;break}
     case"wgNew":{if(e.target!==el)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();const r=el.getBoundingClientRect();let h=Math.max(6,Math.min(23,6+Math.floor((e.clientY-r.top)/30)));
       const sc=dayR(el.dataset.d).sched||{};if(sc[h]){for(let k=h;k<=23;k++){if(!sc[k]){h=k;break}}}

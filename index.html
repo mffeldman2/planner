@@ -309,8 +309,8 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
 .askc .opts button small{display:block;font:500 12px var(--body);opacity:.7;margin-top:3px}
 .plus{flex:none;border:1px dashed var(--coffee);background:none;border-radius:999px;padding:8px 14px;font:700 13px var(--head);color:var(--coffee)}
 .plus[hidden],nav a[hidden]{display:none}
-.burger{flex:none;margin-left:12px;width:40px;height:36px;border:1px solid var(--line);background:var(--card);border-radius:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:0}
-.burger i{display:block;width:18px;height:2px;border-radius:2px;background:var(--coffee)}
+.burger{flex:none;margin-left:10px;width:40px;height:40px;border:0;background:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:0}
+.burger i{display:block;width:22px;height:2.5px;border-radius:2px;background:var(--coffee)}
 .sheet{position:fixed;inset:0;z-index:40;background:rgba(31,42,92,.28);display:flex;justify-content:flex-start}
 .sheet[hidden]{display:none}
 .sheet .box{background:var(--bg);border-right:1px solid var(--coffee);border-radius:0 22px 22px 0;padding:22px 18px;width:86%;max-width:340px;height:100%;overflow-y:auto;animation:drawer .28s cubic-bezier(.2,.8,.2,1)}
@@ -325,6 +325,35 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
 .sw i{border-radius:6px;display:block}
 .sw1{background:#E6F1FF}.sw1 i:nth-child(1){background:#93ABD8}.sw1 i:nth-child(2){background:#F3619C}.sw1 i:nth-child(3){background:#F8EDAD}.sw1 i:nth-child(4){background:#B494F8}
 .sw2{background:linear-gradient(135deg,#DDE4F0,#EADFE9)}.sw2 i{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.9)}
+.sw3{background:linear-gradient(135deg,#27407F,#7B2A5E 55%,#47309A)}.sw3 i{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35)}.sw3 i:nth-child(1){border-top:4px solid #FAF4CD}.sw3 i:nth-child(2){border-top:4px solid #EDE986}.sw3 i:nth-child(3){border-top:4px solid #F59A55}.sw3 i:nth-child(4){border-top:4px solid #DBFA40}
+/* ---------- dark theme: smoked glass over a deep colour wash ---------- */
+html[data-theme=dark]{color-scheme:dark;--coffee:#EEF1FC;--ink2:#93ABD8;--green:#93ABD8;--mango:#F57FB0;--oat:rgba(255,255,255,.09);--yel:#EDE986;--blue:#93ABD8;--bg:#0B0E1E;--line:rgba(255,255,255,.24);--acc:#EDE986}
+html[data-theme=dark] body{background:radial-gradient(720px 560px at 6% -4%,#27407F 0,transparent 62%),radial-gradient(700px 600px at 100% 4%,#7B2A5E 0,transparent 60%),radial-gradient(780px 660px at 86% 100%,#47309A 0,transparent 62%),radial-gradient(700px 620px at 0% 100%,#5C5222 0,transparent 58%),radial-gradient(620px 520px at 50% 48%,#17403F 0,transparent 66%),#0B0E1E;background-attachment:fixed}
+html[data-theme=dark] nav{background:rgba(11,14,30,.45);border-bottom-color:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6)}
+html[data-theme=dark] .card,html[data-theme=dark] .optrow,html[data-theme=dark] .seg{background:linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 38%,rgba(255,255,255,.03) 62%,rgba(255,255,255,.1) 100%)!important;border:1px solid rgba(255,255,255,.22);box-shadow:0 20px 46px rgba(0,0,0,.45),inset 0 1.5px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 28px rgba(255,255,255,.04);-webkit-backdrop-filter:blur(26px) saturate(1.7);backdrop-filter:blur(26px) saturate(1.7)}
+html[data-theme=dark] .card{border-radius:26px}
+html[data-theme=dark] .card .eyebrow,html[data-theme=dark] .askc h2{color:#fff!important}
+html[data-theme=dark] .k5{--acc:#DBFA40}
+html[data-theme=dark] .field,html[data-theme=dark] .btn,html[data-theme=dark] nav a,html[data-theme=dark] .plus,html[data-theme=dark] .presets button,html[data-theme=dark] .tg,html[data-theme=dark] .fe,html[data-theme=dark] .irow,html[data-theme=dark] .course,html[data-theme=dark] .day,html[data-theme=dark] .wg,html[data-theme=dark] .wed,html[data-theme=dark] .tip2,html[data-theme=dark] .cal button,html[data-theme=dark] .themes button,html[data-theme=dark] .ask,html[data-theme=dark] .fgc,html[data-theme=dark] .hwrow .cb,html[data-theme=dark] .cb,html[data-theme=dark] .batt .shell,html[data-theme=dark] .ew .cell,html[data-theme=dark] .bar,html[data-theme=dark] .empty,html[data-theme=dark] .plaid .row{background:linear-gradient(135deg,rgba(255,255,255,.17),rgba(255,255,255,.05));border-color:rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -5px 10px rgba(255,255,255,.03),0 3px 10px rgba(0,0,0,.22)}
+html[data-theme=dark] .btn.dark,html[data-theme=dark] .btn.solid,html[data-theme=dark] .tg.on,html[data-theme=dark] .presets button.on,html[data-theme=dark] .check,html[data-theme=dark] .dot,html[data-theme=dark] .plplay,html[data-theme=dark] .chip,html[data-theme=dark] nav a.on,html[data-theme=dark] .seg a.on,html[data-theme=dark] .seg.mini button.on,html[data-theme=dark] .cb:disabled,html[data-theme=dark] .batt .fill,html[data-theme=dark] .fgc.on{--oat:#141A33}
+html[data-theme=dark] .btn.dark,html[data-theme=dark] .tg.on,html[data-theme=dark] .presets button.on,html[data-theme=dark] nav a.on,html[data-theme=dark] .seg a.on,html[data-theme=dark] .seg.mini button.on{background:linear-gradient(135deg,#B4C6EA,#7F9BD0)!important;color:#141A33!important;border-color:rgba(255,255,255,.5)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 6px 16px rgba(0,0,0,.35)}
+html[data-theme=dark] .k3 .btn.dark{background:linear-gradient(135deg,#FF9C99,#F0625F)!important}
+html[data-theme=dark] .k5 .btn.dark,html[data-theme=dark] .k5 .noise button.on,html[data-theme=dark] .k5 .tg.on{background:linear-gradient(135deg,#E6FF73,#C3E82A)!important;color:#221F4A!important}
+html[data-theme=dark] .btn.solid{color:#141A33}
+html[data-theme=dark] .batt .fill,html[data-theme=dark] .fgc.on,html[data-theme=dark] .chip.due{color:#141A33}
+html[data-theme=dark] .fgc.on{background:linear-gradient(135deg,#F4F0A0,#DAD56A)}
+html[data-theme=dark] .check:not(:checked),html[data-theme=dark] .dot:not(.on){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.45)}
+html[data-theme=dark] .wg .col{background:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,rgba(255,255,255,.09) 29px,rgba(255,255,255,.09) 30px);border-left-color:rgba(255,255,255,.16)}
+html[data-theme=dark] .wg .hd button,html[data-theme=dark] .wg .ad>div{border-left-color:rgba(255,255,255,.16)}
+html[data-theme=dark] .wg .body{border-top-color:rgba(255,255,255,.2)}
+html[data-theme=dark] .wg .col.now,html[data-theme=dark] .wg .hd button.now,html[data-theme=dark] .day.now{background-color:rgba(147,171,216,.2)}
+html[data-theme=dark] .wg .blk,html[data-theme=dark] .wg .ad span{color:#EEF1FC;border-color:rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 10px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html[data-theme=dark] .wg .pl{background:linear-gradient(135deg,rgba(237,233,134,.5),rgba(237,233,134,.2))}html[data-theme=dark] .wg .ev{background:linear-gradient(135deg,rgba(245,127,176,.55),rgba(245,127,176,.22))}html[data-theme=dark] .wg .un{background:linear-gradient(135deg,rgba(245,154,85,.55),rgba(245,154,85,.22))}
+html[data-theme=dark] .sheet{background:rgba(3,5,14,.55)}
+html[data-theme=dark] .sheet .box{background:linear-gradient(135deg,rgba(40,46,84,.86),rgba(22,26,52,.8));border-color:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6)}
+html[data-theme=dark] .modal{background:rgba(11,14,30,.94)}
+html[data-theme=dark] .glassbtn{color:#C9D3F2}
+html[data-theme=dark] .sw{color:#141A33}
 /* ---------- glass theme: translucent panes over a soft colour wash ---------- */
 html[data-theme=glass]{--coffee:#1E2233;--ink2:rgba(26,29,44,.82);--green:rgba(26,29,44,.82);--mango:#E85C97;--oat:rgba(255,255,255,.5);--yel:rgba(147,171,216,.8);--blue:#93ABD8;--bg:#E9ECF5;--line:rgba(255,255,255,.85);--acc:rgba(147,171,216,.9)}
 html[data-theme=glass] body{background:radial-gradient(720px 540px at 8% -2%,#A7C3F6 0,transparent 62%),radial-gradient(700px 580px at 98% 6%,#F7A5CA 0,transparent 60%),radial-gradient(780px 640px at 84% 98%,#C6AEFA 0,transparent 62%),radial-gradient(720px 620px at 2% 100%,#FBE9A6 0,transparent 60%),radial-gradient(600px 500px at 50% 45%,#D7F0E6 0,transparent 65%),#E9ECF5;background-attachment:fixed}
@@ -332,17 +361,17 @@ html[data-theme=glass] nav{background:rgba(255,255,255,.28);border-bottom-color:
 html[data-theme=glass] .card,html[data-theme=glass] .optrow,html[data-theme=glass] .seg{background:linear-gradient(135deg,rgba(255,255,255,.58) 0%,rgba(255,255,255,.2) 36%,rgba(255,255,255,.12) 64%,rgba(255,255,255,.36) 100%)!important;border:1px solid rgba(255,255,255,.8);box-shadow:0 18px 44px rgba(45,50,95,.16),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.4),inset 0 0 26px rgba(255,255,255,.22);-webkit-backdrop-filter:blur(26px) saturate(1.9) brightness(1.05);backdrop-filter:blur(26px) saturate(1.9) brightness(1.05)}
 html[data-theme=glass] .card{border-radius:26px}
 html[data-theme=glass] .card .eyebrow,html[data-theme=glass] .askc h2{color:#1E2233!important}
-html[data-theme=glass] .field,html[data-theme=glass] .btn,html[data-theme=glass] nav a,html[data-theme=glass] .plus,html[data-theme=glass] .burger,html[data-theme=glass] .presets button,html[data-theme=glass] .tg,html[data-theme=glass] .fe,html[data-theme=glass] .irow,html[data-theme=glass] .course,html[data-theme=glass] .day,html[data-theme=glass] .wg,html[data-theme=glass] .wed,html[data-theme=glass] .tip2{border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 10px rgba(45,50,95,.07)}
+html[data-theme=glass] .field,html[data-theme=glass] .btn,html[data-theme=glass] nav a,html[data-theme=glass] .plus,html[data-theme=glass] .presets button,html[data-theme=glass] .tg,html[data-theme=glass] .fe,html[data-theme=glass] .irow,html[data-theme=glass] .course,html[data-theme=glass] .day,html[data-theme=glass] .wg,html[data-theme=glass] .wed,html[data-theme=glass] .tip2,html[data-theme=glass] .cal button,html[data-theme=glass] .themes button,html[data-theme=glass] .ask,html[data-theme=glass] .fgc,html[data-theme=glass] .hwrow .cb,html[data-theme=glass] .cb,html[data-theme=glass] .batt .shell,html[data-theme=glass] .ew .cell,html[data-theme=glass] .bar,html[data-theme=glass] .empty,html[data-theme=glass] .plaid .row{background:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,.3));border-color:rgba(255,255,255,.92);box-shadow:inset 0 1px 0 rgba(255,255,255,.98),inset 0 -6px 12px rgba(255,255,255,.16),0 3px 10px rgba(45,50,95,.09)}
 html[data-theme=glass] .btn.dark,html[data-theme=glass] .btn.solid,html[data-theme=glass] .tg.on,html[data-theme=glass] .presets button.on,html[data-theme=glass] .check,html[data-theme=glass] .dot,html[data-theme=glass] .plplay,html[data-theme=glass] .chip,html[data-theme=glass] nav a.on,html[data-theme=glass] .seg a.on,html[data-theme=glass] .seg.mini button.on,html[data-theme=glass] .cb{--oat:#fff}
 html[data-theme=glass] .btn.dark,html[data-theme=glass] .k3 .btn.dark,html[data-theme=glass] .k5 .btn.dark,html[data-theme=glass] .k5 .noise button.on,html[data-theme=glass] .k5 .tg.on,html[data-theme=glass] nav a.on,html[data-theme=glass] .seg a.on,html[data-theme=glass] .seg.mini button.on{background:rgba(26,29,44,.8)!important;color:#fff!important;border-color:rgba(255,255,255,.35)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px rgba(26,29,44,.25);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 html[data-theme=glass] .check:not(:checked),html[data-theme=glass] .dot:not(.on){background:rgba(255,255,255,.55);border-color:rgba(30,34,51,.45)}
 html[data-theme=glass] .hr,html[data-theme=glass] .line,html[data-theme=glass] .hwrow,html[data-theme=glass] table.hab td.n{border-color:rgba(30,34,51,.22)}
-html[data-theme=glass] .batt .shell,html[data-theme=glass] .bar,html[data-theme=glass] .ew .cell,html[data-theme=glass] .cal button,html[data-theme=glass] input[type=range]::-webkit-slider-runnable-track{border-color:rgba(30,34,51,.4)}
+html[data-theme=glass] input[type=range]::-webkit-slider-runnable-track{border-color:rgba(30,34,51,.4)}
 html[data-theme=glass] .day.now,html[data-theme=glass] .wg .col.now,html[data-theme=glass] .wg .hd button.now{background:rgba(147,171,216,.3)}
-html[data-theme=glass] .wg .pl{background:rgba(255,255,255,.75)}html[data-theme=glass] .wg .ev{background:rgba(247,165,202,.6)}html[data-theme=glass] .wg .un{background:rgba(251,214,160,.7)}
-html[data-theme=glass] .wg .blk{border-color:rgba(30,34,51,.35)}
+html[data-theme=glass] .wg .pl{background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(255,255,255,.4))}html[data-theme=glass] .wg .ev{background:linear-gradient(135deg,rgba(247,150,195,.6),rgba(247,165,202,.25))}html[data-theme=glass] .wg .un{background:linear-gradient(135deg,rgba(250,190,120,.6),rgba(251,214,160,.28))}
+html[data-theme=glass] .wg .blk,html[data-theme=glass] .wg .ad span{border-color:rgba(255,255,255,.95);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 3px 10px rgba(45,50,95,.14);-webkit-backdrop-filter:blur(6px) saturate(1.5);backdrop-filter:blur(6px) saturate(1.5)}
+html[data-theme=glass] .wg .col{background:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,rgba(30,34,51,.1) 29px,rgba(30,34,51,.1) 30px)}
 html[data-theme=glass] .sheet{background:rgba(30,34,51,.18)}
-html[data-theme=glass] .burger{box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
 html[data-theme=glass] .sheet .box{background:linear-gradient(135deg,rgba(255,255,255,.8),rgba(255,255,255,.55));border-color:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8)}
 .sw2{background:linear-gradient(135deg,#A7C3F6,#F7A5CA 55%,#C6AEFA)!important}.sw2 i{background:rgba(255,255,255,.45)!important;border:1px solid rgba(255,255,255,.9)}
 #wsWork+#wsStudy{margin-top:14px}
@@ -504,7 +533,9 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
 .wg .col{cursor:cell}
 .wg .pl{background:var(--yel)}.wg .ev{background:#F8C6DA}.wg .un{background:#F9D2B0}
 .glassrow{display:flex;gap:16px;align-items:center}
-.glass{width:150px;flex:none}
+.glass{width:150px;flex:none;display:block}
+.glassbtn{border:0;background:none;padding:0;flex:none;color:inherit;cursor:pointer;border-radius:16px;transition:transform .15s}
+.glassbtn:active{transform:scale(.96)}
 .glass .bub circle{fill:#fff;opacity:0;animation:bub 4.2s linear infinite}
 .glass .bub circle:nth-child(2){animation-delay:1.3s;animation-duration:5.1s}.glass .bub circle:nth-child(3){animation-delay:2.4s;animation-duration:3.6s}.glass .bub circle:nth-child(4){animation-delay:.7s;animation-duration:5.8s}.glass .bub circle:nth-child(5){animation-delay:3.1s;animation-duration:4.6s}
 @keyframes bub{0%{transform:translateY(0);opacity:0}12%{opacity:.75}85%{opacity:.6}100%{transform:translateY(-112px);opacity:0}}
@@ -549,7 +580,7 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
 <div id="setPanel" class="sheet" data-act="setBack" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="shead"><h2 id="setTitle">Settings</h2><button class="x" data-act="setClose" aria-label="Close settings">×</button></div>
   <p class="sub" style="margin-top:0">Theme</p>
-  <div class="themes"><button data-act="theme" data-v="colour"><span class="sw sw1"><i></i><i></i><i></i><i></i></span><b>Colour</b><small>bright cards from your palette</small></button><button data-act="theme" data-v="glass"><span class="sw sw2"><i></i><i></i><i></i><i></i></span><b>Glass</b><small>see-through panes, soft light</small></button></div>
+  <div class="themes"><button data-act="theme" data-v="colour"><span class="sw sw1"><i></i><i></i><i></i><i></i></span><b>Colour</b><small>bright cards from your palette</small></button><button data-act="theme" data-v="glass"><span class="sw sw2"><i></i><i></i><i></i><i></i></span><b>Glass</b><small>see-through panes, soft light</small></button><button data-act="theme" data-v="dark"><span class="sw sw3"><i></i><i></i><i></i><i></i></span><b>Dark</b><small>smoked glass on deep colour</small></button></div>
   <p class="small" style="margin:12px 0 0">The theme is saved with your planner and follows you to your other devices.</p>
 </div></div>
 <div id="toast" role="status" hidden></div>
@@ -560,7 +591,7 @@ details.more>summary{cursor:pointer;font:800 10.5px var(--head);letter-spacing:.
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 3.21</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 3.22</p>
 
 </div>
 
