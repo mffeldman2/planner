@@ -15,7 +15,7 @@ Live app: https://mffeldman2.github.io/planner/
 - **Work / Study**: on first open the tab asks whether you have deadlines for work, study, both or neither, and shows only that. Work has deadlines, tasks and ideas. Study has homework with Done / Submitted checkboxes, grades with weighted averages, and the grade needed on the final test to reach a target. Choosing neither hides the tab; a "+ Work / Study" button in the menu brings it back. Nothing is deleted when you switch.
 - **Body**: cycle tracking with a tap calendar, symptoms, period history and predictions from your own averages, a medication checklist, a water glass that fills as you tap it or log a glass or a bottle, sleep hours from bedtime and wake-up time, and energy for the week.
 
-**Settings** (the three-line button at the left of the menu) open as a side drawer with three themes: Colour, the bright cards; Glass, see-through panes over a soft colour wash; and Dark, smoked glass over deep colour. The choice syncs with the rest of the planner.
+**Settings** (the three-line button at the left of the menu) open as a side drawer with four themes: Colour, the bright cards; Glass, see-through panes over a soft colour wash; Dark, smoked glass over deep colour; and Aura, saturated cards lit from inside with thin white type. The choice syncs with the rest of the planner.
 
 The food log is a timed list: add what you ate, then mark how it sat on that entry. It shows which food groups the day has and lacks, one tip, and foods that keep coming with the same feeling.
 

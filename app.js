@@ -22,7 +22,7 @@ const weekStart=s=>addDays(s,-parse(s).getDay());
 const numIn=(v,lo,hi,def)=>{v=Number(v);return isFinite(v)&&v>=lo&&v<=hi?Math.round(v):def};
 
 /* ---------- storage: this browser first, account sync when available ---------- */
-const LS="planner1:";try{const t0=localStorage.getItem(LS+"uiTheme");if(t0==="glass"||t0==="dark")document.documentElement.dataset.theme=t0}catch(e){}
+const LS="planner1:";try{const t0=localStorage.getItem(LS+"uiTheme");if(t0==="glass"||t0==="dark"||t0==="aura")document.documentElement.dataset.theme=t0}catch(e){}
 const mem={},pulled={},pulling={},timers={},busy={},dirty={};
 let db=null,me=null,pendingRender=false;
 function defaults(key){
@@ -537,7 +537,7 @@ function rToday(){
   if(due.length)h+='<p class="sub">Due this day</p>'+due.map(x=>'<div class="row" style="padding:5px 0"><span class="chip due late">Due</span><a href="#study" style="color:inherit">'+esc(x.t)+(x.c?" · "+esc(x.c):"")+(okT(x.time)?' <b>'+fmtT(x.time)+'</b>':"")+'</a></div>').join("");
   $("#lists").innerHTML=h;
   const e=day.energy==null?null:Math.max(0,Math.min(100,Math.round(+day.energy)||0));
-  $("#energy").innerHTML='<div class="batt"><div class="shell"><div class="fill'+(e!=null&&e<25?" low":"")+'" id="efill" style="width:'+(e==null?0:e)+'%"><span>'+(e==null?"":e+"%")+'</span></div><input type="range" id="erange" class="bare" aria-label="Energy, percent" data-in="energy" min="0" max="100" step="10" value="'+(e==null?50:e)+'"></div><div class="tip"></div></div>'+
+  $("#energy").innerHTML='<div class="batt"><div class="shell"><div class="fill'+(e==null||e<25?" low":"")+'" id="efill" style="width:'+(e==null?0:e)+'%"><span>'+(e==null?"":e+"%")+'</span></div><input type="range" id="erange" class="bare" aria-label="Energy, percent" data-in="energy" min="0" max="100" step="10" value="'+(e==null?50:e)+'"></div><div class="tip"></div></div>'+
     '<label class="small" for="erange" style="display:block;margin-top:12px"><b id="eword">'+eword(e)+'</b></label>'+
     '<p class="small muted" style="margin:8px 0 0">Drag across the battery to log how charged you feel. It’s saved for this day.</p>';
   const core=get("core");
@@ -701,7 +701,7 @@ let OPENC={};try{const o=JSON.parse(localStorage.getItem(LS+"uiCourses")||"{}");
 const wsMode=()=>{const m=get("core").ws;return["work","study","both","none"].indexOf(m)>=0?m:null};
 const wsHas=k=>{const m=wsMode();return m===k||m==="both"||(k==="study"&&m===null)};
 const wItems=k=>{const w=get("work");if(!Array.isArray(w[k]))w[k]=[];return w[k].filter(x=>x&&typeof x==="object")};
-function applyTheme(){const c0=get("core").theme,t=c0==="glass"||c0==="dark"?c0:"colour";document.documentElement.dataset.theme=t;try{localStorage.setItem(LS+"uiTheme",t)}catch(e){}
+function applyTheme(){const c0=get("core").theme,t=c0==="glass"||c0==="dark"||c0==="aura"?c0:"colour";document.documentElement.dataset.theme=t;try{localStorage.setItem(LS+"uiTheme",t)}catch(e){}
   document.querySelectorAll(".themes button").forEach(b=>b.classList.toggle("on",b.dataset.v===t))}
 function wsNav(){
   const m=wsMode(),here=(location.hash||"")==="#study",a=$("#navWs"),pl=$("#navPlus");
@@ -1204,7 +1204,7 @@ document.addEventListener("click",e=>{
     case"setOpen":$("#setPanel").hidden=false;return;
     case"setBack":if(e.target===el)$("#setPanel").hidden=true;return;
     case"setClose":$("#setPanel").hidden=true;return;
-    case"theme":core.theme=["glass","dark"].indexOf(el.dataset.v)>=0?el.dataset.v:"colour";touch("core");applyTheme();return;
+    case"theme":core.theme=["glass","dark","aura"].indexOf(el.dataset.v)>=0?el.dataset.v:"colour";touch("core");applyTheme();return;
     case"wgEdit":{const ae=document.activeElement;if(ae&&ae.blur)ae.blur();st.wedit={d:el.dataset.d,h:+el.dataset.h};st.wfocus=true;break}
     case"wgNew":{if(e.target!==el)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();const r=el.getBoundingClientRect();let h=Math.max(6,Math.min(23,6+Math.floor((e.clientY-r.top)/30)));
       const sc=dayR(el.dataset.d).sched||{};if(sc[h]){for(let k=h;k<=23;k++){if(!sc[k]){h=k;break}}}
