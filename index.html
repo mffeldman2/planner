@@ -333,7 +333,10 @@ html[data-theme=aura] .cal .dots i.g,html[data-theme=aura] .legend i.g,html[data
 /* ---------- aura theme: saturated cards lit from inside ---------- */
 .sw4{background:#101116}.sw4 i:nth-child(1){background:radial-gradient(circle at 50% 55%,#0A0C24 0,transparent 70%),#3F66D6}.sw4 i:nth-child(2){background:radial-gradient(circle at 50% 50%,#8C1458 0,transparent 70%),#E08ACB}.sw4 i:nth-child(3){background:linear-gradient(180deg,#5E4C66,#DD8A7C)}.sw4 i:nth-child(4){background:radial-gradient(circle at 70% 45%,#3C52E6 0,transparent 60%),#C4562F}
 html[data-theme=aura]{color-scheme:dark;--coffee:#FFFFFF;--ink2:#FFFFFF;--green:#FFFFFF;--mango:#F4E04D;--oat:rgba(255,255,255,.14);--yel:rgba(255,255,255,.9);--blue:rgba(255,255,255,.28);--bg:#101116;--line:rgba(255,255,255,.3);--acc:rgba(255,255,255,.9);--pink:#FF8FC4}
-html[data-theme=aura] body{background:radial-gradient(900px 700px at 50% -10%,#24262F 0,transparent 70%),#101116}
+html[data-theme=aura] body{background:#0B0C11}
+html[data-theme=aura] body::before{content:"";position:fixed;inset:-22%;z-index:-1;pointer-events:none;background:radial-gradient(42% 38% at 18% 22%,rgba(108,128,58,.78) 0,rgba(108,128,58,.3) 45%,transparent 75%),radial-gradient(40% 40% at 82% 24%,rgba(74,52,190,.85) 0,rgba(74,52,190,.32) 45%,transparent 76%),radial-gradient(44% 42% at 76% 80%,rgba(24,92,176,.8) 0,rgba(24,92,176,.3) 45%,transparent 76%),radial-gradient(40% 40% at 20% 84%,rgba(150,40,120,.72) 0,rgba(150,40,120,.28) 45%,transparent 76%),radial-gradient(34% 30% at 50% 50%,rgba(6,7,12,.9) 0,rgba(6,7,12,.5) 50%,transparent 80%),#0B0C11;animation:auraDrift 46s ease-in-out infinite alternate}
+@keyframes auraDrift{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(7deg) scale(1.08)}100%{transform:rotate(-6deg) scale(1.04)}}
+@media(prefers-reduced-motion:reduce){html[data-theme=aura] body::before{animation:none}}
 html[data-theme=aura] nav{background:rgba(16,17,22,.6);border-bottom-color:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
 html[data-theme=aura] .card,html[data-theme=aura] .optrow{border:0;border-radius:34px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.08),0 18px 40px rgba(0,0,0,.4);background:radial-gradient(ellipse 85% 80% at 50% 55%,rgba(8,9,14,0.600) 0%,rgba(8,9,14,0.582) 10%,rgba(8,9,14,0.529) 20%,rgba(8,9,14,0.450) 30%,rgba(8,9,14,0.353) 40%,rgba(8,9,14,0.252) 50%,rgba(8,9,14,0.159) 60%,rgba(8,9,14,0.083) 70%,rgba(8,9,14,0.032) 80%,rgba(8,9,14,0.006) 90%,rgba(8,9,14,0.000) 100%),linear-gradient(170deg,#3A3D4A,#2A2C36)}
 html[data-theme=aura] .k1{background:radial-gradient(ellipse 90% 85% at 46% 56%,rgba(6,8,30,0.780) 0%,rgba(6,8,30,0.756) 10%,rgba(6,8,30,0.688) 20%,rgba(6,8,30,0.585) 30%,rgba(6,8,30,0.459) 40%,rgba(6,8,30,0.328) 50%,rgba(6,8,30,0.207) 60%,rgba(6,8,30,0.108) 70%,rgba(6,8,30,0.041) 80%,rgba(6,8,30,0.008) 90%,rgba(6,8,30,0.000) 100%),linear-gradient(165deg,#4C73E2,#2E52BE)!important}
@@ -637,7 +640,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 4.0</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 4.1</p>
 
 </div>
 
