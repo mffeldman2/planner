@@ -96,6 +96,31 @@ nav a.on,.seg a.on{background:#93ABD8!important;color:#FAF4CD!important;border-c
 .check:checked{background:var(--green);border-color:var(--green)}
 .check:checked::after{content:"";width:9px;height:5px;border:2px solid var(--oat);border-top:0;border-right:0;transform:rotate(-45deg) translateY(-1px)}
 .row{display:flex;align-items:center;gap:10px;min-width:0}
+.scorec{padding-top:16px;padding-bottom:16px}
+.score{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.score .big{font:800 clamp(44px,11vw,64px)/1 var(--head);letter-spacing:-.03em}
+.score .big small{display:block;font:700 11px var(--head);letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin-top:6px}
+.score .areas{flex:1 1 260px;display:grid;gap:8px;min-width:0}
+.score .ar{display:grid;grid-template-columns:76px 1fr 64px;align-items:center;gap:10px;font:700 12px var(--head)}
+.score .ar em{font-style:normal;text-align:right;opacity:.85;font-weight:400}
+.score .tr{height:8px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}
+.score .tr i{display:block;height:100%;border-radius:99px;background:var(--acc,var(--coffee));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.pri{flex:none;min-width:30px;height:24px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:inherit;font:800 12px var(--head);padding:0 6px;opacity:.55;cursor:pointer;transition:opacity .25s ease}
+.pri.p1,.pri.p2,.pri.p3{opacity:1;border-style:solid;border-color:currentColor}
+.cyrow{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px;min-width:0}
+.cyrow span{flex:1;min-width:0;overflow-wrap:anywhere}.cyrow small{opacity:.7;white-space:nowrap}
+.cyrow .cb{flex:none}
+.cu{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px dashed var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cu:last-of-type{border-bottom:0}
+.cu b{flex:none;width:62px;font:800 11px var(--head);letter-spacing:.06em;text-transform:uppercase}
+.cu span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}.cu small{opacity:.75}
+.mealrow{display:grid;grid-template-columns:54px 1fr 1fr;gap:8px;align-items:center;padding:5px 0}
+.mealrow b{font:800 11px var(--head);letter-spacing:.08em;text-transform:uppercase}
+.mealrow.now b{text-decoration:underline;text-underline-offset:3px}
+.mealrow .field{min-width:0;padding-top:8px;padding-bottom:8px}
+.mealrow .eaten{font-style:italic;border-style:dashed}
+.mealhead{font:800 10.5px var(--head);letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+@media(max-width:480px){.mealrow{grid-template-columns:44px 1fr 1fr;gap:6px}.score .ar{grid-template-columns:64px 1fr 56px}}
 .done{text-decoration:line-through;opacity:.5}
 .addrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .addrow .field{flex:1 1 140px}
@@ -187,6 +212,7 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
 <section class="view" id="v-today">
   <div class="pagehead" id="dayhead"></div>
   <div class="grid">
+    <div class="card k5 scorec"><div id="dayScore"></div></div>
     <div class="card c8 k4">
       <p class="eyebrow">Today's plan</p>
       <div class="today2"><div id="sched"></div><div class="lists" id="lists"></div></div>
@@ -196,6 +222,7 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
         <p class="eyebrow">Energy battery</p>
         <div id="energy"></div>
       </div>
+      <div class="card k3"><p class="eyebrow">Coming up <span class="sp">next 7 days</span></p><div id="coming"></div></div>
       <div class="card k6" id="foodCard" hidden><p class="eyebrow">Food log <span class="sp" id="foodsum"></span></p><div id="food"></div></div>
     </div>
   </div>
@@ -231,6 +258,8 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
   <div class="pagehead" id="weekhead"></div>
   <div class="grid">
     <div class="card k4"><div class="wtop"><p class="eyebrow" id="weekTitle">This week's focus</p><div class="seg mini" id="wseg"><button data-act="wview" data-v="focus">Focus</button><button data-act="wview" data-v="hours">Hours</button></div></div><div class="days" id="weekfocus"></div><div id="weekgrid" hidden><div id="wedit"></div><div id="wgbody"></div></div></div>
+    <div class="card c8 k6"><p class="eyebrow">Meals this week</p><div id="meals"></div><p class="small" style="margin:10px 0 0">Past days fill in by themselves from the food log, shown in italics. Type over one to change it.</p></div>
+    <div class="card c4 k2"><p class="eyebrow">Shopping list <span class="sp" id="shopsum"></span></p><div id="shop"></div></div>
   </div>
 </section>
 
@@ -667,7 +696,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 4.7</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 4.8</p>
 
 </div>
 
