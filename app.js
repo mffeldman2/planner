@@ -1077,6 +1077,9 @@ function foodMore(ds){
 const MEALS=[["b","Breakfast","e.g. yogurt, coffee"],["l","Lunch","e.g. pasta, salad"],["d","Dinner","e.g. soup, bread"],["s","Snacks","e.g. apple, cookie"]];
 const FEELS=[["energised","Energised"],["satisfied","Satisfied"],["hungry","Still hungry"],["heavy","Heavy"],["bloated","Bloated"],["sleepy","Sleepy"],["queasy","Queasy"]];
 const myFeels=()=>(Array.isArray(get("core").feels)?get("core").feels:[]).filter(x=>x&&typeof x==="object"&&x.name);
+/* entries of the same meal sit in one card, ordered by the first one\u2019s time */
+function foodGroups(its){const gs=[],by={};its.forEach(it=>{const n=mealOf(it);if(!by[n])gs.push(by[n]={n:n,items:[]});by[n].items.push(it)});return gs}
+const gIds=el=>String(el.dataset.g||el.dataset.id||"").split(",").filter(Boolean);
 function rFood(){
   const on=!!get("core").foodOn;
   $("#foodCard").hidden=!on;if(!on)return;
@@ -1084,11 +1087,11 @@ function rFood(){
   const ds=st.date,its=foodItems(ds),f=dayR(ds).food||{},mo=!!(document.querySelector("#foodMore")||{}).open;
   const all=FEELS.map(x=>[x[0],x[1]]).concat(myFeels().map(x=>["c_"+x.id,x.name]));
   $("#food").innerHTML='<form class="addrow" data-form="foodAdd" style="margin-top:0"><input class="field" id="foodNew" name="x" placeholder="What did you eat?" maxlength="300" autocomplete="off"><button class="btn">Add</button></form>'+
-    (its.length?'<div style="margin-top:12px">'+its.map(it=>{const op=st.fopen===it.id,sel=it.f.filter(k=>feelName(k));
-      return '<div class="fe"><div class="top"><input type="time" class="tm" id="ft'+it.id+'" data-in="foodT" data-id="'+it.id+'" value="'+it.t+'" aria-label="Time"><select class="ml" data-ch="foodM" data-id="'+it.id+'" aria-label="Which meal">'+MEALN.map(n=>'<option'+(mealOf(it)===n?" selected":"")+'>'+n+'</option>').join("")+'</select><button class="x" data-act="foodDel" data-id="'+it.id+'" aria-label="Delete">×</button></div>'+
-        '<input class="line tx" id="fx'+it.id+'" data-in="foodX" data-id="'+it.id+'" value="'+esc(it.x)+'" aria-label="What you ate">'+
-        '<div class="fl">'+(op?all.map(x=>{const o=it.f.indexOf(x[0])>=0;return '<button class="tg'+(o?" on":"")+'" data-act="ifeel" data-id="'+it.id+'" data-k="'+x[0]+'" aria-pressed="'+o+'">'+esc(x[1])+'</button>'}).join("")+'<button class="ask" data-act="feelOpen" data-id="'+it.id+'">close</button>'
-          :sel.map(k=>'<button class="tg on" data-act="ifeel" data-id="'+it.id+'" data-k="'+k+'" aria-pressed="true">'+esc(feelName(k))+'</button>').join("")+'<button class="ask" data-act="feelOpen" data-id="'+it.id+'">'+(sel.length?"+ feeling":"how did it sit?")+'</button>')+'</div>'+
+    (its.length?'<div style="margin-top:12px">'+foodGroups(its).map(g=>{const it=g.items[0],ids=g.items.map(x=>x.id).join(","),multi=g.items.length>1,op=st.fopen===it.id,has=k=>g.items.some(x=>x.f.indexOf(k)>=0),sel=all.map(x=>x[0]).filter(k=>has(k)&&feelName(k));
+      return '<div class="fe'+(multi?" grp":"")+'"><div class="top"><input type="time" class="tm" id="ft'+it.id+'" data-in="foodT" data-id="'+it.id+'" data-g="'+ids+'" value="'+it.t+'" aria-label="Time"><select class="ml" data-ch="foodM" data-id="'+it.id+'" data-g="'+ids+'" aria-label="Which meal">'+MEALN.map(n=>'<option'+(g.n===n?" selected":"")+'>'+n+'</option>').join("")+'</select>'+(multi?'':'<button class="x" data-act="foodDel" data-id="'+it.id+'" aria-label="Delete">×</button>')+'</div>'+
+        g.items.map(x=>multi?'<div class="gi"><input class="line tx" id="fx'+x.id+'" data-in="foodX" data-id="'+x.id+'" value="'+esc(x.x)+'" aria-label="What you ate"><button class="x" data-act="foodDel" data-id="'+x.id+'" aria-label="Delete">×</button></div>':'<input class="line tx" id="fx'+x.id+'" data-in="foodX" data-id="'+x.id+'" value="'+esc(x.x)+'" aria-label="What you ate">').join("")+
+        '<div class="fl">'+(op?all.map(x=>{const o=has(x[0]);return '<button class="tg'+(o?" on":"")+'" data-act="ifeel" data-id="'+it.id+'" data-g="'+ids+'" data-k="'+x[0]+'" aria-pressed="'+o+'">'+esc(x[1])+'</button>'}).join("")+'<button class="ask" data-act="feelOpen" data-id="'+it.id+'">close</button>'
+          :sel.map(k=>'<button class="tg on" data-act="ifeel" data-id="'+it.id+'" data-g="'+ids+'" data-k="'+k+'" aria-pressed="true">'+esc(feelName(k))+'</button>').join("")+'<button class="ask" data-act="feelOpen" data-id="'+it.id+'">'+(sel.length?"+ feeling":"how did it sit?")+'</button>')+'</div>'+
         (op?'<form class="addrow" data-form="feel" style="margin-top:8px"><input class="field" id="feelNew" name="name" placeholder="+ add your own feeling" maxlength="30" autocomplete="off"><button class="btn">Add</button></form>':'')+'</div>'}).join("")+'</div>':'')+
     foodSummary(ds)+
     '<details class="more" id="foodMore"'+(mo?" open":"")+'><summary>Patterns and note<span class="chev"></span></summary>'+
@@ -1296,7 +1299,7 @@ document.addEventListener("click",e=>{
     case"bookAdd":{const b=books().filter(x=>String(x.id)===id)[0];if(b)bookMove(id,(Math.round(+b.page)||0)+(+el.dataset.n||0));break}
     case"bookDel":core.books=books().filter(x=>String(x.id)!==id);touch("core");break;
     case"feelOpen":{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#food"))ae.blur()}st.fopen=st.fopen===id?null:id;break;
-    case"ifeel":{{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#food"))ae.blur()}const k=el.dataset.k,it=foodItemsW(st.date).filter(x=>String(x.id)===id)[0];if(!it||!feelName(k))break;it.f=Array.isArray(it.f)?it.f:[];const i=it.f.indexOf(k);if(i>=0)it.f.splice(i,1);else it.f.push(k);saveDay(st.date);break}
+    case"ifeel":{{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#food"))ae.blur()}const k=el.dataset.k,ids=gIds(el),gi=foodItemsW(st.date).filter(x=>ids.indexOf(String(x.id))>=0);if(!gi.length||!feelName(k))break;const had=gi.some(x=>Array.isArray(x.f)&&x.f.indexOf(k)>=0);gi.forEach(x=>{x.f=(Array.isArray(x.f)?x.f:[]).filter(y=>y!==k);if(!had)x.f.push(k)});saveDay(st.date);break}
     case"foodDel":{{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#food"))ae.blur()}const arr=foodItemsW(st.date),i=arr.findIndex(x=>String(x.id)===id);if(i>=0)arr.splice(i,1);saveDay(st.date);break}
     case"symPrev":st.sym=addDays(st.sym,-1);break;
     case"symNext":if(st.sym<TODAY)st.sym=addDays(st.sym,1);break;
@@ -1363,7 +1366,7 @@ document.addEventListener("input",e=>{
     case"grWeight":{const n=parseFloat(v);get("grades").items.forEach(x=>{if(x.id===el.dataset.id)x.weight=isFinite(n)?Math.max(0,Math.min(100,n)):0});touch("grades");break}
     case"food":{if(el.dataset.k!=="note")break;day=dayW(st.date);day.food=day.food&&typeof day.food==="object"?day.food:{};if(v)day.food.note=v.slice(0,300);else delete day.food.note;saveDay(st.date);break}
     case"foodX":{const it=foodItemsW(st.date).filter(x=>String(x.id)===el.dataset.id)[0];if(it&&v){it.x=v.slice(0,300);saveDay(st.date)}break}
-    case"foodT":{const it=foodItemsW(st.date).filter(x=>String(x.id)===el.dataset.id)[0];if(it&&okT(v)){it.t=v;saveDay(st.date)}break}
+    case"foodT":{const ids=gIds(el),gi=foodItemsW(st.date).filter(x=>ids.indexOf(String(x.id))>=0);if(gi.length&&okT(v)){const keep=gi.length>1?mealOf(gi[0]):"";gi.forEach(x=>{x.t=v;if(keep){if(keep===mealName(v))delete x.m;else x.m=keep}});saveDay(st.date)}break}
     case"hwDue":if(/^\d{4}-\d\d-\d\d$/.test(v)){get("hw").items.forEach(x=>{if(x.id===el.dataset.id){x.due=v;delete x.gc}});touch("hw")}break;
     case"wdDue":if(/^\d{4}-\d\d-\d\d$/.test(v)){wItems("dl").forEach(x=>{if(String(x.id)===el.dataset.id){x.due=v;delete x.gc}});touch("work")}break;
     case"wgTitle":{const w=st.wedit;if(!w)break;day=dayW(w.d);day.sched=day.sched||{};if(v.trim())day.sched[w.h]=v.slice(0,200);else delete day.sched[w.h];saveDay(w.d);drawWG(weekDays());break}
@@ -1410,7 +1413,7 @@ document.addEventListener("submit",e=>{
 });
 
 document.addEventListener("change",e=>{
-  if(e.target&&e.target.dataset&&e.target.dataset.ch==="foodM"){const it=foodItemsW(st.date).filter(x=>String(x.id)===e.target.dataset.id)[0];if(it&&MEALN.indexOf(e.target.value)>=0){if(e.target.value===mealName(it.t))delete it.m;else it.m=e.target.value;saveDay(st.date)}e.target.blur();pendingRender=false;requestRender();return}
+  if(e.target&&e.target.dataset&&e.target.dataset.ch==="foodM"){const ids=gIds(e.target),gi=foodItemsW(st.date).filter(x=>ids.indexOf(String(x.id))>=0);if(gi.length&&MEALN.indexOf(e.target.value)>=0){gi.forEach(it=>{if(e.target.value===mealName(it.t))delete it.m;else it.m=e.target.value});saveDay(st.date)}e.target.blur();pendingRender=false;requestRender();return}
   const t=e.target;if(t&&t.dataset&&t.dataset.ch==="grCourse"){const nw=t.value.trim().slice(0,60),old=t.dataset.c;if(nw&&nw!==old){const g=get("grades");g.items.forEach(x=>{if(x.course===old)x.course=nw});if(g.courses&&g.courses[old]&&!g.courses[nw]){g.courses[nw]=g.courses[old];delete g.courses[old]}if(OPENC[old]){delete OPENC[old];OPENC[nw]=1;try{localStorage.setItem(LS+"uiCourses",JSON.stringify(OPENC))}catch(e){}}touch("grades")}setTimeout(()=>{pendingRender=false;requestRender()},80);return}
   if(t&&t.dataset&&/^(gr(Title|Score|Weight|Exam|Target)|(hw|wd)(Due|Time)|sleepT|waterGoal|bookPage|sleepGoal)$/.test(t.dataset.in||"")){setTimeout(()=>{pendingRender=false;requestRender()},80);return}
   if(e.target&&e.target.dataset&&(/^food/.test(e.target.dataset.in||"")||e.target.dataset.in==="sched"))setTimeout(()=>{pendingRender=false;requestRender()},80)});
