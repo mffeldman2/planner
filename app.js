@@ -608,7 +608,7 @@ function rComing(ds){const out=[];
   $("#coming").innerHTML=out.length?out.slice(0,8).map(x=>'<button class="cu" data-act="day" data-d="'+x.d+'"><b>'+esc(x.lab)+'</b><span>'+esc(x.t)+' <small>'+esc(x.s)+'</small></span></button>').join("")+(out.length>8?'<p class="small" style="margin:8px 0 0">and '+(out.length-8)+' more this week</p>':''):'<div class="empty">Nothing in the next 7 days yet. Plans, calendar events and deadlines will show up here.</div>'}
 function rMeals(days){
   const a=document.activeElement;
-  if(!(a&&a.dataset&&a.dataset.in==="meal"))$("#meals").innerHTML='<div class="mealrow mealhead"><span></span><span>Lunch</span><span>Dinner</span></div>'+days.map(ds=>{const d=parse(ds),m=Object.assign({},dayR(ds).meal||{}),fi=ds<=TODAY?foodItems(ds):[],ate=n=>fi.filter(x=>x&&x.x&&mealName(x.t)===n).map(x=>String(x.x).trim()).filter(Boolean).join(", ").slice(0,120),el=!m.l&&ate("Lunch"),ed=!m.d&&ate("Dinner");if(el)m.l=el;if(ed)m.d=ed;return '<div class="mealrow'+(ds===TODAY?" now":"")+'"><b>'+DOW[d.getDay()].slice(0,3)+" "+d.getDate()+'</b><input class="field'+(el?" eaten":"")+'" id="ml'+ds+'" data-in="meal" data-d="'+ds+'" data-k="l" value="'+esc(m.l||"")+'" placeholder="…" aria-label="Lunch" autocomplete="off"><input class="field'+(ed?" eaten":"")+'" id="md'+ds+'" data-in="meal" data-d="'+ds+'" data-k="d" value="'+esc(m.d||"")+'" placeholder="…" aria-label="Dinner" autocomplete="off"></div>'}).join("");
+  if(!(a&&a.dataset&&a.dataset.in==="meal"))$("#meals").innerHTML='<div class="mealrow mealhead"><span></span><span>Lunch</span><span>Dinner</span></div>'+days.map(ds=>{const d=parse(ds),m=Object.assign({},dayR(ds).meal||{}),fi=ds<=TODAY?foodItems(ds):[],ate=n=>fi.filter(x=>x&&x.x&&mealOf(x)===n).map(x=>String(x.x).trim()).filter(Boolean).join(", ").slice(0,120),el=!m.l&&ate("Lunch"),ed=!m.d&&ate("Dinner");if(el)m.l=el;if(ed)m.d=ed;return '<div class="mealrow'+(ds===TODAY?" now":"")+'"><b>'+DOW[d.getDay()].slice(0,3)+" "+d.getDate()+'</b><input class="field'+(el?" eaten":"")+'" id="ml'+ds+'" data-in="meal" data-d="'+ds+'" data-k="l" value="'+esc(m.l||"")+'" placeholder="…" aria-label="Lunch" autocomplete="off"><input class="field'+(ed?" eaten":"")+'" id="md'+ds+'" data-in="meal" data-d="'+ds+'" data-k="d" value="'+esc(m.d||"")+'" placeholder="…" aria-label="Dinner" autocomplete="off"></div>'}).join("");
   const sh=shopItems(),dn=sh.filter(x=>x.d).length;$("#shopsum").textContent=sh.length?(sh.length-dn)+" to buy":"";
   if(a&&a.dataset&&a.dataset.in==="shopText")return;
   $("#shop").innerHTML=sh.map(x=>{const id=esc(String(x.id));return '<div class="row"><input type="checkbox" class="check" id="sc'+id+'" data-act="shopDone" data-id="'+id+'" aria-label="Bought"'+(x.d?" checked":"")+'><input class="line'+(x.d?" done":"")+'" id="sx'+id+'" data-in="shopText" data-id="'+id+'" value="'+esc(x.t||"")+'"><button class="x" data-act="shopDel" data-id="'+id+'" aria-label="Remove">×</button></div>'}).join("")+
@@ -1003,11 +1003,12 @@ function foodScan(text){
 }
 const DEFT={b:"08:00",l:"13:00",s:"16:00",d:"19:00"};
 function foodItems(ds){const f=dayR(ds).food;if(!f||typeof f!=="object")return[];
-  if(Array.isArray(f.items))return f.items.filter(x=>x&&typeof x==="object"&&typeof x.x==="string"&&x.x).map(x=>({id:String(x.id).replace(/[^\w-]/g,""),t:okT(x.t)?x.t:"12:00",x:x.x,f:Array.isArray(x.f)?x.f:[]})).sort((a,b)=>a.t.localeCompare(b.t));
+  if(Array.isArray(f.items))return f.items.filter(x=>x&&typeof x==="object"&&typeof x.x==="string"&&x.x).map(x=>{const o={id:String(x.id).replace(/[^\w-]/g,""),t:okT(x.t)?x.t:"12:00",x:x.x,f:Array.isArray(x.f)?x.f:[]};if(typeof x.m==="string"&&x.m.length<20)o.m=x.m;return o}).sort((a,b)=>a.t.localeCompare(b.t));
   return["b","l","s","d"].filter(k=>f[k]).map(k=>({id:"old"+k,t:DEFT[k],x:String(f[k]),f:[]}))}
 function foodItemsW(ds){const day=dayW(ds);day.food=day.food&&typeof day.food==="object"?day.food:{};
   if(!Array.isArray(day.food.items)){day.food.items=foodItems(ds).map(x=>({id:x.id,t:x.t,x:x.x,f:[]}));["b","l","d","s"].forEach(k=>{delete day.food[k]})}
   return day.food.items}
+const MEALN=["Breakfast","Lunch","Dinner","Snack","Late snack"],mealOf=it=>it&&MEALN.indexOf(it.m)>=0?it.m:mealName(it&&it.t);
 const mealName=t=>{const h=+String(t).slice(0,2);return h<4?"Late snack":h<11?"Breakfast":h<15?"Lunch":h<18?"Snack":"Dinner"};
 const dayFoodText=ds=>foodItems(ds).map(x=>x.x).join(" . ");
 const dayHasFood=ds=>foodItems(ds).length>0;
@@ -1084,7 +1085,7 @@ function rFood(){
   const all=FEELS.map(x=>[x[0],x[1]]).concat(myFeels().map(x=>["c_"+x.id,x.name]));
   $("#food").innerHTML='<form class="addrow" data-form="foodAdd" style="margin-top:0"><input class="field" id="foodNew" name="x" placeholder="What did you eat?" maxlength="300" autocomplete="off"><button class="btn">Add</button></form>'+
     (its.length?'<div style="margin-top:12px">'+its.map(it=>{const op=st.fopen===it.id,sel=it.f.filter(k=>feelName(k));
-      return '<div class="fe"><div class="top"><input type="time" class="tm" id="ft'+it.id+'" data-in="foodT" data-id="'+it.id+'" value="'+it.t+'" aria-label="Time"><span class="ml">'+mealName(it.t)+'</span><button class="x" data-act="foodDel" data-id="'+it.id+'" aria-label="Delete">×</button></div>'+
+      return '<div class="fe"><div class="top"><input type="time" class="tm" id="ft'+it.id+'" data-in="foodT" data-id="'+it.id+'" value="'+it.t+'" aria-label="Time"><select class="ml" data-ch="foodM" data-id="'+it.id+'" aria-label="Which meal">'+MEALN.map(n=>'<option'+(mealOf(it)===n?" selected":"")+'>'+n+'</option>').join("")+'</select><button class="x" data-act="foodDel" data-id="'+it.id+'" aria-label="Delete">×</button></div>'+
         '<input class="line tx" id="fx'+it.id+'" data-in="foodX" data-id="'+it.id+'" value="'+esc(it.x)+'" aria-label="What you ate">'+
         '<div class="fl">'+(op?all.map(x=>{const o=it.f.indexOf(x[0])>=0;return '<button class="tg'+(o?" on":"")+'" data-act="ifeel" data-id="'+it.id+'" data-k="'+x[0]+'" aria-pressed="'+o+'">'+esc(x[1])+'</button>'}).join("")+'<button class="ask" data-act="feelOpen" data-id="'+it.id+'">close</button>'
           :sel.map(k=>'<button class="tg on" data-act="ifeel" data-id="'+it.id+'" data-k="'+k+'" aria-pressed="true">'+esc(feelName(k))+'</button>').join("")+'<button class="ask" data-act="feelOpen" data-id="'+it.id+'">'+(sel.length?"+ feeling":"how did it sit?")+'</button>')+'</div>'+
@@ -1409,6 +1410,7 @@ document.addEventListener("submit",e=>{
 });
 
 document.addEventListener("change",e=>{
+  if(e.target&&e.target.dataset&&e.target.dataset.ch==="foodM"){const it=foodItemsW(st.date).filter(x=>String(x.id)===e.target.dataset.id)[0];if(it&&MEALN.indexOf(e.target.value)>=0){if(e.target.value===mealName(it.t))delete it.m;else it.m=e.target.value;saveDay(st.date)}e.target.blur();pendingRender=false;requestRender();return}
   const t=e.target;if(t&&t.dataset&&t.dataset.ch==="grCourse"){const nw=t.value.trim().slice(0,60),old=t.dataset.c;if(nw&&nw!==old){const g=get("grades");g.items.forEach(x=>{if(x.course===old)x.course=nw});if(g.courses&&g.courses[old]&&!g.courses[nw]){g.courses[nw]=g.courses[old];delete g.courses[old]}if(OPENC[old]){delete OPENC[old];OPENC[nw]=1;try{localStorage.setItem(LS+"uiCourses",JSON.stringify(OPENC))}catch(e){}}touch("grades")}setTimeout(()=>{pendingRender=false;requestRender()},80);return}
   if(t&&t.dataset&&/^(gr(Title|Score|Weight|Exam|Target)|(hw|wd)(Due|Time)|sleepT|waterGoal|bookPage|sleepGoal)$/.test(t.dataset.in||"")){setTimeout(()=>{pendingRender=false;requestRender()},80);return}
   if(e.target&&e.target.dataset&&(/^food/.test(e.target.dataset.in||"")||e.target.dataset.in==="sched"))setTimeout(()=>{pendingRender=false;requestRender()},80)});
