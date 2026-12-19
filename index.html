@@ -580,6 +580,12 @@ html,body{overflow-x:clip;max-width:100%}.wrap{overflow-x:clip}nav{max-width:100
 .bcal button.asm{border:2px solid var(--mango)}
 .bcal button.pre{border:2px dashed var(--mango)}
 .bcal button:disabled{opacity:.55;cursor:default}
+.cal.bcal button.t{outline-color:var(--coffee)}
+html[data-theme] .cal.bcal button.asm{border:2px solid var(--mango)}
+html[data-theme] .cal.bcal button.pre{border:2px dashed var(--mango)}
+html[data-theme=glass] .cal.bcal button.per{background:var(--mango);border-color:var(--mango)}
+html[data-theme=aura] .cal.bcal button.per,html[data-theme=dark] .cal.bcal button.per{background:linear-gradient(135deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,.03) 42%,rgba(255,255,255,.14) 100%),color-mix(in srgb,var(--mango) 62%,transparent);border:1px solid var(--mango);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+html[data-theme=aura] .cal.bcal button:disabled,html[data-theme=dark] .cal.bcal button:disabled{opacity:.7}
 .bcal button:hover .hrt,.bcal button:focus-visible .hrt,.legend span:hover .hrt{animation:beat 1.6s ease-in-out infinite}
 .hrt.pop,.bcal button:hover .hrt.pop,.bcal button:focus-visible .hrt.pop{animation:grow 1.4s cubic-bezier(.33,0,.2,1) both}
 @keyframes grow{0%{transform:scale(.15);opacity:0}35%{opacity:1}100%{transform:scale(1);opacity:1}}
@@ -707,7 +713,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 4.13</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 4.14</p>
 
 </div>
 
