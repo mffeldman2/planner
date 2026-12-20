@@ -268,11 +268,11 @@ function gSilent(){
 function gConnect(silent){
   const id=clientId();if(!id)return;
   const rb=new Uint8Array(16);crypto.getRandomValues(rb);const stt=Array.from(rb,x=>("0"+x.toString(16)).slice(-2)).join("");lsSet(LS+"gstate",stt);lsSet(LS+"gback",location.hash||"#home");
-  location.href="https://accounts.google.com/o/oauth2/v2/auth?client_id="+encodeURIComponent(id)+"&redirect_uri="+encodeURIComponent(location.origin+location.pathname)+"&response_type=token&scope="+encodeURIComponent(GSCOPE)+"&include_granted_scopes=true&state="+stt+(silent===true?"&prompt=none":"");
+  location.href="https://accounts.google.com/o/oauth2/v2/auth?client_id="+encodeURIComponent(id)+"&redirect_uri="+encodeURIComponent(location.origin+location.pathname)+"&response_type=token&scope="+encodeURIComponent(GSCOPE)+"&include_granted_scopes=true&state="+stt+(silent===true?"&prompt=none"+(lsGet(LS+"ghint")?"&login_hint="+encodeURIComponent(lsGet(LS+"ghint")):""):"");
 }
 function gReturn(){
   const h=location.hash.slice(1);if(h.indexOf("access_token=")<0&&h.indexOf("error=")<0)return;
-  const p=new URLSearchParams(h);
+  const p=new URLSearchParams(h);lsSet(LS+"gerr",p.get("error")||null);
   if(p.get("access_token")&&p.get("state")&&p.get("state")===lsGet(LS+"gstate")){lsSet(LS+"gtok",p.get("access_token"));lsSet(LS+"gexp",String(Date.now()+(+p.get("expires_in")||3600)*1000));lsSet(LS+"gon","1");lsSet(LS+"gscope",p.get("scope")||"")}
   lsSet(LS+"gstate",null);
   const back=lsGet(LS+"gback");lsSet(LS+"gback",null);const hh=/^#(home|today|week|month|habits|focus|study|body)$/.test(back||"")?back:"#home";
@@ -289,7 +289,10 @@ async function gFetch(path,opt){
 const gApi={
   callTool:async(srv,tool,i)=>{
     i=i||{};const cal=encodeURIComponent(i.calendarId||"primary");
-    if(tool==="list_calendars"){const j=await gFetch("/users/me/calendarList?maxResults=250");return{payload:{calendars:(j.items||[]).map(c=>({id:c.id,summary:c.summaryOverride||c.summary}))}}}
+    if(tool==="list_calendars"){const j=await gFetch("/users/me/calendarList?maxResults=250");
+      /* the main calendar is named after the account: remembered on this device only, so the quiet sign-in knows which Google account to ask for */
+      const pr=(j.items||[]).filter(c=>c&&c.primary)[0];if(pr&&/^[^@\s]+@[^@\s]+$/.test(String(pr.id)))lsSet(LS+"ghint",String(pr.id));
+      return{payload:{calendars:(j.items||[]).map(c=>({id:c.id,summary:c.summaryOverride||c.summary}))}}}
     if(tool==="list_events"){const j=await gFetch("/calendars/"+cal+"/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin="+encodeURIComponent(new Date(i.startTime).toISOString())+"&timeMax="+encodeURIComponent(new Date(i.endTime).toISOString())+(i.pageToken?"&pageToken="+encodeURIComponent(i.pageToken):""));return{payload:{events:j.items||[],nextPageToken:j.nextPageToken}}}
     if(tool==="create_event"){const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
       const body=i.allDay?{summary:i.summary,start:{date:i.startTime.slice(0,10)},end:{date:i.endTime.slice(0,10)}}:{summary:i.summary,start:{dateTime:new Date(i.startTime).toISOString(),timeZone:tz},end:{dateTime:new Date(i.endTime).toISOString(),timeZone:tz}};
@@ -537,7 +540,7 @@ function syncStatus(){
       else if(SY.err==="net"){x="Couldn’t reach Google Drive. Trying again soon.";l="Try now"}
       else if(SY.at){x="Synced and encrypted · "+tfmt(new Date(SY.at));l="Sync now"}
       else x="Syncing…";
-    }else if(clientId()&&lsGet(LS+"gon")){x="Sync paused. Reconnect Google to keep syncing.";l="Reconnect Google"}
+    }else if(clientId()&&lsGet(LS+"gon")){x="Sync paused. Reconnect Google to keep syncing."+(lsGet(LS+"gerr")?" Google answered the quiet sign-in with: "+String(lsGet(LS+"gerr")).slice(0,60)+".":"");l="Reconnect Google"}
     sx.textContent=x;sb.textContent=l;sb.hidden=!l;sc.hidden=!(ok&&hasKey());}
 }
 function driveInit(){
