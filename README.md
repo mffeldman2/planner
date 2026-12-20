@@ -6,7 +6,8 @@ Live app: https://mffeldman2.github.io/planner/
 
 ## What is in it
 
-- **Plan**: one tab with a Day / Week / Month switch.
+- **Home**: opens first and is always today. Greeting, a line about the cycle phase, how much of the day is done, a red line for anything overdue or due today or tomorrow, what is next on the schedule, tasks, the energy battery, Coming up and the food log.
+- **Plan**: one tab with a Day / Week / Month switch. Day leads with the hours; a button under them opens the tasks, energy and food of that day.
   - **Day**: an hourly plan with optional end times, top 3, to-do list, deadlines due that day, an energy battery you drag to set, and an optional food log. Each food entry gets a meal from its time (breakfast, lunch, dinner, snack); tap the label to pick another. Entries of the same meal share one card; "move" on a line sends just that one to another meal. A strip at the top shows how much of the day is done (tasks, daily habits, water and medication). To-do items can carry a priority (tap the mark: !!! high, !! medium, ! low) and sort by it. On today, unfinished tasks from the last 14 days appear under "Carried over" to move or drop. "Coming up" lists plans, calendar events and deadlines for the next 7 days.
   - **Week**: a focus for each day with today highlighted, or the same week as an hour-by-hour grid (switch between Focus and Hours). Below it: lunch and dinner for each day of the week (past days fill in from the food log) and a shopping list.
   - **Month**: a calendar with marks for homework, work deadlines, study and plans.

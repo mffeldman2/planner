@@ -521,10 +521,14 @@ function dayTick(){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)dayTick()});
 setInterval(dayTick,60000);
-const VIEWS=["today","week","month","habits","focus","study","body"],PLANV=["today","week","month"];
+const VIEWS=["home","today","week","month","habits","focus","study","body"],PLANV=["today","week","month"];
 function route(){
-  const h=(location.hash||"").slice(1),v=VIEWS.indexOf(h)>=0?h:"today";
-  VIEWS.forEach(n=>{$("#v-"+n).classList.toggle("on",n===v)});
+  const h=(location.hash||"").slice(1),v=VIEWS.indexOf(h)>=0?h:"home";
+  /* Home and Plan > Day share one section: Home is always today and hides the hour list, Day leads with it */
+  VIEWS.forEach(n=>{if(n!=="home")$("#v-"+n).classList.toggle("on",n===v||(n==="today"&&v==="home"))});
+  const was=st.home;st.home=v==="home";const sec=$("#v-today");sec.classList.toggle("ishome",st.home);sec.classList.toggle("isday",!st.home);
+  if(st.home&&st.date!==clamp(TODAY)){st.date=clamp(TODAY);st.week=weekStart(st.date);st.month=st.date.slice(0,7);if(mem.core)render()}
+  else if(was!==st.home&&mem.core&&(v==="home"||v==="today"))rToday();
   const g=PLANV.indexOf(v)>=0?"plan":v;
   document.querySelectorAll("nav a").forEach(a=>{a.classList.toggle("on",a.dataset.g===g);if(a.dataset.g==="plan"&&g==="plan")a.setAttribute("href","#"+v)});
   if(typeof wsNav==="function"&&mem.core)wsNav();
@@ -542,7 +546,11 @@ document.addEventListener("focusout",()=>{if(pendingRender)setTimeout(()=>{if(pe
 /* ---------- render: today ---------- */
 function rToday(){
   const ds=st.date,d=parse(ds),day=dayR(ds),p=phaseOf(ds);
-  $("#dayhead").innerHTML='<h1><span>'+(ds===TODAY?"Today":DOW[d.getDay()])+'</span>'+esc((ds===TODAY?DOW[d.getDay()]+", ":"")+MONTHS[d.getMonth()]+" "+d.getDate()+(d.getFullYear()!==new Date().getFullYear()?", "+d.getFullYear():""))+'</h1>'+
+  const home=!!st.home,more=st.dayMore===undefined?ds!==TODAY:!!st.dayMore;$("#v-today").classList.toggle("more",more);
+  const mb=$("#dayMoreBtn");if(mb){mb.setAttribute("aria-expanded",more?"true":"false");mb.textContent=more?"Show only the hours":"Tasks, energy and food for this day"}
+  $("#planEy").textContent=home?"Today\u2019s tasks":more?(ds===TODAY?"Today\u2019s plan":"Plan for the day"):"Day by the hour";
+  if(home){const hr=new Date().getHours();$("#dayhead").innerHTML='<h1><span>'+esc(DOW[d.getDay()]+", "+MONTHS[d.getMonth()]+" "+d.getDate())+'</span>'+(hr<5?"Good night":hr<12?"Good morning":hr<18?"Good afternoon":"Good evening")+'</h1>'+(p?'<p class="phline"><a href="#body">'+PH[p.key].name+' · day '+p.day+'</a> · '+esc(String(PH[p.key].now).split(". ")[0].replace(/\.$/,"")+".")+'</p>':'')}
+  else $("#dayhead").innerHTML='<h1><span>'+(ds===TODAY?"Today":DOW[d.getDay()])+'</span>'+esc((ds===TODAY?DOW[d.getDay()]+", ":"")+MONTHS[d.getMonth()]+" "+d.getDate()+(d.getFullYear()!==new Date().getFullYear()?", "+d.getFullYear():""))+'</h1>'+
     (p?'<a href="#body" class="chip phchip" style="--pc:'+PH[p.key].color+';background:'+PH[p.key].color+';border-color:'+PH[p.key].color+';text-decoration:none;color:'+PH[p.key].fg+'">'+PH[p.key].name+' · day '+p.day+'</a>':'')+
     '<button class="btn round" data-act="dprev" aria-label="Previous day">‹</button>'+(ds!==clamp(TODAY)?'<button class="btn" data-act="dtoday">Today</button>':'')+'<button class="btn round" data-act="dnext" aria-label="Next day">›</button>';
   let h="";const sc=day.sched||{},gc=day.gc||{},tms=day.times||{},ends=day.ends||{},evs=eventsOn(ds);
@@ -563,7 +571,7 @@ function rToday(){
   const due=(wsHas("study")?get("hw").items.filter(x=>x.due===ds&&!closed(x)).map(x=>({t:x.title,c:x.course,time:x.time})):[]).concat(wsHas("work")?wItems("dl").filter(x=>x.due===ds&&!x.done).map(x=>({t:x.title,c:x.proj,time:x.time})):[]);
   if(due.length)h+='<p class="sub">Due this day</p>'+due.map(x=>'<div class="row" style="padding:5px 0"><span class="chip due late">Due</span><a href="#study" style="color:inherit">'+esc(x.t)+(x.c?" · "+esc(x.c):"")+(okT(x.time)?' <b>'+fmtT(x.time)+'</b>':"")+'</a></div>').join("");
   $("#lists").innerHTML=h;
-  rScore(ds);rComing(ds);
+  rScore(ds);rComing(ds);if(home)rHome();
   const e=day.energy==null?null:Math.max(0,Math.min(100,Math.round(+day.energy)||0));
   $("#energy").innerHTML='<div class="batt"><div class="shell"><div class="fill'+(e==null||e<25?" low":"")+'" id="efill" style="width:'+(e==null?0:e)+'%"><span>'+(e==null?"":e+"%")+'</span></div><input type="range" id="erange" class="bare" aria-label="Energy, percent" data-in="energy" min="0" max="100" step="10" value="'+(e==null?50:e)+'"></div><div class="tip"></div></div>'+
     '<label class="small" for="erange" style="display:block;margin-top:12px"><b id="eword">'+eword(e)+'</b></label>'+
@@ -599,6 +607,16 @@ function rScore(ds){const a=dayAreas(ds),el=$("#dayScore");
   if(!a.length){el.innerHTML='<div class="score"><div class="big">0%<small>'+(ds===TODAY?"of today":"of this day")+'</small></div><p class="small" style="margin:0;flex:1 1 220px">Add a task, a habit or a glass of water and this shows how much of the day is done.</p></div>';return}
   const tot=Math.round(a.reduce((s,x)=>s+x.v,0)/a.length*100);
   el.innerHTML='<div class="score"><div class="big">'+tot+'%<small>'+(ds===TODAY?"of today done":"of this day done")+'</small></div><div class="areas">'+a.map(x=>'<div class="ar"><span>'+x.n+'</span><div class="tr"><i style="width:'+Math.round(x.v*100)+'%"></i></div><em>'+x.x+'</em></div>').join("")+'</div></div>'}
+function rHome(){
+  const now=new Date(),nm=now.getHours()*60+now.getMinutes(),bl=dayBlocks(TODAY).blocks.slice().sort((x,y)=>x.a-y.a),cur=bl.filter(x=>x.a<=nm&&nm<x.b)[0],nx=bl.filter(x=>x.a>nm);
+  const first=cur||nx[0],then=cur?nx[0]:nx[1];
+  $("#nextUp").innerHTML=first?'<button class="nx" data-act="goDay"><b>'+(cur?"now":esc(first.lab))+'</b><span>'+esc(first.t)+'</span><small>'+(then?"then "+esc(then.lab)+" "+esc(then.t)+" · ":"")+'open Plan</small></button>':'<button class="nx" data-act="goDay"><span>'+(bl.length?"Nothing else on the schedule today.":"Nothing on the schedule today.")+'</span><small>open Plan</small></button>';
+  const tm=addDays(TODAY,1),ur=[];
+  const put=(x,kind)=>{if(!x.due||x.due>tm)return;ur.push({w:x.due<TODAY?0:x.due===TODAY?1:2,t:x.title,k:kind})};
+  if(wsHas("study"))get("hw").items.forEach(x=>{if(!closed(x))put(x,"homework")});
+  if(wsHas("work"))wItems("dl").forEach(x=>{if(!x.done)put(x,"work")});
+  ur.sort((a,b)=>a.w-b.w);const el=$("#dueNow");el.hidden=!ur.length;
+  el.innerHTML=ur.length?[["Overdue",0],["Due today",1],["Due tomorrow",2]].map(g=>{const a=ur.filter(x=>x.w===g[1]);return a.length?'<span><b>'+g[0]+'</b> '+a.map(x=>'<a href="#study">'+esc(x.t)+'</a>').join(", ")+'</span>':""}).join(""):""}
 function rComing(ds){const out=[];
   for(let i=1;i<=7;i++){const d=addDays(ds,i);if(d>MAX)break;const pd=parse(d),lab=DOW[pd.getDay()].slice(0,3)+" "+pd.getDate(),b=dayBlocks(d);
     b.all.forEach(e=>out.push({d:d,lab:lab,o:-1,t:e.title,s:"all day"}));
@@ -771,7 +789,7 @@ function applyTheme(){const c0=get("core").theme,t=c0==="glass"||c0==="dark"||c0
   document.querySelectorAll(".themes button").forEach(b=>b.classList.toggle("on",b.dataset.v===t))}
 function wsNav(){
   const m=wsMode(),here=(location.hash||"")==="#study",a=$("#navWs");
-  a.textContent=m==="both"?"Work & Study":m==="work"?"Work":m==="study"?"Study":"Work / Study";
+  a.innerHTML=m==="both"?'<span class="lg">Work &amp; Study</span><span class="sm">Work</span>':m==="work"?"Work":m==="study"?"Study":'<span class="lg">Work / Study</span><span class="sm">Work</span>';
   a.hidden=m==="none"&&!here;
 }
 let FIN={};
@@ -1245,6 +1263,8 @@ document.addEventListener("click",e=>{
     case"day":st.date=clamp(el.dataset.d);st.week=weekStart(st.date);st.month=st.date.slice(0,7);render();go("today");window.scrollTo(0,0);return;
     case"top":{day=dayW(st.date);day.top=day.top||[];const i=+el.dataset.i;day.top[i]=day.top[i]||{t:"",d:false};day.top[i].d=el.checked;for(let k=0;k<3;k++)day.top[k]=day.top[k]||{t:"",d:false};saveDay(st.date);break}
     case"todo":day=dayW(st.date);(day.todo||[]).forEach(t=>{if(t.id===id)t.d=el.checked});saveDay(st.date);break;
+    case"goDay":go("today");window.scrollTo(0,0);return;
+    case"dayMore":st.dayMore=!$("#v-today").classList.contains("more");rToday();return;
     case"todoPri":day=dayW(st.date);(day.todo||[]).forEach(t=>{if(t.id===id){const n={0:1,1:2,2:3,3:0}[PRI[t.p]?t.p:0];if(n)t.p=n;else delete t.p}});saveDay(st.date);break;
     case"carryMove":carryTake(el.dataset.d,el.dataset.k,id,true);break;
     case"carryDrop":carryTake(el.dataset.d,el.dataset.k,id,false);break;
@@ -1276,7 +1296,7 @@ document.addEventListener("click",e=>{
     case"wordDel":core.foodWords=myWords().filter(x=>x.id!==id);touch("core");break;
     case"foodPrev":st.food=addDays(st.food,-1);break;
     case"foodNext":if(st.food<TODAY)st.food=addDays(st.food,1);break;
-    case"wsSet":{const v=el.dataset.v;if(["work","study","both","none"].indexOf(v)<0)return;core.ws=v;touch("core");st.wsAsk=false;if(v==="none"&&location.hash==="#study")go("today");break}
+    case"wsSet":{const v=el.dataset.v;if(["work","study","both","none"].indexOf(v)<0)return;core.ws=v;touch("core");st.wsAsk=false;if(v==="none"&&location.hash==="#study")go("home");break}
     case"wsAsk":st.wsAsk=true;go("study");break;
     case"wsBack":st.wsAsk=false;break;
     case"wdDone":wItems("dl").forEach(x=>{if(String(x.id)===id)x.done=el.checked});touch("work");break;

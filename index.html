@@ -143,7 +143,7 @@ footer.ok i{background:var(--green)}
 </head>
 <body>
 <nav aria-label="Planner sections"><button class="burger" data-act="setOpen" aria-label="Open settings"><i></i><i></i><i></i></button><div class="in">
-  <a href="#today" data-g="plan">Plan</a><a href="#habits" data-g="habits">Habits</a><a href="#focus" data-g="focus">Focus</a><a href="#study" data-g="study" id="navWs">Work / Study</a><a href="#body" data-g="body">Body</a>
+  <a href="#home" data-g="home">Home</a><a href="#today" data-g="plan">Plan</a><a href="#habits" data-g="habits">Habits</a><a href="#focus" data-g="focus">Focus</a><a href="#study" data-g="study" id="navWs">Work / Study</a><a href="#body" data-g="body">Body</a>
 </div></nav>
 <div class="wrap">
 <div class="seg" id="planseg" role="tablist" aria-label="Plan view"><a href="#today">Day</a><a href="#week">Week</a><a href="#month">Month</a></div>
@@ -151,6 +151,20 @@ footer.ok i{background:var(--green)}
 <!-- ================= TODAY ================= -->
 <style>
 .today2{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+#v-today.ishome .dayonly,#v-today.isday .homeonly{display:none!important}
+#v-today.ishome #sched{display:none}
+#v-today.ishome .today2,#v-today.isday:not(.more) .today2{grid-template-columns:minmax(0,1fr)}
+#v-today.ishome .today2 .lists{border-left:0;padding-left:0}
+#v-today.isday:not(.more) .scorec,#v-today.isday:not(.more) #lists,#v-today.isday:not(.more) .stack{display:none}
+#v-today.isday:not(.more) .planc{grid-column:1/-1}
+.nextc{padding-top:14px;padding-bottom:14px}
+.nx{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.nx b{font:800 22px var(--head)}.nx span{font-size:15px;min-width:0;overflow-wrap:anywhere}.nx small{margin-left:auto;opacity:.85;font-size:12.5px}
+.duenow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 18px;border-radius:18px;background:#E5484D;color:#fff;font-size:14px}
+.duenow b{font:800 11px var(--head);letter-spacing:.14em;text-transform:uppercase}
+.duenow a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.phline{flex:1 1 100%;margin:6px 0 0;font-size:14px;opacity:.9}.phline a{color:inherit;font-weight:700}
+nav a .sm{display:none}@media(max-width:560px){nav a .lg{display:none}nav a .sm{display:inline}}
 @media(min-width:760px){.today2{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.today2 .lists{border-left:1px solid var(--line);padding-left:18px}}
 .hr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 6px}
 .tm{border:0;border-bottom:1px dashed transparent;background:none;padding:4px 0;margin:0;min-width:64px;font:700 12px var(--head);color:var(--coffee);font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;border-radius:0}
@@ -214,9 +228,12 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
   <div class="pagehead" id="dayhead"></div>
   <div class="grid">
     <div class="card k5 scorec"><div id="dayScore"></div></div>
-    <div class="card c8 k4">
-      <p class="eyebrow">Today's plan</p>
+    <div class="duenow homeonly" id="dueNow" hidden></div>
+    <div class="card k2 homeonly nextc"><p class="eyebrow">Next up</p><div id="nextUp"></div></div>
+    <div class="card c8 k4 planc">
+      <p class="eyebrow" id="planEy">Today's plan</p>
       <div class="today2"><div id="sched"></div><div class="lists" id="lists"></div></div>
+      <div class="addrow dayonly" style="margin-top:14px"><button class="btn" data-act="dayMore" id="dayMoreBtn" aria-expanded="false">Tasks, energy and food for this day</button></div>
     </div>
     <div class="stack c4">
       <div class="card k1">
@@ -713,7 +730,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 4.14</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 4.15</p>
 
 </div>
 
