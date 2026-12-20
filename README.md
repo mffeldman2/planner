@@ -49,8 +49,8 @@ Other requests the app makes: Google Calendar and Google Tasks when connected (e
 
 ## Known limits
 
-- Google sign-in uses a one-hour access token with no refresh, so sync pauses about once an hour until you tap Reconnect. Keeping a session longer needs a small server to hold refresh tokens.
-- Sync merges by part (each list, each field of each day) and the latest edit wins, judged by each device's own clock. Two devices editing the same part at the same moment can lose one edit.
+- Google sign-in uses a one-hour access token with no refresh. When it has run out, the app asks Google for a new one quietly as you open it (no screen if you are still signed in to Google there). If Google wants you to sign in again, a red bar at the top says sync is paused; tap it to reconnect. Keeping a session with no renewals needs a small server to hold refresh tokens.
+- Sync merges by part, and the latest edit wins, judged by each device's own clock. Lists of things (tasks, homework, work items, habits, books, shopping, medication, food entries) merge item by item: something added on one device and something ticked on another are both kept, and a deleted item stays deleted. Two devices editing the very same item, or the same plain field of a day, at the same moment can lose one edit. Both devices need this version for that to hold.
 - Food hints match words from a built-in English, Russian and Hebrew list. They do not understand sentences or amounts.
 - Cycle predictions are estimates from logged dates.
 - `app.js` is generated from a single-file source that also runs as a Claude artifact, so it still carries some code that this standalone build never calls.

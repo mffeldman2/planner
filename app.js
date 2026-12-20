@@ -259,17 +259,23 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
 const clientId=()=>(GOOGLE_CLIENT_ID.indexOf("__")<0&&GOOGLE_CLIENT_ID)||lsGet(LS+"gclient")||"";
 const gToken=()=>{const t=lsGet(LS+"gtok"),x=+lsGet(LS+"gexp")||0;return t&&Date.now()<x-60000?t:""};
-function gConnect(){
+/* the Google sign-in lasts an hour; when it has run out, ask Google quietly for a new one (no screen if the account is still signed in) */
+function gSilent(){
+  if(!clientId()||!lsGet(LS+"gon")||gToken()||navigator.onLine===false)return false;
+  if(Date.now()-(+lsGet(LS+"gsil")||0)<15*60000)return false;
+  const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;
+  lsSet(LS+"gsil",String(Date.now()));gConnect(true);return true}
+function gConnect(silent){
   const id=clientId();if(!id)return;
-  const rb=new Uint8Array(16);crypto.getRandomValues(rb);const stt=Array.from(rb,x=>("0"+x.toString(16)).slice(-2)).join("");lsSet(LS+"gstate",stt);lsSet(LS+"gback",location.hash||"#today");
-  location.href="https://accounts.google.com/o/oauth2/v2/auth?client_id="+encodeURIComponent(id)+"&redirect_uri="+encodeURIComponent(location.origin+location.pathname)+"&response_type=token&scope="+encodeURIComponent(GSCOPE)+"&include_granted_scopes=true&state="+stt;
+  const rb=new Uint8Array(16);crypto.getRandomValues(rb);const stt=Array.from(rb,x=>("0"+x.toString(16)).slice(-2)).join("");lsSet(LS+"gstate",stt);lsSet(LS+"gback",location.hash||"#home");
+  location.href="https://accounts.google.com/o/oauth2/v2/auth?client_id="+encodeURIComponent(id)+"&redirect_uri="+encodeURIComponent(location.origin+location.pathname)+"&response_type=token&scope="+encodeURIComponent(GSCOPE)+"&include_granted_scopes=true&state="+stt+(silent===true?"&prompt=none":"");
 }
 function gReturn(){
   const h=location.hash.slice(1);if(h.indexOf("access_token=")<0&&h.indexOf("error=")<0)return;
   const p=new URLSearchParams(h);
   if(p.get("access_token")&&p.get("state")&&p.get("state")===lsGet(LS+"gstate")){lsSet(LS+"gtok",p.get("access_token"));lsSet(LS+"gexp",String(Date.now()+(+p.get("expires_in")||3600)*1000));lsSet(LS+"gon","1");lsSet(LS+"gscope",p.get("scope")||"")}
   lsSet(LS+"gstate",null);
-  const back=lsGet(LS+"gback");lsSet(LS+"gback",null);const hh=/^#(today|week|month|habits|focus|study|body)$/.test(back||"")?back:"#today";
+  const back=lsGet(LS+"gback");lsSet(LS+"gback",null);const hh=/^#(home|today|week|month|habits|focus|study|body)$/.test(back||"")?back:"#home";
   try{history.replaceState(null,"",location.pathname+hh)}catch(e){location.hash=hh.slice(1)}
 }
 async function gFetch(path,opt){
@@ -320,8 +326,36 @@ function setField(k,o,p,v){
 function snapDoc(k){const f=fieldsOf(k,mem[k]),s={};Object.keys(f).forEach(p=>{s[p]=JSON.stringify(f[p])});SNAP[k]=s}
 /* stamps every part that changed, including parts that were removed, so a deletion on one device is not undone by another */
 function stampFields(k,o){if(!o._ft){o._ft={};o._ft0=+o._t||0}const f=fieldsOf(k,o),s=SNAP[k]||(SNAP[k]={}),now=Date.now();
-  Object.keys(f).forEach(p=>{const j=JSON.stringify(f[p]);if(j!==s[p]){o._ft[p]=now;s[p]=j}});
-  Object.keys(s).forEach(p=>{if(!(p in f)){o._ft[p]=now;delete s[p]}})}
+  /* p+"#" remembers how old the untouched items of a list are: the list's time just before this device first changed it item by item */
+  const items=(p,was,is)=>{const A=itemMap(was),B=itemMap(is);if(!A&&!B)return;const a=A||{},b=B||{};
+    if(!((p+"#") in o._ft))o._ft[p+"#"]=stampOf(o,p)||(o._ft0!=null?+o._ft0:+o._t||0);
+    Object.keys(b).forEach(id=>{if(b[id]!==a[id])o._ft[p+"#"+id]=now});Object.keys(a).forEach(id=>{if(!(id in b))o._ft[p+"#"+id]=now})};
+  const old=j=>{try{return j===undefined?undefined:JSON.parse(j)}catch(e){return undefined}};
+  Object.keys(f).forEach(p=>{const j=JSON.stringify(f[p]);if(j!==s[p]){items(p,old(s[p]),f[p]);o._ft[p]=now;s[p]=j}});
+  Object.keys(s).forEach(p=>{if(!(p in f)){items(p,old(s[p]),undefined);o._ft[p]=now;delete s[p]}});
+  /* marks of long-removed items are dropped once they pile up */
+  const ks=Object.keys(o._ft);if(ks.length>3000){const lim=now-90*864e5;ks.forEach(x=>{if(x.indexOf("#")>0&&o._ft[x]<lim)delete o._ft[x]})}}
+/* lists of things with ids (tasks, homework, habits, food entries) are merged item by item, so a device adding to a list never wipes what another device added */
+function listOf(v){const a=Array.isArray(v)?v:(v&&typeof v==="object"&&Array.isArray(v.items)?v.items:null);if(!a)return null;
+  return a.every(x=>x&&typeof x==="object"&&!Array.isArray(x)&&x.id!=null&&String(x.id)!=="")?a:null}
+function itemMap(v){const a=listOf(v);if(!a)return null;const m={};a.forEach(x=>{m[String(x.id)]=JSON.stringify(x)});return m}
+function mergeList(p,L,R,lv,rv){
+  const la=listOf(lv)||[],ra=listOf(rv)||[],fl=ftime(L,p,lv!==undefined),fr=ftime(R,p,rv!==undefined),lm={},rm={},ft={},pre=p+"#";
+  la.forEach(x=>{lm[String(x.id)]=x});ra.forEach(x=>{rm[String(x.id)]=x});
+  const spec=(o,id)=>(o&&o._ft&&+o._ft[pre+id])||0,base=(o,f)=>o&&o._ft&&(pre in o._ft)?Math.min(+o._ft[pre]||0,f):f,bl=base(L,fl),br=base(R,fr);
+  const ids=[];const seen={};const add=id=>{if(!seen[id]){seen[id]=1;ids.push(id)}};
+  (fl>=fr?la.concat(ra):ra.concat(la)).forEach(x=>add(String(x.id)));
+  [L,R].forEach(o=>{if(o&&o._ft)Object.keys(o._ft).forEach(x=>{if(x.indexOf(pre)===0&&x.length>pre.length)add(x.slice(pre.length))})});
+  const res=[];
+  ids.forEach(id=>{const inL=id in lm,inR=id in rm,sl=spec(L,id),sr=spec(R,id),tL=inL?(sl||bl):sl,tR=inR?(sr||br):sr;let v;
+    if(inL&&inR)v=tR>tL?rm[id]:lm[id];
+    else if(inL)v=sr>tL?undefined:lm[id];
+    else if(inR)v=sl>tR?undefined:rm[id];
+    if(v!==undefined)res.push(v);
+    if(sl||sr)ft[pre+id]=Math.max(tL,tR)});
+  const wrap=a=>{const base=fl>=fr?(lv!==undefined?lv:rv):(rv!==undefined?rv:lv);return Array.isArray(base)||base===undefined?a:Object.assign({},base,{items:a})};
+  const val=wrap(res),j=JSON.stringify(val);
+  return{val:val,ft:ft,t:Math.max(fl,fr,1),pull:j!==JSON.stringify(lv),push:j!==JSON.stringify(rv)}}
 const stampOf=(o,p)=>{if(!o||!o._ft)return 0;if(o._ft[p])return +o._ft[p]||0;const i=p.indexOf(".");return i>0&&o._ft[p.slice(0,i)]?+o._ft[p.slice(0,i)]||0:0};
 const stamped=(o,p)=>stampOf(o,p)>0;
 const ftime=(o,p,has)=>{if(!o)return 0;const st=stampOf(o,p);if(st)return st;return has?(o._ft0!=null?+o._ft0:+o._t||0):0};
@@ -331,8 +365,13 @@ function mergeDoc(k,L,R){
   const lf=fieldsOf(k,L),rf=fieldsOf(k,R),doc=JSON.parse(JSON.stringify(L));let pull=false,push=false;
   if(!doc._ft){doc._ft={};doc._ft0=+doc._t||0}
   const all={};Object.keys(lf).forEach(p=>{all[p]=1});Object.keys(rf).forEach(p=>{all[p]=1});
-  [L,R].forEach(o=>{if(o&&o._ft)Object.keys(o._ft).forEach(p=>{if(k.indexOf("m-")!==0||p.indexOf(".")>0)all[p]=1})});
+  [L,R].forEach(o=>{if(o&&o._ft)Object.keys(o._ft).forEach(p=>{if(p.indexOf("#")<0&&(k.indexOf("m-")!==0||p.indexOf(".")>0))all[p]=1})});
   Object.keys(all).forEach(p=>{
+    if(p.indexOf("#")>=0)return;
+    const lv=lf[p],rv=rf[p],ll=(p in lf)?listOf(lv):undefined,rl=(p in rf)?listOf(rv):undefined;
+    if(ll!==null&&rl!==null&&((ll&&ll.length)||(rl&&rl.length))){
+      const m=mergeList(p,L,R,lv,rv);if(m.pull){setField(k,doc,p,m.val);pull=true}if(m.push)push=true;
+      Object.assign(doc._ft,m.ft);doc._ft[p]=m.t;return}
     let tl=ftime(L,p,p in lf),tr=ftime(R,p,p in rf);
     if(!stamped(L,p)&&!stamped(R,p)&&(p in lf)&&(p in rf)){if(emptyVal(rf[p])&&!emptyVal(lf[p]))tr=-1;else if(emptyVal(lf[p])&&!emptyVal(rf[p]))tl=-1}
     if(tr>tl){setField(k,doc,p,(p in rf)?rf[p]:undefined);doc._ft[p]=Math.max(tr,1);pull=true}else if(tl>tr){if(!doc._ft[p])doc._ft[p]=Math.max(tl,1);push=true}
@@ -345,7 +384,7 @@ const DATE=/^\d{4}-\d\d-\d\d$/;
 function cleanIds(v,depth){
   if(!v||typeof v!=="object"||depth>8)return;
   if(Array.isArray(v)){v.forEach(x=>cleanIds(x,depth+1));return}
-  if("id" in v&&!/^[\w-]{1,40}$/.test(String(v.id)))v.id=uid6();else if("id" in v)v.id=String(v.id);
+  if("id" in v&&!/^[\w-]{1,40}$/.test(String(v.id)))v.id=String(v.id).replace(/[^\w-]/g,"").slice(0,40)||uid6();else if("id" in v)v.id=String(v.id);
   Object.keys(v).forEach(k=>{if(k==="__proto__"||k==="constructor"||k==="prototype")delete v[k];else cleanIds(v[k],depth+1)});
 }
 function sanitizeDoc(k,d){
@@ -487,6 +526,7 @@ function syncStatus(){
     else t="Syncing…";
   }
   f.className=ok?"ok":"";f.lastElementChild.textContent=t;
+  const sw=$("#syncWarn");if(sw)sw.hidden=!(clientId()&&lsGet(LS+"gon")&&!gToken());
   const sx=$("#setSync"),sb=$("#setSyncBtn"),sc=$("#setSyncPw");
   if(sx&&sb&&sc){let x="Connect Google Calendar above and your planner will sync between your devices.",l="";
     if(clientId()&&gToken()){
@@ -505,7 +545,8 @@ function driveInit(){
   $("#status").addEventListener("click",()=>{if(clientId()&&(!gToken()||!hasDrive()))gConnect();else if(SY.err==="setpw")openPw("set");else if(SY.err==="pw")openPw("enter");else driveSync()});
   document.addEventListener("submit",e=>{if(e.target&&e.target.id==="pwForm"){e.preventDefault();e.stopPropagation();pwSubmit()}},true);
   document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-pw]");if(!b)return;if(b.dataset.pw==="close")$("#pwModal").hidden=true;else if(b.dataset.pw==="forgot")openPw("reset");else if(b.dataset.pw==="sync"){$("#setPanel").hidden=true;$("#status").click()}else if(b.dataset.pw==="change"){$("#setPanel").hidden=true;openPw("reset")}});
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)driveSync()});
+  document.addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.closest("#syncWarn"))gConnect()});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(!gSilent())driveSync()}});
   setInterval(()=>{if(!document.hidden)driveSync()},60000);
   driveSync();
 }
@@ -1450,7 +1491,7 @@ document.addEventListener("change",e=>{
 window.addEventListener("wheel",e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
 ["gesturestart","gesturechange"].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#setPanel").hidden)$("#setPanel").hidden=true});
-gReturn();
+gReturn();gSilent();
 window.addEventListener("hashchange",route);
 ["core","hw","grades","cycle","work"].forEach(get);
 route();render();pwaCalInit();driveInit();
