@@ -544,7 +544,11 @@ function requestRender(){
 document.addEventListener("focusout",()=>{if(pendingRender)setTimeout(()=>{if(pendingRender){pendingRender=false;requestRender()}},50)});
 
 /* ---------- render: today ---------- */
+/* Top 3 is gone: anything written there moves into the to-do list as high priority, once per day */
+function migTop(ds){const r=dayR(ds);if(!(r.top||[]).some(t=>t&&String(t.t||"").trim()))return;const w=dayW(ds),add=(w.top||[]).filter(t=>t&&String(t.t||"").trim()).map(t=>({id:uid6(),t:String(t.t),d:!!t.d,p:1}));
+  w.todo=add.concat(Array.isArray(w.todo)?w.todo:[]);w.top=[];saveDay(ds)}
 function rToday(){
+  migTop(st.date);
   const ds=st.date,d=parse(ds),day=dayR(ds),p=phaseOf(ds);
   const home=!!st.home,more=st.dayMore===undefined?ds!==TODAY:!!st.dayMore;$("#v-today").classList.toggle("more",more);
   const mb=$("#dayMoreBtn");if(mb){mb.setAttribute("aria-expanded",more?"true":"false");mb.textContent=more?"Show only the hours":"Tasks, energy and food for this day"}
@@ -561,10 +565,9 @@ function rToday(){
   const evH={};evs.forEach(e=>{if(mineIds[e.id])return;if(e.ts){const sd=new Date(e.ts);if(mineIds[String(e.title).trim().toLowerCase()+"|"+pad(sd.getHours())+":"+pad(sd.getMinutes())])return}if(!e.ts){h+=evRow(e);return}const hr=Math.max(6,Math.min(23,new Date(e.ts).getHours()));(evH[hr]=evH[hr]||[]).push(e)});
   for(let i=6;i<=23;i++){const lab=(i%12||12)+(i<12?" am":" pm");if(evH[i])h+=evH[i].map(evRow).join("");h+='<div class="hr"><input type="time" class="tm" id="t'+i+'" data-in="stime" data-h="'+i+'" value="'+esc(/^\d\d:\d\d$/.test(tms[i]||"")?tms[i]:pad(i)+":00")+'" aria-label="Start time for the '+lab+' row"><input class="line" id="h'+i+'" data-in="sched" data-h="'+i+'" value="'+esc(sc[i]||"")+'" placeholder="…" aria-label="Plan for this time">'+(GC.mcp?'<button class="cb" data-act="gcAdd" data-h="'+i+'"'+(gc[i]?' disabled aria-label="'+lab+' is in Google Calendar">✓':' aria-label="Add '+lab+' to Google Calendar">+ cal')+'</button>':'')+'</div>';if(sc[i]||okT(ends[i]))h+='<div class="hr hrend"><span></span><label class="small" for="e'+i+'">until <input type="time" class="tm" id="e'+i+'" data-in="etime" data-h="'+i+'" value="'+(okT(ends[i])?ends[i]:"")+'" aria-label="End time, optional"></label></div>'}
   $("#sched").innerHTML=h;
-  const top=day.top||[];h='<p class="sub">Top 3</p>';
-  for(let i=0;i<3;i++){const t=top[i]||{};h+='<div class="row"><input type="checkbox" class="check" id="tc'+i+'" data-act="top" data-i="'+i+'" aria-label="Done"'+(t.d?" checked":"")+'><input class="line'+(t.d?" done":"")+'" id="tt'+i+'" data-in="top" data-i="'+i+'" value="'+esc(t.t||"")+'" placeholder="Priority '+(i+1)+'"></div>'}
+  h="";
   if(ds===TODAY){const co=carried();if(co.length)h+='<p class="sub">Carried over</p>'+co.slice(0,8).map(x=>'<div class="cyrow"><span>'+esc(x.t)+' <small>'+esc(DOW[parse(x.d).getDay()].slice(0,3)+" "+parse(x.d).getDate())+'</small></span><button class="cb" data-act="carryMove" data-d="'+x.d+'" data-k="'+x.k+'" data-id="'+esc(String(x.id))+'">to today</button><button class="x" data-act="carryDrop" data-d="'+x.d+'" data-k="'+x.k+'" data-id="'+esc(String(x.id))+'" aria-label="Drop this task">×</button></div>').join("")+(co.length>1?'<div class="addrow" style="margin-top:4px"><button class="btn" data-act="carryAll">Move all '+co.length+' to today</button></div>':'')}
-  h+='<p class="sub">To-do</p>';
+  if(h)h+='<p class="sub">To-do</p>';
   (day.todo||[]).map((t,i)=>({t:t,i:i})).sort((a,b)=>((PRI[a.t.p]?a.t.p:4)-(PRI[b.t.p]?b.t.p:4))||(a.i-b.i)).forEach(o=>{const t=o.t,pp=PRI[t.p]?t.p:0;h+='<div class="row"><input type="checkbox" class="check" id="dc'+t.id+'" data-act="todo" data-id="'+t.id+'" aria-label="Done"'+(t.d?" checked":"")+'><input class="line'+(t.d?" done":"")+'" id="dt'+t.id+'" data-in="todo" data-id="'+t.id+'" value="'+esc(t.t)+'"><button class="pri'+(pp?" p"+pp:"")+'" data-act="todoPri" data-id="'+t.id+'" aria-label="Priority: '+(pp?PRI[pp][1]:"none")+'. Tap to change" title="Priority: '+(pp?PRI[pp][1]:"none")+'">'+(pp?PRI[pp][0]:"·")+'</button><button class="x" data-act="todoDel" data-id="'+t.id+'" aria-label="Delete task">×</button></div>'});
   h+='<form class="addrow" data-form="todo"><input class="field" id="todoNew" name="t" placeholder="+ add a task" autocomplete="off"><button class="btn">Add</button></form>';
   if(Array.isArray(get("core").meds)&&get("core").meds.length)h+='<p class="sub">Medication</p>'+medRows(ds,false);
@@ -793,8 +796,12 @@ function wsNav(){
   a.hidden=m==="none"&&!here;
 }
 let FIN={};
-function finList(k,list,isFin,row){const a=list.filter(x=>!isFin(x)),b=list.filter(isFin),w=k==="hw"?"Submitted":"Done";
-  return (a.length?a.map(row).join(""):'<div class="empty">Nothing open right now.</div>')+(b.length?'<button class="fintg" data-act="finTg" data-k="'+k+'" aria-expanded="'+(FIN[k]?"true":"false")+'"><span>'+w+' · '+b.length+'</span><i>'+(FIN[k]?"hide":"show")+'</i></button>'+(FIN[k]?'<div class="finbox">'+b.map(row).join("")+'</div>':''):'')}
+let HWSORT="course";try{if(localStorage.getItem(LS+"uiHw")==="date")HWSORT="date"}catch(e){}
+/* open items under a heading per group, groups in the order of their nearest deadline */
+function byGroup(a,grp,row){const gs=[],by={};a.forEach(x=>{const n=String(grp(x)||"").trim(),k=n.toLowerCase();if(!by[k])gs.push(by[k]={n:n,items:[]});by[k].items.push(x)});
+  return gs.map(g=>'<section class="hwgrp"><h3>'+esc(g.n||"No course")+'<span>'+g.items.length+(g.items.length===1?" task":" tasks")+'</span></h3>'+g.items.map(row).join("")+'</section>').join("")}
+function finList(k,list,isFin,row,grp){const a=list.filter(x=>!isFin(x)),b=list.filter(isFin),w=k==="hw"?"Submitted":"Done";
+  return (a.length?(grp?byGroup(a,grp,row):a.map(row).join("")):'<div class="empty">Nothing open right now.</div>')+(b.length?'<button class="fintg" data-act="finTg" data-k="'+k+'" aria-expanded="'+(FIN[k]?"true":"false")+'"><span>'+w+' · '+b.length+'</span><i>'+(FIN[k]?"hide":"show")+'</i></button>'+(FIN[k]?'<div class="finbox">'+b.map(row).join("")+'</div>':''):'')}
 function rWork(){
   const m=wsMode(),ask=m===null||m==="none"||!!st.wsAsk;wsNav();
   $("#wshead").innerHTML='<h1><span>'+(ask?"Deadlines, tasks, grades":m==="work"?"Deadlines, tasks, ideas":m==="study"?"Semester":"Deadlines, tasks, grades")+'</span>'+(ask?"Work / Study":m==="both"?"Work &amp; Study":m==="work"?"Work":"Study")+'</h1>';
@@ -824,10 +831,11 @@ function rStudy(){
   const open=hw.filter(x=>!closed(x)),late=open.filter(x=>x.due&&x.due<TODAY).length;
   $("#hwsum").textContent=open.length+" open"+(late?" · "+late+" overdue":"");
   $("#hw").innerHTML='<form class="addrow" data-form="hw" style="margin:0 0 8px"><input class="field" id="hwTitle" name="title" placeholder="Assignment" autocomplete="off" required><input class="field" id="hwCourse" name="course" placeholder="Course" autocomplete="off"><input class="field" id="hwDue" name="due" type="date" aria-label="Deadline date" min="'+MIN+'"><label class="tlab" for="hwTime">at<input class="field" id="hwTime" name="time" type="time" aria-label="Deadline time, optional"></label><button class="btn solid">Add</button></form>'+
+    (open.length>1?'<div class="chips" style="margin:0 0 6px" role="group" aria-label="Order of the list"><span class="small" style="align-self:center">Sort by</span>'+[["course","Course"],["date","Deadline"]].map(x=>'<button class="tg'+(HWSORT===x[0]?" on":"")+'" data-act="hwSort" data-v="'+x[0]+'" aria-pressed="'+(HWSORT===x[0])+'">'+x[1]+'</button>').join("")+'</div>':'')+
     (hw.length?finList("hw",hw,closed,x=>{let lab="No deadline",cls="";
       if(x.due){const n=diffDays(x.due,TODAY);const nowT=pad(new Date().getHours())+":"+pad(new Date().getMinutes()),past=n===0&&okT(x.time)&&x.time<nowT;lab=n<0?"Overdue "+(-n)+(n===-1?" day":" days"):past?"Overdue":"Due "+inDays(n);cls=n<0||past?" late":n<=3?" soon":"";if(closed(x)){lab="Submitted";cls=""}else if(x.done)lab="Done · "+lab.replace(/^Due /,"submit ")}else if(closed(x))lab="Submitted";
       const cl=closed(x);
-      return '<div class="hwrow"><div class="tx'+(cl?" done":"")+'"><b>'+esc(x.title)+'</b><span class="small muted">'+esc(x.course||"")+(x.due&&!cl?(x.course?" · ":"")+'<input type="date" class="tm dt" id="hd'+x.id+'" data-in="hwDue" data-id="'+x.id+'" value="'+esc(x.due)+'" min="'+MIN+'" aria-label="Deadline date"> <input type="time" class="tm" id="ht'+x.id+'" data-in="hwTime" data-id="'+x.id+'" value="'+(okT(x.time)?x.time:"")+'" aria-label="Deadline time">':"")+'</span></div><span class="chip due'+cls+'">'+lab+'</span>'+(GC.mcp&&x.due&&!cl?'<button class="cb" data-act="hwCal" data-id="'+x.id+'"'+(x.gc?' disabled aria-label="Already sent to Google">'+(GC.tasks?"✓ task":"✓ cal"):' aria-label="Send deadline to Google">'+(GC.tasks?"+ task":"+ cal"))+'</button>':'')+'<button class="x" data-act="hwDel" data-id="'+x.id+'" aria-label="Delete">×</button><div class="hwchk"><label for="hw'+x.id+'"><input type="checkbox" class="check" id="hw'+x.id+'" data-act="hwDone" data-id="'+x.id+'"'+(x.done||cl?" checked":"")+'>Done</label><label for="hs'+x.id+'"><input type="checkbox" class="check" id="hs'+x.id+'" data-act="hwSub" data-id="'+x.id+'"'+(cl?" checked":"")+'>Submitted</label></div></div>'})
+      return '<div class="hwrow"><div class="tx'+(cl?" done":"")+'"><b>'+esc(x.title)+'</b><span class="small muted"><span class="crs">'+esc(x.course||"")+(x.due&&!cl&&x.course?" · ":"")+'</span>'+(x.due&&!cl?'<input type="date" class="tm dt" id="hd'+x.id+'" data-in="hwDue" data-id="'+x.id+'" value="'+esc(x.due)+'" min="'+MIN+'" aria-label="Deadline date"> <input type="time" class="tm" id="ht'+x.id+'" data-in="hwTime" data-id="'+x.id+'" value="'+(okT(x.time)?x.time:"")+'" aria-label="Deadline time">':"")+'</span></div><span class="chip due'+cls+'">'+lab+'</span>'+(GC.mcp&&x.due&&!cl?'<button class="cb" data-act="hwCal" data-id="'+x.id+'"'+(x.gc?' disabled aria-label="Already sent to Google">'+(GC.tasks?"✓ task":"✓ cal"):' aria-label="Send deadline to Google">'+(GC.tasks?"+ task":"+ cal"))+'</button>':'')+'<button class="x" data-act="hwDel" data-id="'+x.id+'" aria-label="Delete">×</button><div class="hwchk"><label for="hw'+x.id+'"><input type="checkbox" class="check" id="hw'+x.id+'" data-act="hwDone" data-id="'+x.id+'"'+(x.done||cl?" checked":"")+'>Done</label><label for="hs'+x.id+'"><input type="checkbox" class="check" id="hs'+x.id+'" data-act="hwSub" data-id="'+x.id+'"'+(cl?" checked":"")+'>Submitted</label></div></div>'},HWSORT==="course"?x=>x.course:null)
     :'<div class="empty">No homework logged. Add an assignment with its deadline and it will show up on the calendar and on the day it’s due.</div>');
   const gr=get("grades").items,by={};gr.forEach(x=>{(by[x.course]=by[x.course]||[]).push(x)});
   const avg=list=>{const w=list.every(x=>x.weight>0);let s=0,t=0;list.forEach(x=>{const k=w?+x.weight||0:1;s+=(+x.score||0)*k;t+=k});return{v:t?s/t:0,w:w,cover:w?t:null}};
@@ -1314,6 +1322,7 @@ document.addEventListener("click",e=>{
       st.wedit={d:el.dataset.d,h:h};st.wfocus=true;break}
     case"wgDone":st.wedit=null;break;
     case"wgDel":{const w=st.wedit;if(w){day=dayW(w.d);["sched","times","ends","gc"].forEach(k=>{if(day[k])delete day[k][w.h]});saveDay(w.d)}st.wedit=null;break}
+    case"hwSort":HWSORT=el.dataset.v==="date"?"date":"course";try{localStorage.setItem(LS+"uiHw",HWSORT)}catch(e){}rStudy();return;
     case"wview":WVIEW=el.dataset.v==="hours"?"hours":"focus";try{localStorage.setItem(LS+"uiWeek",WVIEW)}catch(e){}break;
     case"waterAdd":{day=dayW(TODAY);day.water=Math.max(0,Math.min(60,(Math.round(+day.water)||0)+(+el.dataset.n||0)));if(!day.water)delete day.water;saveDay(TODAY);break}
     case"bookAdd":{const b=books().filter(x=>String(x.id)===id)[0];if(b)bookMove(id,(Math.round(+b.page)||0)+(+el.dataset.n||0));break}
