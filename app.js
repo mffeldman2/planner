@@ -415,6 +415,9 @@ function sanitizeDoc(k,d){
     d.meds=(Array.isArray(d.meds)?d.meds:[]).filter(x=>x&&typeof x==="object");d.meds.forEach(x=>{x.name=String(x.name||"").slice(0,80);x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:""});
     d.playlists=(Array.isArray(d.playlists)?d.playlists:[]).filter(x=>x&&typeof x==="object"&&/^https:\/\/\S+$/.test(x.url));d.playlists.forEach(x=>{x.name=String(x.name||"")});
     d.shop=(Array.isArray(d.shop)?d.shop:[]).filter(x=>x&&typeof x==="object").slice(0,300);d.shop.forEach(x=>{x.t=String(x.t||"").slice(0,120);x.d=!!x.d});
+    ["repeats","exams"].forEach(n=>{d[n]=(Array.isArray(d[n])?d[n]:[]).filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).slice(0,60)});
+    d.exams.forEach(x=>{x.name=String(x.name||"").slice(0,60);x.date=DATE.test(x.date)?x.date:""});
+    d.repeats.forEach(x=>{x.t=String(x.t||"").slice(0,120);x.days=(Array.isArray(x.days)?x.days:[]).map(n=>+n).filter(n=>n>=0&&n<=6&&n===Math.floor(n));x.from=DATE.test(x.from)?x.from:"";x.to=DATE.test(x.to)?x.to:""});
     if(!d.bucket||typeof d.bucket!=="object"||Array.isArray(d.bucket))d.bucket={};d.timerMin=+d.timerMin||25;d.focusText=String(d.focusText||"")}
   if(k.indexOf("m-")===0){if(!d.days||typeof d.days!=="object"||Array.isArray(d.days))d.days={};Object.keys(d.days).forEach(x=>{if(!/^\d\d$/.test(x)||!d.days[x]||typeof d.days[x]!=="object")delete d.days[x]})}
   return d;
@@ -592,7 +595,7 @@ document.addEventListener("focusout",()=>{if(pendingRender)setTimeout(()=>{if(pe
 function migTop(ds){const r=dayR(ds);if(!(r.top||[]).some(t=>t&&String(t.t||"").trim()))return;const w=dayW(ds),add=(w.top||[]).filter(t=>t&&String(t.t||"").trim()).map(t=>({id:uid6(),t:String(t.t),d:!!t.d,p:1}));
   w.todo=add.concat(Array.isArray(w.todo)?w.todo:[]);w.top=[];saveDay(ds)}
 function rToday(){
-  migTop(st.date);
+  migTop(st.date);applyRepeats(st.date);
   const ds=st.date,d=parse(ds),day=dayR(ds),p=phaseOf(ds);
   const home=!!st.home,more=st.dayMore===undefined?ds!==TODAY:!!st.dayMore;$("#v-today").classList.toggle("more",more);
   const mb=$("#dayMoreBtn");if(mb){mb.setAttribute("aria-expanded",more?"true":"false");mb.textContent=more?"Show only the hours":"Tasks, energy and food for this day"}
@@ -607,7 +610,7 @@ function rToday(){
   const mineIds={};Object.keys(gc).forEach(k=>{mineIds[String(gc[k])]=1});
   for(let i=6;i<=23;i++){const tx=String(sc[i]||"").trim().toLowerCase();if(tx)mineIds[tx+"|"+(/^\d\d:\d\d$/.test(tms[i]||"")?tms[i]:pad(i)+":00")]=1}
   const evH={};evs.forEach(e=>{if(mineIds[e.id])return;if(e.ts){const sd=new Date(e.ts);if(mineIds[String(e.title).trim().toLowerCase()+"|"+pad(sd.getHours())+":"+pad(sd.getMinutes())])return}if(!e.ts){h+=evRow(e);return}const hr=Math.max(6,Math.min(23,new Date(e.ts).getHours()));(evH[hr]=evH[hr]||[]).push(e)});
-  for(let i=6;i<=23;i++){const lab=(i%12||12)+(i<12?" am":" pm");if(evH[i])h+=evH[i].map(evRow).join("");h+='<div class="hr"><input type="time" class="tm" id="t'+i+'" data-in="stime" data-h="'+i+'" value="'+esc(/^\d\d:\d\d$/.test(tms[i]||"")?tms[i]:pad(i)+":00")+'" aria-label="Start time for the '+lab+' row"><input class="line" id="h'+i+'" data-in="sched" data-h="'+i+'" value="'+esc(sc[i]||"")+'" placeholder="…" aria-label="Plan for this time">'+(GC.mcp?'<button class="cb" data-act="gcAdd" data-h="'+i+'"'+(gc[i]?' disabled aria-label="'+lab+' is in Google Calendar">✓':' aria-label="Add '+lab+' to Google Calendar">+ cal')+'</button>':'')+'</div>';if(sc[i]||okT(ends[i]))h+='<div class="hr hrend"><span></span><label class="small" for="e'+i+'">until <input type="time" class="tm" id="e'+i+'" data-in="etime" data-h="'+i+'" value="'+(okT(ends[i])?ends[i]:"")+'" aria-label="End time, optional"></label></div>'}
+  for(let i=6;i<=23;i++){const lab=(i%12||12)+(i<12?" am":" pm");if(evH[i])h+=evH[i].map(evRow).join("");h+='<div class="hr"><input type="time" class="tm" id="t'+i+'" data-in="stime" data-h="'+i+'" value="'+esc(/^\d\d:\d\d$/.test(tms[i]||"")?tms[i]:pad(i)+":00")+'" aria-label="Start time for the '+lab+' row"><input id="h'+i+'" data-in="sched" data-h="'+i+'" value="'+esc(sc[i]||"")+'" placeholder="…" class="line" aria-label="Plan for this time">'+(GC.mcp?'<button class="cb" data-act="gcAdd" data-h="'+i+'"'+(gc[i]?' disabled aria-label="'+lab+' is in Google Calendar">✓':' aria-label="Add '+lab+' to Google Calendar">+ cal')+'</button>':'')+'</div>';if(sc[i]||okT(ends[i]))h+='<div class="hr hrend"><span></span><label class="small" for="e'+i+'">until <input type="time" class="tm" id="e'+i+'" data-in="etime" data-h="'+i+'" value="'+(okT(ends[i])?ends[i]:"")+'" aria-label="End time, optional"></label></div>'}
   $("#sched").innerHTML=h;
   h="";
   if(ds===TODAY){const co=carried();if(co.length)h+='<p class="sub">Carried over</p>'+co.slice(0,8).map(x=>'<div class="cyrow"><span>'+esc(x.t)+' <small>'+esc(DOW[parse(x.d).getDay()].slice(0,3)+" "+parse(x.d).getDate())+'</small></span><button class="cb" data-act="carryMove" data-d="'+x.d+'" data-k="'+x.k+'" data-id="'+esc(String(x.id))+'">to today</button><button class="x" data-act="carryDrop" data-d="'+x.d+'" data-k="'+x.k+'" data-id="'+esc(String(x.id))+'" aria-label="Drop this task">×</button></div>').join("")+(co.length>1?'<div class="addrow" style="margin-top:4px"><button class="btn" data-act="carryAll">Move all '+co.length+' to today</button></div>':'')}
@@ -633,15 +636,17 @@ function rToday(){
   rPresets();
 }
 const PRI={1:["!!!","high"],2:["!!","medium"],3:["!","low"]};
-function carried(){const out=[];for(let i=1;i<=14;i++){const d=addDays(TODAY,-i);if(d<MIN)break;const day=dayR(d);
-    (day.top||[]).forEach((t,k)=>{if(t&&String(t.t||"").trim()&&!t.d)out.push({d:d,k:"top",id:k,t:t.t})});
-    (day.todo||[]).forEach(t=>{if(t&&String(t.t||"").trim()&&!t.d)out.push({d:d,k:"todo",id:t.id,t:t.t,p:t.p})})}
+/* a task already sitting in today's list (moved on another device, say) is not offered again */
+const tnorm=t=>String(t||"").trim().toLowerCase();
+function carried(){const out=[],have={};(dayR(TODAY).todo||[]).forEach(t=>{if(t&&tnorm(t.t))have[tnorm(t.t)]=1});for(let i=1;i<=14;i++){const d=addDays(TODAY,-i);if(d<MIN)break;const day=dayR(d);
+    (day.top||[]).forEach((t,k)=>{if(t&&String(t.t||"").trim()&&!t.d&&!have[tnorm(t.t)])out.push({d:d,k:"top",id:k,t:t.t})});
+    (day.todo||[]).forEach(t=>{if(t&&String(t.t||"").trim()&&!t.d&&!have[tnorm(t.t)])out.push({d:d,k:"todo",id:t.id,t:t.t,p:t.p})})}
   return out}
 function carryTake(d,k,id,move){const src=dayW(d);let it=null;
   if(k==="top"){const t=(src.top||[])[+id];if(t&&t.t){it={t:t.t};t.t="";t.d=false}}
   else{const a=src.todo||[],x=a.filter(t=>String(t.id)===String(id))[0];if(x){it={t:x.t,p:x.p};src.todo=a.filter(t=>t!==x)}}
   if(!it)return;saveDay(d);
-  if(move){const td=dayW(TODAY),n={id:uid6(),t:it.t,d:false};if(PRI[it.p])n.p=it.p;(td.todo=td.todo||[]).push(n);saveDay(TODAY)}}
+  if(move){const td=dayW(TODAY);td.todo=td.todo||[];if(td.todo.some(t=>t&&tnorm(t.t)===tnorm(it.t)))return;const n={id:uid6(),t:it.t,d:false};if(PRI[it.p])n.p=it.p;td.todo.push(n);saveDay(TODAY)}}
 function dayAreas(ds){const day=dayR(ds),core=get("core"),out=[];
   const ts=(day.top||[]).filter(t=>t&&String(t.t||"").trim()).concat((day.todo||[]).filter(t=>t&&String(t.t||"").trim()));
   if(ts.length)out.push({n:"Tasks",v:ts.filter(t=>t.d).length/ts.length,x:ts.filter(t=>t.d).length+" of "+ts.length});
@@ -658,6 +663,9 @@ function rHome(){
   const now=new Date(),nm=now.getHours()*60+now.getMinutes(),bl=dayBlocks(TODAY).blocks.slice().sort((x,y)=>x.a-y.a),cur=bl.filter(x=>x.a<=nm&&nm<x.b)[0],nx=bl.filter(x=>x.a>nm);
   const first=cur||nx[0],then=cur?nx[0]:nx[1];
   $("#nextUp").innerHTML=first?'<button class="nx" data-act="goDay"><b>'+(cur?"now":esc(first.lab))+'</b><span>'+esc(first.t)+'</span><small>'+(then?"then "+esc(then.lab)+" "+esc(then.t)+" · ":"")+'open Plan</small></button>':'<button class="nx" data-act="goDay"><span>'+(bl.length?"Nothing else on the schedule today.":"Nothing on the schedule today.")+'</span><small>open Plan</small></button>';
+  const ex=exList().filter(x=>x&&DATE_RE.test(x.date||"")&&x.date>=TODAY&&String(x.name||"").trim()).slice().sort((a,b)=>a.date<b.date?-1:1).slice(0,4),cd=$("#cdRow"),ca=document.activeElement;cd.hidden=false;
+  if(!(ca&&ca.closest&&ca.closest("#cdRow")&&ca.tagName==="INPUT"))cd.innerHTML=ex.map(x=>{const n=daysTo(x.date),pd=parse(x.date);return '<div class="cd"><b>'+(n===0?"today":n===1?"tomorrow":n+" days")+'</b><span>'+esc(x.name)+'</span><small>'+esc(DOW[pd.getDay()].slice(0,3)+", "+MONTHS[pd.getMonth()].slice(0,3)+" "+pd.getDate())+'</small><button class="x" data-act="exDel" data-id="'+esc(String(x.id))+'" aria-label="Remove this countdown">×</button></div>'}).join("")+
+    (ex.length&&!st.cdOpen?'<button class="cd cdadd cdbtn" data-act="cdOpen"><b>+ countdown</b></button>':'<form class="cd cdadd" data-form="exam"><b>'+(ex.length?"+ countdown":"Exam or trip coming up?")+'</b><input class="field" id="cdNew" name="n" placeholder="what is it" maxlength="60" autocomplete="off" aria-label="What to count down to"><div class="srow" style="margin-top:0"><input class="field" type="date" name="d" min="'+MIN+'" max="'+MAX+'" aria-label="Date"><button class="btn">Add</button></div></form>');
   const tm=addDays(TODAY,1),ur=[];
   const put=(x,kind)=>{if(!x.due||x.due>tm)return;ur.push({w:x.due<TODAY?0:x.due===TODAY?1:2,t:x.title,k:kind})};
   if(wsHas("study"))get("hw").items.forEach(x=>{if(!closed(x))put(x,"homework")});
@@ -667,6 +675,7 @@ function rHome(){
 function rComing(ds){const out=[];
   for(let i=1;i<=7;i++){const d=addDays(ds,i);if(d>MAX)break;const pd=parse(d),lab=DOW[pd.getDay()].slice(0,3)+" "+pd.getDate(),b=dayBlocks(d);
     b.all.forEach(e=>out.push({d:d,lab:lab,o:-1,t:e.title,s:"all day"}));
+    exList().forEach(x=>{if(x&&x.date===d&&String(x.name||"").trim())out.push({d:d,lab:lab,o:-2,t:x.name,s:"countdown"})});
     b.blocks.slice().sort((x,y)=>x.a-y.a).forEach(x=>out.push({d:d,lab:lab,o:x.a,t:x.t,s:x.lab}));
     if(wsHas("study"))get("hw").items.forEach(x=>{if(x.due===d&&!closed(x))out.push({d:d,lab:lab,o:1500,t:x.title,s:"homework due"})});
     if(wsHas("work"))wItems("dl").forEach(x=>{if(x.due===d&&!x.done)out.push({d:d,lab:lab,o:1500,t:x.title,s:"deadline"})})}
@@ -685,6 +694,15 @@ function eword(e){return e==null?"Not logged yet":e<=20?"Running on empty":e<=40
 function weekDays(){const a=[];for(let i=0;i<7;i++)a.push(addDays(st.week,i));return a}
 let WVIEW="focus";try{if(localStorage.getItem(LS+"uiWeek")==="hours")WVIEW="hours"}catch(e){}
 const mins=t=>(+t.slice(0,2))*60+(+t.slice(3));
+function repList(){const c=get("core");if(!Array.isArray(c.repeats))c.repeats=[];return c.repeats}
+function exList(){const c=get("core");if(!Array.isArray(c.exams))c.exams=[];return c.exams}
+/* repeating tasks are written into a day's list once, the first time that day (today or later) is opened */
+function applyRepeats(ds){if(ds<TODAY)return;const reps=repList();if(!reps.length)return;const dw=parse(ds).getDay(),r0=dayR(ds),done=Array.isArray(r0.rp)?r0.rp:[];
+  const due=reps.filter(r=>r&&String(r.t||"").trim()&&Array.isArray(r.days)&&r.days.indexOf(dw)>=0&&(!DATE_RE.test(r.from||"")||ds>=r.from)&&(!DATE_RE.test(r.to||"")||ds<=r.to)&&done.indexOf(String(r.id))<0);
+  if(!due.length)return;const w=dayW(ds);w.todo=Array.isArray(w.todo)?w.todo:[];w.rp=done.slice();
+  due.forEach(r=>{const id="r"+String(r.id)+ds.replace(/-/g,"");if(!w.todo.some(t=>t&&(t.id===id||tnorm(t.t)===tnorm(r.t))))w.todo.push({id:id,t:String(r.t).slice(0,300),d:false,r:String(r.id)});w.rp.push(String(r.id))});saveDay(ds)}
+const DATE_RE=/^\d{4}-\d\d-\d\d$/;
+function daysTo(ds){return Math.round((parse(ds)-parse(TODAY))/864e5)}
 function dayBlocks(ds){
   const day=dayR(ds),sc=day.sched||{},gc=day.gc||{},tms=day.times||{},ends=day.ends||{},out=[],all=[],mine={};
   Object.keys(gc).forEach(k=>{mine[String(gc[k])]=1});
@@ -814,6 +832,13 @@ function rBucket(m){
 }
 /* ---------- render: month ---------- */
 function season(m){return m===11||m<2?"Winter":m<5?"Spring":m<8?"Summer":"Autumn"}
+/* what a day holds, as short lines inside its square (wide screens only; phones keep the marks) */
+function calLabels(ds,hw,wd){const L=[];
+  exList().forEach(x=>{if(x&&x.date===ds&&String(x.name||"").trim())L.push(["x",x.name])});
+  if(wsHas("study"))hw.forEach(x=>{if(x.due===ds&&!closed(x))L.push(["h",x.title])});
+  if(wsHas("work"))wd.forEach(x=>{if(x.due===ds&&!x.done)L.push(["w",x.title])});
+  const b=dayBlocks(ds);b.all.forEach(e=>L.push(["e",e.title]));b.blocks.slice().sort((x,y)=>x.a-y.a).forEach(x=>L.push([x.k==="un"?"s":"e",x.t]));
+  if(!L.length)return"";return '<span class="cls">'+L.slice(0,2).map(x=>'<span class="cl '+x[0]+'">'+esc(x[1])+'</span>').join("")+(L.length>2?'<span class="cl more">+'+(L.length-2)+' more</span>':'')+'</span>'}
 function rMonth(){
   const y=+st.month.slice(0,4),m=+st.month.slice(5)-1,first=new Date(y,m,1),n=new Date(y,m+1,0).getDate(),c=cyc();
   $("#monthhead").innerHTML='<h1><span>'+y+'</span>'+MONTHS[m]+'</h1><button class="btn round" data-act="mprev" aria-label="Previous month"'+(st.month<=MIN.slice(0,7)?" disabled":"")+'>‹</button><button class="btn round" data-act="mnext" aria-label="Next month"'+(st.month>=MAX.slice(0,7)?" disabled":"")+'>›</button>';
@@ -821,7 +846,7 @@ function rMonth(){
   for(let i=0;i<first.getDay();i++)h+="<span></span>";
   for(let d=1;d<=n;d++){const ds=st.month+"-"+pad(d),p=phaseOf(ds,c),day=dayR(ds);
     const evs=eventsOn(ds),hasStudy=evs.some(e=>/^(uni|university|classes|study)$/i.test(e.cal)),hasEv=evs.some(e=>!/^(uni|university|classes|study|assignments|homework)$/i.test(e.cal)),hasHw=(wsHas("study")&&hw.some(x=>x.due===ds&&!closed(x)))||evs.some(e=>/^(assignments|homework)$/i.test(e.cal)),hasWk=wsHas("work")&&wd.some(x=>x.due===ds&&!x.done),hasPlan=!!(day.focus||(day.todo&&day.todo.length)||(day.top&&day.top.some(t=>t&&t.t))||(day.sched&&Object.keys(day.sched).some(k=>day.sched[k])));
-    h+='<button data-act="day" data-d="'+ds+'" class="'+(ds===TODAY?"t":"")+(p?" ph ph-"+p.key:"")+'" style="'+(p?"--pc:"+PH[p.key].color+";background:"+PH[p.key].color+";color:"+PH[p.key].fg:"")+'" aria-label="'+MONTHS[m]+" "+d+(p?", "+PH[p.key].name:"")+(hasHw?", homework due":"")+(hasStudy?", classes":"")+'">'+d+'<span class="dots">'+(hasHw?'<i></i>':"")+(hasWk?'<i class="w"></i>':"")+(hasStudy?'<i class="s"></i>':"")+(hasPlan||hasEv?'<i class="p"></i>':"")+'</span></button>'}
+    h+='<button data-act="day" data-d="'+ds+'" class="'+(ds===TODAY?"t":"")+(p?" ph ph-"+p.key:"")+'" style="'+(p?"--pc:"+PH[p.key].color+";background:"+PH[p.key].color+";color:"+PH[p.key].fg:"")+'" aria-label="'+MONTHS[m]+" "+d+(p?", "+PH[p.key].name:"")+(hasHw?", homework due":"")+(hasStudy?", classes":"")+'">'+d+'<span class="dots">'+(hasHw?'<i></i>':"")+(hasWk?'<i class="w"></i>':"")+(hasStudy?'<i class="s"></i>':"")+(hasPlan||hasEv?'<i class="p"></i>':"")+'</span>'+calLabels(ds,hw,wd)+'</button>'}
   h='<div class="cal">'+h+'</div><div class="legend"><span><i class="k"></i>Homework due</span>'+(wsHas("work")?'<span><i class="k w"></i>Work deadline</span>':'')+'<span><i class="k s"></i>Study</span><span><i class="k p"></i>Something planned</span><span><i class="sw" style="background:none;outline:2px solid var(--mango);outline-offset:1px;border:0"></i>Today</span>'+
     (c.starts.length?Object.keys(PH).map(k=>'<span><i class="sw" style="background:'+PH[k].color+'"></i>'+PH[k].name+'</span>').join(""):'<span>Log a period in Body to colour cycle phases</span>')+'</div>';
   $("#cal").innerHTML=h;
@@ -1228,7 +1253,14 @@ function setRange(r){if(r.classList.contains("bare"))return;const p=Math.round((
   w.style.setProperty("--p",p+"%");w.firstChild.textContent=p+"%"}
 function fixRanges(){document.querySelectorAll("input[type=range]").forEach(setRange)}
 document.addEventListener("input",e=>{const r=e.target;if(r&&r.type==="range")setRange(r)});
-function rSet(){const f=$("#setFood");if(f)f.setAttribute("aria-checked",get("core").foodOn?"true":"false");const m=wsMode();document.querySelectorAll("#setWs button").forEach(b=>b.classList.toggle("on",b.dataset.v===m))}
+function rSetMore(){
+  const a=document.activeElement,busy=id=>a&&a.closest&&a.closest(id)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=="checkbox";
+  if(!busy("#setEx"))$("#setEx").innerHTML=exList().map(x=>{const id=esc(String(x.id));return '<div class="srow"><input class="field" data-in="exName" data-id="'+id+'" value="'+esc(x.name||"")+'" aria-label="What it counts down to"><input class="field dt" type="date" data-in="exDate" data-id="'+id+'" min="'+MIN+'" max="'+MAX+'" value="'+(DATE_RE.test(x.date||"")?x.date:"")+'" aria-label="Date"><button class="x" data-act="exDel" data-id="'+id+'" aria-label="Remove">×</button></div>'}).join("")+
+    '<form class="srow" data-form="exam"><input class="field" id="exNew" name="n" placeholder="exam, trip, deadline…" maxlength="60" autocomplete="off"><input class="field dt" type="date" name="d" min="'+MIN+'" max="'+MAX+'" aria-label="Date"><button class="btn">Add</button></form><p class="small" style="margin:6px 0 0">Shown on Home as “12 days” until the date passes.</p>';
+  if(!busy("#setRep"))$("#setRep").innerHTML=repList().map(r=>{const id=esc(String(r.id)),ds=Array.isArray(r.days)?r.days:[];return '<div class="sblock"><div class="srow"><input class="field" data-in="repText" data-id="'+id+'" value="'+esc(r.t||"")+'" aria-label="Task"><button class="x" data-act="repDel" data-id="'+id+'" aria-label="Remove">×</button></div><div class="wdays" role="group" aria-label="Days it repeats on">'+DOW.map((n,i)=>'<button class="tg'+(ds.indexOf(i)>=0?" on":"")+'" data-act="repDay" data-id="'+id+'" data-v="'+i+'" aria-pressed="'+(ds.indexOf(i)>=0)+'" aria-label="'+n+'">'+n[0]+'</button>').join("")+'</div><div class="srow sm"><label class="small">from <input class="field dt" type="date" data-in="repFrom" data-id="'+id+'" value="'+(DATE_RE.test(r.from||"")?r.from:"")+'"></label><label class="small">to <input class="field dt" type="date" data-in="repTo" data-id="'+id+'" value="'+(DATE_RE.test(r.to||"")?r.to:"")+'"></label></div></div>'}).join("")+
+    '<form class="srow" data-form="repeat"><input class="field" id="repNew" name="t" placeholder="e.g. anki" maxlength="120" autocomplete="off"><button class="btn">Add</button></form><p class="small" style="margin:6px 0 0">New ones start on weekdays; tap the letters to change the days. Dates are optional. The task appears in the to-do list of each matching day.</p>';
+}
+function rSet(){rSetMore();const f=$("#setFood");if(f)f.setAttribute("aria-checked",get("core").foodOn?"true":"false");const m=wsMode();document.querySelectorAll("#setWs button").forEach(b=>b.classList.toggle("on",b.dataset.v===m))}
 function render(){applyTheme();rSet();rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
 
 /* ---------- link titles: asks YouTube / Spotify for the title and cover ---------- */
@@ -1315,12 +1347,16 @@ document.addEventListener("click",e=>{
     case"day":st.date=clamp(el.dataset.d);st.week=weekStart(st.date);st.month=st.date.slice(0,7);render();go("today");window.scrollTo(0,0);return;
     case"top":{day=dayW(st.date);day.top=day.top||[];const i=+el.dataset.i;day.top[i]=day.top[i]||{t:"",d:false};day.top[i].d=el.checked;for(let k=0;k<3;k++)day.top[k]=day.top[k]||{t:"",d:false};saveDay(st.date);break}
     case"todo":day=dayW(st.date);(day.todo||[]).forEach(t=>{if(t.id===id)t.d=el.checked});saveDay(st.date);break;
+    case"cdOpen":st.cdOpen=true;rToday();{const n=$("#cdNew");if(n)n.focus()}return;
     case"goDay":go("today");window.scrollTo(0,0);return;
     case"dayMore":st.dayMore=!$("#v-today").classList.contains("more");rToday();return;
     case"todoPri":day=dayW(st.date);(day.todo||[]).forEach(t=>{if(t.id===id){const n={0:1,1:2,2:3,3:0}[PRI[t.p]?t.p:0];if(n)t.p=n;else delete t.p}});saveDay(st.date);break;
     case"carryMove":carryTake(el.dataset.d,el.dataset.k,id,true);break;
     case"carryDrop":carryTake(el.dataset.d,el.dataset.k,id,false);break;
     case"carryAll":carried().forEach(x=>carryTake(x.d,x.k,x.id,true));break;
+    case"exDel":core.exams=exList().filter(x=>String(x.id)!==id);touch("core");break;
+    case"repDel":core.repeats=repList().filter(x=>String(x.id)!==id);touch("core");break;
+    case"repDay":{const r=repList().filter(x=>String(x.id)===id)[0],n=+el.dataset.v;if(r){r.days=Array.isArray(r.days)?r.days:[];const i=r.days.indexOf(n);if(i>=0)r.days.splice(i,1);else r.days.push(n);r.days.sort();touch("core")}break}
     case"shopDone":shopItems().forEach(x=>{if(String(x.id)===id)x.d=el.checked});touch("core");break;
     case"shopDel":core.shop=shopItems().filter(x=>String(x.id)!==id);touch("core");break;
     case"shopClear":core.shop=shopItems().filter(x=>!x.d);touch("core");break;
@@ -1451,6 +1487,11 @@ document.addEventListener("input",e=>{
     case"sleepT":{const k=el.dataset.k==="w"?"w":"b";day=dayW(TODAY);day.sleep=day.sleep&&typeof day.sleep==="object"?day.sleep:{};if(okT(v))day.sleep[k]=v;else delete day.sleep[k];if(!day.sleep.b&&!day.sleep.w)delete day.sleep;saveDay(TODAY);rSleep();break}
     case"wdTime":wItems("dl").forEach(x=>{if(String(x.id)===el.dataset.id)x.time=okT(v)?v:""});touch("work");break;
     case"meal":{const d=el.dataset.d,kk=el.dataset.k==="d"?"d":"l";day=dayW(d);day.meal=day.meal&&typeof day.meal==="object"?day.meal:{};if(v)day.meal[kk]=v.slice(0,120);else delete day.meal[kk];saveDay(d);break}
+    case"exName":exList().forEach(x=>{if(String(x.id)===el.dataset.id)x.name=v.slice(0,60)});touch("core");break;
+    case"exDate":exList().forEach(x=>{if(String(x.id)===el.dataset.id)x.date=DATE_RE.test(v)?v:""});touch("core");break;
+    case"repText":repList().forEach(x=>{if(String(x.id)===el.dataset.id)x.t=v.slice(0,120)});touch("core");break;
+    case"repFrom":repList().forEach(x=>{if(String(x.id)===el.dataset.id)x.from=DATE_RE.test(v)?v:""});touch("core");break;
+    case"repTo":repList().forEach(x=>{if(String(x.id)===el.dataset.id)x.to=DATE_RE.test(v)?v:""});touch("core");break;
     case"shopText":shopItems().forEach(x=>{if(String(x.id)===el.dataset.id)x.t=v.slice(0,120)});touch("core");break;
     case"wtText":wItems("tasks").forEach(x=>{if(String(x.id)===el.dataset.id)x.t=v.slice(0,300)});touch("work");break;
     case"hwTime":get("hw").items.forEach(x=>{if(x.id===el.dataset.id)x.time=okT(v)?v:""});touch("hw");break;
@@ -1463,6 +1504,8 @@ document.addEventListener("submit",e=>{
   const f=e.target.closest("[data-form]");if(!f)return;e.preventDefault();
   const val=n=>(f.elements[n]?f.elements[n].value:"").trim(),core=get("core");let refocus=null;
   switch(f.dataset.form){
+    case"exam":{const n=val("n").slice(0,60),d=val("d");if(!n||!DATE_RE.test(d))return;st.cdOpen=false;exList().push({id:uid6(),name:n,date:d});touch("core");if(document.activeElement)document.activeElement.blur();refocus="#exNew";break}
+    case"repeat":{const t=val("t").slice(0,120);if(!t)return;repList().push({id:uid6(),t:t,days:[1,2,3,4,5],from:"",to:""});touch("core");if(document.activeElement)document.activeElement.blur();refocus="#repNew";break}
     case"shop":{if(!val("t"))return;shopItems().push({id:uid6(),t:val("t").slice(0,120),d:false});touch("core");refocus="#shopNew";break}
     case"gclient":{const v=val("id");if(!/\.apps\.googleusercontent\.com$/.test(v)){toast("That doesn’t look like a client ID. It ends with .apps.googleusercontent.com");return}lsSet(LS+"gclient",v);break}
     case"todo":{if(!val("t"))return;const day=dayW(st.date);(day.todo=day.todo||[]).push({id:uid6(),t:val("t"),d:false});saveDay(st.date);refocus="#todoNew";break}
