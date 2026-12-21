@@ -598,8 +598,9 @@ function migTop(ds){const r=dayR(ds);if(!(r.top||[]).some(t=>t&&String(t.t||"").
 function rToday(){
   migTop(st.date);applyRepeats(st.date);
   const ds=st.date,d=parse(ds),day=dayR(ds),p=phaseOf(ds);
-  const home=!!st.home,more=st.dayMore===undefined?ds!==TODAY:!!st.dayMore;$("#v-today").classList.toggle("more",more);
-  const mb=$("#dayMoreBtn");if(mb){mb.setAttribute("aria-expanded",more?"true":"false");mb.textContent=more?"Show only the hours":"Tasks, energy and food for this day"}
+  const home=!!st.home,more=ds===TODAY?false:(st.dayMore===undefined?true:!!st.dayMore);$("#v-today").classList.toggle("more",more);
+  /* today's tasks, energy and food live on Home; in Plan the day shows only its hours. Other days still open theirs here, there is no other way to them */
+  const mb=$("#dayMoreBtn");if(mb){mb.parentElement.hidden=ds===TODAY;mb.setAttribute("aria-expanded",more?"true":"false");mb.textContent=more?"Show only the hours":"Tasks, energy and food for this day"}
   $("#planEy").textContent=home?"Today\u2019s tasks":more?(ds===TODAY?"Today\u2019s plan":"Plan for the day"):"Day by the hour";
   if(home){const hr=new Date().getHours();$("#dayhead").innerHTML='<h1><span>'+esc(DOW[d.getDay()]+", "+MONTHS[d.getMonth()]+" "+d.getDate())+'</span>'+(hr<5?"Good night":hr<12?"Good morning":hr<18?"Good afternoon":"Good evening")+'</h1>'+(p?'<p class="phline"><a href="#body">'+PH[p.key].name+' · day '+p.day+'</a> · '+esc(String(PH[p.key].now).split(". ")[0].replace(/\.$/,"")+".")+'</p>':'')}
   else $("#dayhead").innerHTML='<h1><span>'+(ds===TODAY?"Today":DOW[d.getDay()])+'</span>'+esc((ds===TODAY?DOW[d.getDay()]+", ":"")+MONTHS[d.getMonth()]+" "+d.getDate()+(d.getFullYear()!==new Date().getFullYear()?", "+d.getFullYear():""))+'</h1>'+
