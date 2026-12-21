@@ -416,7 +416,7 @@ function sanitizeDoc(k,d){
     d.playlists=(Array.isArray(d.playlists)?d.playlists:[]).filter(x=>x&&typeof x==="object"&&/^https:\/\/\S+$/.test(x.url));d.playlists.forEach(x=>{x.name=String(x.name||"")});
     d.shop=(Array.isArray(d.shop)?d.shop:[]).filter(x=>x&&typeof x==="object").slice(0,300);d.shop.forEach(x=>{x.t=String(x.t||"").slice(0,120);x.d=!!x.d});
     ["repeats","exams"].forEach(n=>{d[n]=(Array.isArray(d[n])?d[n]:[]).filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).slice(0,60)});
-    d.exams.forEach(x=>{x.name=String(x.name||"").slice(0,60);x.date=DATE.test(x.date)?x.date:""});
+    d.exams.forEach(x=>{x.name=String(x.name||"").slice(0,60);x.date=DATE.test(x.date)?x.date:"";x.course=String(x.course||"").slice(0,60);x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:"";x.where=String(x.where||"").slice(0,80);x.about=String(x.about||"").slice(0,2000);x.weight=Math.max(0,Math.min(100,+x.weight||0));x.read=(Array.isArray(x.read)?x.read:[]).filter(r=>r&&typeof r==="object").slice(0,80);x.read.forEach(r=>{r.t=String(r.t||"").slice(0,200);r.d=!!r.d})});
     d.repeats.forEach(x=>{x.t=String(x.t||"").slice(0,120);x.days=(Array.isArray(x.days)?x.days:[]).map(n=>+n).filter(n=>n>=0&&n<=6&&n===Math.floor(n));x.from=DATE.test(x.from)?x.from:"";x.to=DATE.test(x.to)?x.to:""});
     if(!d.bucket||typeof d.bucket!=="object"||Array.isArray(d.bucket))d.bucket={};d.timerMin=+d.timerMin||25;d.focusText=String(d.focusText||"")}
   if(k.indexOf("m-")===0){if(!d.days||typeof d.days!=="object"||Array.isArray(d.days))d.days={};Object.keys(d.days).forEach(x=>{if(!/^\d\d$/.test(x)||!d.days[x]||typeof d.days[x]!=="object")delete d.days[x]})}
@@ -568,7 +568,7 @@ function dayTick(){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)dayTick()});
 setInterval(dayTick,60000);
-const VIEWS=["home","today","week","month","habits","focus","study","body"],PLANV=["today","week","month"];
+const VIEWS=["home","today","week","month","habits","focus","study","body","exam"],PLANV=["today","week","month"];
 function route(){
   const h=(location.hash||"").slice(1),v=VIEWS.indexOf(h)>=0?h:"home";
   /* Home and Plan > Day share one section: Home is always today and hides the hour list, Day leads with it */
@@ -576,7 +576,8 @@ function route(){
   const was=st.home;st.home=v==="home";const sec=$("#v-today");sec.classList.toggle("ishome",st.home);sec.classList.toggle("isday",!st.home);
   if(st.home&&st.date!==clamp(TODAY)){st.date=clamp(TODAY);st.week=weekStart(st.date);st.month=st.date.slice(0,7);if(mem.core)render()}
   else if(was!==st.home&&mem.core&&(v==="home"||v==="today"))rToday();
-  const g=PLANV.indexOf(v)>=0?"plan":v;
+  const g=PLANV.indexOf(v)>=0?"plan":v==="exam"?"home":v;
+  if(v==="exam"&&mem.core)rExam();
   document.querySelectorAll("nav a").forEach(a=>{a.classList.toggle("on",a.dataset.g===g);if(a.dataset.g==="plan"&&g==="plan")a.setAttribute("href","#"+v)});
   if(typeof wsNav==="function"&&mem.core)wsNav();
   const sg=$("#planseg");sg.hidden=g!=="plan";sg.querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+v));
@@ -664,7 +665,7 @@ function rHome(){
   const first=cur||nx[0],then=cur?nx[0]:nx[1];
   $("#nextUp").innerHTML=first?'<button class="nx" data-act="goDay"><b>'+(cur?"now":esc(first.lab))+'</b><span>'+esc(first.t)+'</span><small>'+(then?"then "+esc(then.lab)+" "+esc(then.t)+" · ":"")+'open Plan</small></button>':'<button class="nx" data-act="goDay"><span>'+(bl.length?"Nothing else on the schedule today.":"Nothing on the schedule today.")+'</span><small>open Plan</small></button>';
   const ex=exList().filter(x=>x&&DATE_RE.test(x.date||"")&&x.date>=TODAY&&String(x.name||"").trim()).slice().sort((a,b)=>a.date<b.date?-1:1).slice(0,4),cd=$("#cdRow"),ca=document.activeElement;cd.hidden=false;
-  if(!(ca&&ca.closest&&ca.closest("#cdRow")&&ca.tagName==="INPUT"))cd.innerHTML=ex.map(x=>{const n=daysTo(x.date),pd=parse(x.date);return '<div class="cd"><b>'+(n===0?"today":n===1?"tomorrow":n+" days")+'</b><span>'+esc(x.name)+'</span><small>'+esc(DOW[pd.getDay()].slice(0,3)+", "+MONTHS[pd.getMonth()].slice(0,3)+" "+pd.getDate())+'</small><button class="x" data-act="exDel" data-id="'+esc(String(x.id))+'" aria-label="Remove this countdown">×</button></div>'}).join("")+
+  if(!(ca&&ca.closest&&ca.closest("#cdRow")&&ca.tagName==="INPUT"))cd.innerHTML=ex.map(x=>{const n=daysTo(x.date),pd=parse(x.date);const rd=Array.isArray(x.read)?x.read:[];return '<div class="cd"><button class="cdo" data-act="exOpen" data-id="'+esc(String(x.id))+'" aria-label="Open '+esc(x.name)+'"><b>'+(n===0?"today":n===1?"tomorrow":n+" days")+'</b><span>'+esc(x.name)+'</span><small>'+esc(DOW[pd.getDay()].slice(0,3)+", "+MONTHS[pd.getMonth()].slice(0,3)+" "+pd.getDate()+(okT(x.time)?" · "+fmtT(x.time):"")+(rd.length?" · read "+rd.filter(r=>r.d).length+"/"+rd.length:""))+'</small></button><button class="x" data-act="exDel" data-id="'+esc(String(x.id))+'" aria-label="Remove this countdown">×</button></div>'}).join("")+
     (ex.length&&!st.cdOpen?'<button class="cd cdadd cdbtn" data-act="cdOpen"><b>+ countdown</b></button>':'<form class="cd cdadd" data-form="exam"><b>'+(ex.length?"+ countdown":"Exam or trip coming up?")+'</b><input class="field" id="cdNew" name="n" placeholder="what is it" maxlength="60" autocomplete="off" aria-label="What to count down to"><div class="srow" style="margin-top:0"><input class="field" type="date" name="d" min="'+MIN+'" max="'+MAX+'" aria-label="Date"><button class="btn">Add</button></div></form>');
   const tm=addDays(TODAY,1),ur=[];
   const put=(x,kind)=>{if(!x.due||x.due>tm)return;ur.push({w:x.due<TODAY?0:x.due===TODAY?1:2,t:x.title,k:kind})};
@@ -702,6 +703,35 @@ function applyRepeats(ds){if(ds<TODAY)return;const reps=repList();if(!reps.lengt
   if(!due.length)return;const w=dayW(ds);w.todo=Array.isArray(w.todo)?w.todo:[];w.rp=done.slice();
   due.forEach(r=>{const id="r"+String(r.id)+ds.replace(/-/g,"");if(!w.todo.some(t=>t&&(t.id===id||tnorm(t.t)===tnorm(r.t))))w.todo.push({id:id,t:String(r.t).slice(0,300),d:false,r:String(r.id)});w.rp.push(String(r.id))});saveDay(ds)}
 const DATE_RE=/^\d{4}-\d\d-\d\d$/;
+/* an exam (or any countdown) has its own page; its grade lives in Grades, under the id "ex"+its id, so both places show the same number */
+function exOne(id){return exList().filter(x=>String(x.id)===String(id))[0]||null}
+function exGradeOf(x){return get("grades").items.filter(g=>g.id==="ex"+x.id)[0]||null}
+function exSyncGrade(x,score,weight){const g=get("grades"),id="ex"+x.id,cur=g.items.filter(i=>i.id===id)[0],c=String(x.course||"").trim();
+  if(score===null||!c){if(cur){g.items=g.items.filter(i=>i.id!==id);touch("grades")}return}
+  const it=cur||{id:id};it.course=c;it.title=String(x.name||"Exam").slice(0,80);it.score=Math.max(0,Math.min(100,score));it.weight=isFinite(weight)?Math.max(0,Math.min(100,weight)):(cur?+cur.weight||0:0);
+  if(!cur)g.items.push(it);touch("grades")}
+function courseNames(){const s={};get("grades").items.forEach(x=>{if(x.course)s[x.course]=1});Object.keys(get("grades").courses||{}).forEach(c=>{s[c]=1});get("hw").items.forEach(x=>{if(x.course)s[x.course]=1});exList().forEach(x=>{if(x&&x.course)s[x.course]=1});return Object.keys(s).sort((a,b)=>a.localeCompare(b))}
+function rExam(){
+  const box=$("#exambody");if(!box)return;const x=st.exam?exOne(st.exam):null;
+  if(!x){box.innerHTML="";$("#examhead").innerHTML="";if(location.hash==="#exam")go("home");return}
+  const a=document.activeElement;if(a&&a.closest&&a.closest("#v-exam")&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=="checkbox")return;
+  const n=DATE_RE.test(x.date||"")?daysTo(x.date):null,gr=exGradeOf(x),cs=courseNames(),rd=Array.isArray(x.read)?x.read:[],dn=rd.filter(r=>r.d).length,id=esc(String(x.id));
+  $("#examhead").innerHTML='<h1><span>'+(n===null?"No date yet":n<0?"Done · "+(-n)+" day"+(n===-1?"":"s")+" ago":n===0?"Today":n===1?"Tomorrow":"In "+n+" days")+'</span>'+esc(x.name||"Exam")+'</h1><a class="btn" href="#home" style="text-decoration:none;color:inherit">‹ Home</a>';
+  box.innerHTML=
+   '<div class="card c6 k4"><p class="eyebrow">The basics</p>'+
+    '<label class="exl">Name<input class="field" data-in="exName" data-id="'+id+'" value="'+esc(x.name||"")+'" maxlength="60"></label>'+
+    '<label class="exl">Course<select class="field" data-in="exCourse" data-id="'+id+'"><option value="">no course (a trip, a deadline…)</option>'+cs.map(c=>'<option'+(c===x.course?" selected":"")+'>'+esc(c)+'</option>').join("")+'</select></label>'+
+    '<label class="exl">or a new course<input class="field" data-in="exCourseNew" data-id="'+id+'" placeholder="type a course that isn’t in the list" maxlength="60" autocomplete="off"></label>'+
+    '<div class="exrow"><label class="exl">Date<input class="field" type="date" data-in="exDate" data-id="'+id+'" min="'+MIN+'" max="'+MAX+'" value="'+(DATE_RE.test(x.date||"")?x.date:"")+'"></label><label class="exl">Time<input class="field" type="time" data-in="exTime" data-id="'+id+'" value="'+(okT(x.time)?x.time:"")+'"></label></div>'+
+    '<label class="exl">Where<input class="field" data-in="exWhere" data-id="'+id+'" value="'+esc(x.where||"")+'" maxlength="80" placeholder="room, building, link"></label></div>'+
+   '<div class="card c6 k6"><p class="eyebrow">What’s on it</p><textarea class="field exta" data-in="exAbout" data-id="'+id+'" maxlength="2000" placeholder="topics, chapters, format, what you’re allowed to bring">'+esc(x.about||"")+'</textarea></div>'+
+   '<div class="card c6 k1"><p class="eyebrow">To read and prepare <span class="sp">'+(rd.length?dn+" of "+rd.length:"")+'</span></p>'+
+    rd.map(r=>{const ri=esc(String(r.id));return '<div class="row"><input type="checkbox" class="check" data-act="exReadDone" data-id="'+id+'" data-x="'+ri+'" aria-label="Done"'+(r.d?" checked":"")+'><input class="line'+(r.d?" done":"")+'" data-in="exReadText" data-id="'+id+'" data-x="'+ri+'" value="'+esc(r.t||"")+'"><button class="x" data-act="exReadDel" data-id="'+id+'" data-x="'+ri+'" aria-label="Remove">×</button></div>'}).join("")+
+    '<form class="addrow" data-form="exRead" data-id="'+id+'"><input class="field" id="exReadNew" name="t" placeholder="+ a chapter, an article, a problem set" maxlength="200" autocomplete="off"><button class="btn">Add</button></form></div>'+
+   '<div class="card c6 k5"><p class="eyebrow">Result</p>'+
+    '<div class="exrow"><label class="exl">Grade, 0–100<input class="field" type="number" min="0" max="100" step="0.1" inputmode="decimal" data-in="exScore" data-id="'+id+'" value="'+(gr?esc(String(gr.score)):"")+'" placeholder="after the exam"></label><label class="exl">Weight in the course, %<input class="field" type="number" min="0" max="100" step="1" inputmode="numeric" data-in="exWeight" data-id="'+id+'" value="'+(gr&&gr.weight?esc(String(gr.weight)):(x.weight?esc(String(x.weight)):""))+'" placeholder="optional"></label></div>'+
+    '<p class="small" style="margin:10px 0 0">'+(String(x.course||"").trim()?(gr?'Saved in Grades under <b>'+esc(x.course)+'</b>. Change it here or there, it is the same number.':'Write the grade here and it appears in Grades under <b>'+esc(x.course)+'</b>.'):'Pick a course above and the grade will be saved to Grades.')+' <a href="#study" style="color:inherit">Open Grades</a></p>'+
+    '<div class="addrow" style="margin-top:14px"><button class="btn" data-act="exDel" data-id="'+id+'" data-back="1">Delete this countdown</button></div></div>'}
 function daysTo(ds){return Math.round((parse(ds)-parse(TODAY))/864e5)}
 function dayBlocks(ds){
   const day=dayR(ds),sc=day.sched||{},gc=day.gc||{},tms=day.times||{},ends=day.ends||{},out=[],all=[],mine={};
@@ -1261,7 +1291,7 @@ function rSetMore(){
     '<form class="srow" data-form="repeat"><input class="field" id="repNew" name="t" placeholder="e.g. anki" maxlength="120" autocomplete="off"><button class="btn">Add</button></form><p class="small" style="margin:6px 0 0">New ones start on weekdays; tap the letters to change the days. Dates are optional. The task appears in the to-do list of each matching day.</p>';
 }
 function rSet(){rSetMore();const f=$("#setFood");if(f)f.setAttribute("aria-checked",get("core").foodOn?"true":"false");const m=wsMode();document.querySelectorAll("#setWs button").forEach(b=>b.classList.toggle("on",b.dataset.v===m))}
-function render(){applyTheme();rSet();rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
+function render(){applyTheme();rSet();rExam();rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
 
 /* ---------- link titles: asks YouTube / Spotify for the title and cover ---------- */
 const titleTried={};
@@ -1354,7 +1384,10 @@ document.addEventListener("click",e=>{
     case"carryMove":carryTake(el.dataset.d,el.dataset.k,id,true);break;
     case"carryDrop":carryTake(el.dataset.d,el.dataset.k,id,false);break;
     case"carryAll":carried().forEach(x=>carryTake(x.d,x.k,x.id,true));break;
-    case"exDel":core.exams=exList().filter(x=>String(x.id)!==id);touch("core");break;
+    case"exDel":{const x=exOne(id);if(x)exSyncGrade(x,null);core.exams=exList().filter(x=>String(x.id)!==id);touch("core");if(el.dataset.back){st.exam=null;go("home")}break}
+    case"exOpen":st.exam=id;st.cdOpen=false;rExam();go("exam");window.scrollTo(0,0);return;
+    case"exReadDone":{const x=exOne(id);if(x){(x.read||[]).forEach(r=>{if(String(r.id)===el.dataset.x)r.d=el.checked});touch("core")}break}
+    case"exReadDel":{const x=exOne(id);if(x){x.read=(x.read||[]).filter(r=>String(r.id)!==el.dataset.x);touch("core")}break}
     case"repDel":core.repeats=repList().filter(x=>String(x.id)!==id);touch("core");break;
     case"repDay":{const r=repList().filter(x=>String(x.id)===id)[0],n=+el.dataset.v;if(r){r.days=Array.isArray(r.days)?r.days:[];const i=r.days.indexOf(n);if(i>=0)r.days.splice(i,1);else r.days.push(n);r.days.sort();touch("core")}break}
     case"shopDone":shopItems().forEach(x=>{if(String(x.id)===id)x.d=el.checked});touch("core");break;
@@ -1487,7 +1520,13 @@ document.addEventListener("input",e=>{
     case"sleepT":{const k=el.dataset.k==="w"?"w":"b";day=dayW(TODAY);day.sleep=day.sleep&&typeof day.sleep==="object"?day.sleep:{};if(okT(v))day.sleep[k]=v;else delete day.sleep[k];if(!day.sleep.b&&!day.sleep.w)delete day.sleep;saveDay(TODAY);rSleep();break}
     case"wdTime":wItems("dl").forEach(x=>{if(String(x.id)===el.dataset.id)x.time=okT(v)?v:""});touch("work");break;
     case"meal":{const d=el.dataset.d,kk=el.dataset.k==="d"?"d":"l";day=dayW(d);day.meal=day.meal&&typeof day.meal==="object"?day.meal:{};if(v)day.meal[kk]=v.slice(0,120);else delete day.meal[kk];saveDay(d);break}
-    case"exName":exList().forEach(x=>{if(String(x.id)===el.dataset.id)x.name=v.slice(0,60)});touch("core");break;
+    case"exName":{const x=exOne(el.dataset.id);if(x){x.name=v.slice(0,60);touch("core");const g=exGradeOf(x);if(g){g.title=x.name;touch("grades")}}break}
+    case"exCourse":case"exCourseNew":{const x=exOne(el.dataset.id);if(!x)break;if(el.dataset.in==="exCourseNew"&&!v)break;const g=exGradeOf(x);x.course=v.slice(0,60);touch("core");if(g){if(x.course){g.course=x.course;touch("grades")}else exSyncGrade(x,null)}if(el.dataset.in==="exCourse"){el.blur();requestRender()}break}
+    case"exTime":{const x=exOne(el.dataset.id);if(x){x.time=okT(v)?v:"";touch("core")}break}
+    case"exWhere":{const x=exOne(el.dataset.id);if(x){x.where=v.slice(0,80);touch("core")}break}
+    case"exAbout":{const x=exOne(el.dataset.id);if(x){x.about=String(el.value).slice(0,2000);touch("core")}break}
+    case"exReadText":{const x=exOne(el.dataset.id);if(x){(x.read||[]).forEach(r=>{if(String(r.id)===el.dataset.x)r.t=v.slice(0,200)});touch("core")}break}
+    case"exScore":case"exWeight":{const x=exOne(el.dataset.id);if(!x)break;const sc=document.querySelector('#v-exam [data-in=exScore]'),we=document.querySelector('#v-exam [data-in=exWeight]'),s=sc?parseFloat(sc.value):NaN,w=we?parseFloat(we.value):NaN;x.weight=isFinite(w)?Math.max(0,Math.min(100,w)):0;touch("core");exSyncGrade(x,isFinite(s)?s:null,isFinite(w)?w:0);break}
     case"exDate":exList().forEach(x=>{if(String(x.id)===el.dataset.id)x.date=DATE_RE.test(v)?v:""});touch("core");break;
     case"repText":repList().forEach(x=>{if(String(x.id)===el.dataset.id)x.t=v.slice(0,120)});touch("core");break;
     case"repFrom":repList().forEach(x=>{if(String(x.id)===el.dataset.id)x.from=DATE_RE.test(v)?v:""});touch("core");break;
@@ -1504,7 +1543,8 @@ document.addEventListener("submit",e=>{
   const f=e.target.closest("[data-form]");if(!f)return;e.preventDefault();
   const val=n=>(f.elements[n]?f.elements[n].value:"").trim(),core=get("core");let refocus=null;
   switch(f.dataset.form){
-    case"exam":{const n=val("n").slice(0,60),d=val("d");if(!n||!DATE_RE.test(d))return;st.cdOpen=false;exList().push({id:uid6(),name:n,date:d});touch("core");if(document.activeElement)document.activeElement.blur();refocus="#exNew";break}
+    case"exRead":{const x=exOne(f.dataset.id),t=val("t").slice(0,200);if(!x||!t)return;x.read=Array.isArray(x.read)?x.read:[];x.read.push({id:uid6(),t:t,d:false});touch("core");if(document.activeElement)document.activeElement.blur();refocus="#exReadNew";break}
+    case"exam":{const n=val("n").slice(0,60),d=val("d");if(!n||!DATE_RE.test(d))return;st.cdOpen=false;const nid=uid6();if(f.closest("#cdRow"))st.examNew=nid;exList().push({id:nid,name:n,date:d});touch("core");if(document.activeElement)document.activeElement.blur();refocus="#exNew";break}
     case"repeat":{const t=val("t").slice(0,120);if(!t)return;repList().push({id:uid6(),t:t,days:[1,2,3,4,5],from:"",to:""});touch("core");if(document.activeElement)document.activeElement.blur();refocus="#repNew";break}
     case"shop":{if(!val("t"))return;shopItems().push({id:uid6(),t:val("t").slice(0,120),d:false});touch("core");refocus="#shopNew";break}
     case"gclient":{const v=val("id");if(!/\.apps\.googleusercontent\.com$/.test(v)){toast("That doesn’t look like a client ID. It ends with .apps.googleusercontent.com");return}lsSet(LS+"gclient",v);break}
@@ -1525,6 +1565,7 @@ document.addEventListener("submit",e=>{
     case"playlist":{const u=val("url");if(!/^https:\/\/\S+$/.test(u)){$("#plErr").hidden=false;return}const it={id:uid6(),name:val("name"),url:u};(core.playlists=core.playlists||[]).push(it);touch("core");fetchTitle(it.id,u);break}
   }
   pendingRender=false;render();
+  if(st.examNew){st.exam=st.examNew;st.examNew=null;rExam();go("exam");window.scrollTo(0,0);return}
   if(refocus){const r=$(refocus);if(r)r.focus()}
 });
 

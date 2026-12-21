@@ -161,7 +161,10 @@ footer.ok i{background:var(--green)}
 .nextc{padding-top:14px;padding-bottom:14px}
 .cds{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .cd{border:1px solid var(--line);border-radius:18px;padding:12px 16px;background:rgba(255,255,255,.55);display:flex;flex-direction:column;gap:2px;min-width:0}
-.cd{position:relative}.cd>.x{position:absolute;top:6px;right:6px;opacity:.6}.cdadd{border-style:dashed;gap:6px}.cdbtn{cursor:pointer;color:inherit;font:inherit;text-align:left;justify-content:center;opacity:.8}.cdadd b{font-size:15px!important;letter-spacing:0!important}.cdadd .field{padding:7px 10px;font-size:13px;min-width:0}
+.cd{position:relative}.cdo{display:flex;flex-direction:column;gap:2px;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;min-width:0;width:100%}
+.exl{display:block;font:700 11px var(--head);letter-spacing:.1em;text-transform:uppercase;margin-top:12px}.exl .field{display:block;width:100%;box-sizing:border-box;margin-top:5px;font:400 15px Arial,sans-serif;letter-spacing:0;text-transform:none;min-width:0}
+.exrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.exta{display:block;width:100%;box-sizing:border-box;min-height:190px;resize:vertical;line-height:1.45}
+@media(max-width:760px){#exambody .c6{grid-column:1/-1}}.cd>.x{position:absolute;top:6px;right:6px;opacity:.6}.cdadd{border-style:dashed;gap:6px}.cdbtn{cursor:pointer;color:inherit;font:inherit;text-align:left;justify-content:center;opacity:.8}.cdadd b{font-size:15px!important;letter-spacing:0!important}.cdadd .field{padding:7px 10px;font-size:13px;min-width:0}
 .cd b{font:800 26px/1.05 var(--head);letter-spacing:-.02em}.cd span{font-weight:700;font-size:14px;overflow-wrap:anywhere}.cd small{opacity:.75;font-size:12px}
 html[data-theme=dark] .cd,html[data-theme=aura] .cd{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3);color:#fff}
 .srow{display:flex;gap:6px;align-items:center;margin-top:6px;min-width:0}.srow .field{flex:1;min-width:0;padding:8px 10px;font-size:13px}
@@ -176,6 +179,10 @@ html[data-theme=dark] .cd,html[data-theme=aura] .cd{background:rgba(255,255,255,
 .nx{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .nx b{font:800 22px var(--head)}.nx span{font-size:15px;min-width:0;overflow-wrap:anywhere}.nx small{margin-left:auto;opacity:.85;font-size:12.5px}
 .duenow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 18px;border-radius:18px;background:#E5484D;color:#fff;font-size:14px}
+.duenow{background:linear-gradient(120deg,#E5484D 0%,#F3619C 100%);border:1px solid rgba(255,255,255,.35)}
+html[data-theme=aura] .duenow{border-radius:26px;padding:16px 22px;background:radial-gradient(75% 160% at 82% 30%,rgba(98,84,232,.9) 0,rgba(98,84,232,.35) 45%,transparent 72%),radial-gradient(60% 140% at 8% 90%,rgba(243,97,156,.7) 0,transparent 65%),linear-gradient(135deg,#D8463B,#B93462);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 26px rgba(0,0,0,.3)}
+html[data-theme=dark] .duenow,html[data-theme=glass] .duenow{border-radius:24px;padding:15px 20px;background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.03) 45%,rgba(255,255,255,.1)),rgba(229,72,77,.55);border:1px solid rgba(255,140,145,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+html[data-theme=glass] .duenow{color:#fff}
 .duenow b{font:800 11px var(--head);letter-spacing:.14em;text-transform:uppercase}
 .duenow a{color:#fff;text-decoration:underline;text-underline-offset:3px}
 .phline{flex:1 1 100%;margin:6px 0 0;font-size:14px;opacity:.9}.phline a{color:inherit;font-weight:700}
@@ -288,6 +295,10 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
 .dot.on{background:var(--green);border-color:var(--green)}
 .sport .dot.on{background:var(--ink2);border-color:transparent}
 </style>
+<section class="view" id="v-exam">
+  <div class="pagehead" id="examhead"></div>
+  <div class="grid" id="exambody"></div>
+</section>
 <section class="view" id="v-week">
   <div class="pagehead" id="weekhead"></div>
   <div class="grid">
@@ -756,7 +767,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 4.3</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 4.31</p>
 
 </div>
 
