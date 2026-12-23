@@ -14,7 +14,7 @@ Live app: https://mffeldman2.github.io/planner/
   - **Month**: a calendar with marks for homework, work deadlines, study and plans.
 - **Habits**: a habit tracker, a sport tracker, a reading tracker (add a book with its genre, whether it is for study or for fun and its page count, then move the page number as you read), today's medication and a seasonal bucket list.
 - **Focus**: a focus timer, a breathing pause, background noise and saved music links.
-- **Work / Study**: on first open the tab asks whether you have deadlines for work, study, both or neither, and shows only that. Work has deadlines, tasks and ideas. Study has homework with Done / Submitted checkboxes, grades with weighted averages, and the grade needed on the final test to reach a target. Homework is grouped by course, each course in its own block (or sorted by deadline, your choice). Tap the name, course or date of a homework item or work deadline to change it in place. Submitted homework, finished work deadlines and done work tasks fold into one line at the bottom of the list ("Submitted · 2"); tap it to see them again. Choosing neither hides the tab; Settings bring it back. Nothing is deleted when you switch.
+- **Work / Study**: on first open the tab asks whether you have deadlines for work, study, both or neither, and shows only that. Work has deadlines, tasks and ideas. Study has homework with Done / Submitted checkboxes (each one opens its own page with notes, links to the task or its files, and steps; a date and a time are optional and can be added later with "+ date" and "+ time"), grades with weighted averages, and the grade needed on the final test to reach a target. Homework is grouped by course, each course in its own block (or sorted by deadline, your choice). Tap the name, course or date of a homework item or work deadline to change it in place. Submitted homework, finished work deadlines and done work tasks fold into one line at the bottom of the list ("Submitted · 2"); tap it to see them again. Choosing neither hides the tab; Settings bring it back. Nothing is deleted when you switch.
 - **Body**: cycle tracking with a tap calendar, symptoms, period history and predictions from your own averages, a medication checklist, a water glass that fills as you tap it or log a glass or a bottle, sleep hours from bedtime and wake-up time, and energy for the week.
 
 **Settings** (the three-line button at the left of the menu) open as a side drawer. It holds the food log switch, the Work / Study choice, the Google Calendar connection, sync status with the sync password, and four themes: Colour, the bright cards; Glass, see-through panes over a soft colour wash; Dark, smoked glass over deep colour; and Aura, saturated cards lit from inside with thin white type. The choice syncs with the rest of the planner.
@@ -27,6 +27,8 @@ Everything is saved in the browser's `localStorage` on the device, unencrypted. 
 
 Nothing is stored in this repository or on any server of the app's own.
 
+Reminders, once switched on, are the one exception: the app seals each reminder on the device and gives the reminder server in `push-worker/` only the sealed bytes and the time to send them. The server cannot read them. See `push-worker/README.md`.
+
 Other requests the app makes: Google Calendar and Google Tasks when connected (events and tasks you send there are stored by Google as usual), and a title lookup straight to YouTube or Spotify when you save one of their links. Fonts are served from the app itself.
 
 ## Files
@@ -38,6 +40,7 @@ Other requests the app makes: Google Calendar and Google Tasks when connected (e
 | `sw.js` | Service worker for offline use |
 | `manifest.webmanifest`, icons | Home-screen install |
 | `fonts/` | Manrope and Outfit, served locally (SIL Open Font License) |
+| `push-worker/` | Optional reminder server (a Cloudflare Worker). Not switched on in the app yet |
 
 ## Running your own copy
 

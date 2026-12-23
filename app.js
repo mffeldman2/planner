@@ -45,7 +45,7 @@ function get(key){
   }
   return mem[key];
 }
-function touch(key){const o=get(key);stampFields(key,o);o._t=Date.now();lsSave(key);schedulePush(key);driveSoon()}
+function touch(key){const o=get(key);stampFields(key,o);o._t=Date.now();lsSave(key);schedulePush(key);driveSoon();remSoon()}
 const ref=key=>db.collection("data/users/"+me).doc(key);
 function schedulePush(key){if(!db||!me||!pulled[key])return;clearTimeout(timers[key]);timers[key]=setTimeout(()=>push(key),1500)}
 async function push(key){
@@ -403,7 +403,9 @@ function sanitizeDoc(k,d){
       target:gc.target&&typeof gc.target==="object"&&(gc.target.id===""||okc(gc.target))?{id:gc.target.id,name:String(gc.target.name||"").slice(0,120)}:{id:"",name:"Primary calendar"}}}
   if(d._ft&&typeof d._ft==="object"){Object.keys(d._ft).forEach(x=>{d._ft[x]=+d._ft[x]||0})}else delete d._ft;
   if(k==="hw"||k==="grades"){d.items=Array.isArray(d.items)?d.items.filter(x=>x&&typeof x==="object"):[];
-    d.items.forEach(x=>{if(k==="hw"){x.due=DATE.test(x.due)?x.due:"";x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:"";x.done=!!x.done;if("sub" in x)x.sub=!!x.sub;x.title=String(x.title||"");x.course=String(x.course||"")}else{x.score=+x.score||0;x.weight=+x.weight||0;x.course=String(x.course||"");x.title=String(x.title||"")}})}
+    d.items.forEach(x=>{if(k==="hw"){x.due=DATE.test(x.due)?x.due:"";x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:"";x.done=!!x.done;if("sub" in x)x.sub=!!x.sub;x.title=String(x.title||"");x.course=String(x.course||"");if("note" in x)x.note=String(x.note||"").slice(0,4000);
+      if("links" in x){x.links=(Array.isArray(x.links)?x.links:[]).filter(l=>l&&typeof l==="object"&&/^https?:\/\/[^\s<>"']{3,}$/i.test(String(l.u||""))).slice(0,30);x.links.forEach(l=>{l.u=String(l.u).slice(0,600);l.t=String(l.t||"").slice(0,80)})}
+      if("steps" in x){x.steps=(Array.isArray(x.steps)?x.steps:[]).filter(r=>r&&typeof r==="object").slice(0,60);x.steps.forEach(r=>{r.t=String(r.t||"").slice(0,200);r.d=!!r.d})}}else{x.score=+x.score||0;x.weight=+x.weight||0;x.course=String(x.course||"");x.title=String(x.title||"")}})}
   if(k==="grades"){if(d.courses&&typeof d.courses==="object"&&!Array.isArray(d.courses)){Object.keys(d.courses).forEach(c=>{const o=d.courses[c];if(!o||typeof o!=="object"||c.length>60)delete d.courses[c];else d.courses[c]={exam:+o.exam||0,target:+o.target||90}})}else delete d.courses}
   if(k==="work"){["dl","tasks","ideas"].forEach(n=>{d[n]=(Array.isArray(d[n])?d[n]:[]).filter(x=>x&&typeof x==="object")});
     d.dl.forEach(x=>{x.title=String(x.title||"").slice(0,200);x.proj=String(x.proj||"").slice(0,80);x.due=DATE.test(x.due)?x.due:"";x.time=/^\d\d:\d\d$/.test(x.time||"")?x.time:"";x.done=!!x.done});
@@ -557,6 +559,73 @@ function driveInit(){
   driveSync();
 }
 
+/* ---------- reminders: sealed on this device, sent on time by a small postman server that cannot read them ---------- */
+const PUSH="__PUSH_URL__",pushOn=()=>/^https:\/\//.test(PUSH);
+const pb64=b=>btoa(String.fromCharCode.apply(null,new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const pun64=s=>Uint8Array.from(atob(String(s).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const pcat=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;a.forEach(x=>{o.set(x,i);i+=x.length});return o};
+/* Web Push message encryption (RFC 8291, aes128gcm): only the device that made the subscription can open it */
+async function pushSeal(p256dh,auth,text){
+  const te=new TextEncoder(),ua=new Uint8Array(p256dh),salt=crypto.getRandomValues(new Uint8Array(16));
+  const kp=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveBits"]),as=new Uint8Array(await crypto.subtle.exportKey("raw",kp.publicKey));
+  const uaKey=await crypto.subtle.importKey("raw",ua,{name:"ECDH",namedCurve:"P-256"},false,[]);
+  const shared=await crypto.subtle.deriveBits({name:"ECDH",public:uaKey},kp.privateKey,256);
+  const hk=async(ikm,s,info,n)=>new Uint8Array(await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt:s,info:info},await crypto.subtle.importKey("raw",ikm,"HKDF",false,["deriveBits"]),n*8));
+  const ikm=await hk(shared,new Uint8Array(auth),pcat(te.encode("WebPush: info\0"),ua,as),32);
+  const cek=await hk(ikm,salt,te.encode("Content-Encoding: aes128gcm\0"),16),nonce=await hk(ikm,salt,te.encode("Content-Encoding: nonce\0"),12);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:nonce},await crypto.subtle.importKey("raw",cek,"AES-GCM",false,["encrypt"]),pcat(te.encode(text),new Uint8Array([2]))));
+  return pcat(salt,new Uint8Array([0,0,16,0,as.length]),as,ct)}
+const REMOPT=[["d2","2 days before",2*864e5],["d1","1 day before",864e5],["at","At the time",0]];
+function remOpts(){const r=get("core").remind;return r&&typeof r==="object"?{d2:!!r.d2,d1:!!r.d1,at:!!r.at}:{d2:false,d1:true,at:true}}
+/* what to remind about: open homework, open work deadlines, countdowns. A deadline with no time counts as 09:00 */
+function remList(){const now=Date.now(),o=remOpts(),out=[];
+  const add=(id,kind,name,sub,date,time)=>{if(!DATE_RE.test(date||""))return;const hasT=okT(time),p=date.split("-"),t=hasT?time.split(":"):["9","0"],base=new Date(+p[0],+p[1]-1,+p[2],+t[0],+t[1]).getTime();if(!isFinite(base))return;
+    REMOPT.forEach(r=>{if(!o[r[0]])return;const at=base-r[2];if(at<now+20000||at>now+60*864e5)return;
+      const head=kind==="exam"?(r[0]==="d2"?"In 2 days":r[0]==="d1"?"Tomorrow":hasT?"Now":"Today"):(r[0]==="d2"?"Due in 2 days":r[0]==="d1"?"Due tomorrow":hasT?"Due now":"Due today");
+      out.push({at:Math.floor(at/1000),t:head+(hasT&&r[0]!=="at"?" at "+time:""),b:String(name||"").slice(0,140)+(sub?" · "+String(sub).slice(0,60):""),g:kind+id+r[0]})})};
+  try{get("hw").items.forEach(x=>{if(!closed(x))add(x.id,"hw",x.title,x.course,x.due,x.time)});
+    if(get("core").ws!=="study")wItems("dl").forEach(x=>{if(!x.done)add(x.id,"wd",x.title,x.proj,x.due,x.time)});
+    exList().forEach(x=>add(x.id,"exam",x.name,x.course,x.date,x.time))}catch(e){}
+  return out.sort((a,b)=>a.at-b.at).slice(0,60)}
+const RM={timer:0,busy:false,msg:""};
+async function remSub(){if(!("serviceWorker" in navigator)||!("PushManager" in window))return null;const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
+async function remPost(path,body){const r=await fetch(PUSH+path,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});if(!r.ok)throw new Error("server "+r.status);return r.json()}
+async function remSend(force,extra){
+  if(!pushOn()||!lsGet(LS+"pon")||RM.busy)return;RM.busy=true;
+  try{const sub=await remSub();if(!sub){RM.msg="Reminders stopped on this device. Turn them on again.";lsSet(LS+"pon",null);remDraw();return}
+    const list=remList().concat(extra||[]),sig=sub.endpoint.slice(-24)+JSON.stringify(list);
+    if(!force&&sig===lsGet(LS+"psig"))return;
+    const items=[];for(const x of list)items.push({at:x.at,body:pb64(await pushSeal(sub.getKey("p256dh"),sub.getKey("auth"),JSON.stringify({t:x.t,b:x.b,g:x.g})))});
+    await remPost("/set",{endpoint:sub.endpoint,token:lsGet(LS+"ptok"),items:items});
+    lsSet(LS+"psig",extra?"":sig);RM.msg="";lsSet(LS+"pn",String(list.length-(extra?extra.length:0)))}
+  catch(e){RM.msg="Couldn’t reach the reminder server. It will try again."}
+  finally{RM.busy=false;remDraw()}}
+function remSoon(){if(!pushOn()||!lsGet(LS+"pon"))return;clearTimeout(RM.timer);RM.timer=setTimeout(()=>remSend(false),5000)}
+async function remEnable(){
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){RM.msg="On iPhone and iPad reminders work only in the planner opened from the Home Screen icon.";remDraw();return}
+  try{const perm=await Notification.requestPermission();if(perm!=="granted"){RM.msg="Notifications are blocked for the planner. Allow them in the phone’s Settings, then try again.";remDraw();return}
+    const key=pun64((await (await fetch(PUSH+"/key")).json()).key),reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(sub){const k=sub.options&&sub.options.applicationServerKey;if(!k||pb64(k)!==pb64(key)){await sub.unsubscribe();sub=null}}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    if(!lsGet(LS+"ptok"))lsSet(LS+"ptok",pb64(crypto.getRandomValues(new Uint8Array(24))));
+    lsSet(LS+"pon","1");RM.msg="";await remSend(true)}
+  catch(e){RM.msg="Couldn’t turn reminders on: "+String(e&&e.message||e).slice(0,80);remDraw()}}
+async function remDisable(){try{const sub=await remSub();if(sub){try{await remPost("/off",{endpoint:sub.endpoint,token:lsGet(LS+"ptok")})}catch(e){}await sub.unsubscribe()}}catch(e){}
+  lsSet(LS+"pon",null);lsSet(LS+"psig",null);lsSet(LS+"pn",null);RM.msg="";remDraw()}
+function remDraw(){const box=$("#setRem");if(!box)return;if(!pushOn()){box.innerHTML="";return}
+  const on=!!lsGet(LS+"pon"),o=remOpts(),n=+lsGet(LS+"pn")||0;
+  box.innerHTML='<p class="sub sgap">Reminders</p><p class="small" style="margin:0 0 8px">'+esc(RM.msg||(on?"On for this device. "+(n?n+" reminder"+(n===1?"":"s")+" waiting.":"Nothing to remind about yet."):"A notification for homework, work deadlines and countdowns. Turned on separately on each device."))+'</p>'+
+    '<div class="hwchk" style="margin:0 0 10px;flex-wrap:wrap">'+REMOPT.map(r=>'<label><input type="checkbox" class="check" data-rm="opt" data-k="'+r[0]+'"'+(o[r[0]]?" checked":"")+'>'+r[1]+'</label>').join("")+'</div>'+
+    '<div class="addrow">'+(on?'<button class="btn" data-rm="test">Send a test</button><button class="btn" data-rm="off">Turn off on this device</button>':'<button class="btn solid" data-rm="on">Turn on reminders</button>')+'</div>'+
+    '<p class="small" style="margin:8px 0 0">The text is locked on this device before it leaves. The server only knows when to send it. A deadline without a time counts as 09:00.</p>'}
+function remInit(){if(!pushOn())return;remDraw();
+  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-rm]");if(!b)return;const a=b.dataset.rm;
+    if(a==="on")remEnable();else if(a==="off")remDisable();
+    else if(a==="test"){RM.msg="Sent. It should arrive within a minute or two. Lock the phone to see it.";remSend(true,[{at:Math.floor(Date.now()/1000),t:"Test reminder",b:"Reminders work on this device",g:"test"}])}
+    else if(a==="opt"){const c=get("core"),o=remOpts();o[b.dataset.k]=b.checked;c.remind=o;touch("core");remDraw();remSoon()}});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)remSoon()});remSoon()}
+
 /* ---------- view state ---------- */
 const st={food:TODAY,bm:TODAY.slice(0,7),bmode:"per",sym:TODAY,date:clamp(TODAY),week:weekStart(clamp(TODAY)),month:clamp(TODAY).slice(0,7)};
 function dayTick(){
@@ -568,7 +637,7 @@ function dayTick(){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)dayTick()});
 setInterval(dayTick,60000);
-const VIEWS=["home","today","week","month","habits","focus","study","body","exam"],PLANV=["today","week","month"];
+const VIEWS=["home","today","week","month","habits","focus","study","body","exam","hw"],PLANV=["today","week","month"];
 function route(){
   const h=(location.hash||"").slice(1),v=VIEWS.indexOf(h)>=0?h:"home";
   /* Home and Plan > Day share one section: Home is always today and hides the hour list, Day leads with it */
@@ -576,8 +645,8 @@ function route(){
   const was=st.home;st.home=v==="home";const sec=$("#v-today");sec.classList.toggle("ishome",st.home);sec.classList.toggle("isday",!st.home);
   if(st.home&&st.date!==clamp(TODAY)){st.date=clamp(TODAY);st.week=weekStart(st.date);st.month=st.date.slice(0,7);if(mem.core)render()}
   else if(was!==st.home&&mem.core&&(v==="home"||v==="today"))rToday();
-  const g=PLANV.indexOf(v)>=0?"plan":v==="exam"?"home":v;
-  if(v==="exam"&&mem.core)rExam();
+  const g=PLANV.indexOf(v)>=0?"plan":v==="exam"?"home":v==="hw"?"study":v;
+  if(v==="exam"&&mem.core)rExam();if(v==="hw"&&mem.core)rHw();
   document.querySelectorAll("nav a").forEach(a=>{a.classList.toggle("on",a.dataset.g===g);if(a.dataset.g==="plan"&&g==="plan")a.setAttribute("href","#"+v)});
   if(typeof wsNav==="function"&&mem.core)wsNav();
   const sg=$("#planseg");sg.hidden=g!=="plan";sg.querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+v));
@@ -733,6 +802,30 @@ function rExam(){
     '<div class="exrow"><label class="exl">Grade, 0–100<input class="field" type="number" min="0" max="100" step="0.1" inputmode="decimal" data-in="exScore" data-id="'+id+'" value="'+(gr?esc(String(gr.score)):"")+'" placeholder="after the exam"></label><label class="exl">Weight in the course, %<input class="field" type="number" min="0" max="100" step="1" inputmode="numeric" data-in="exWeight" data-id="'+id+'" value="'+(gr&&gr.weight?esc(String(gr.weight)):(x.weight?esc(String(x.weight)):""))+'" placeholder="optional"></label></div>'+
     '<p class="small" style="margin:10px 0 0">'+(String(x.course||"").trim()?(gr?'Saved in Grades under <b>'+esc(x.course)+'</b>. Change it here or there, it is the same number.':'Write the grade here and it appears in Grades under <b>'+esc(x.course)+'</b>.'):'Pick a course above and the grade will be saved to Grades.')+' <a href="#study" style="color:inherit">Open Grades</a></p>'+
     '<div class="addrow" style="margin-top:14px"><button class="btn" data-act="exDel" data-id="'+id+'" data-back="1">Delete this countdown</button></div></div>'}
+/* one homework item opened on its own page: notes, links to the task or the files, and steps */
+function hwOne(id){return get("hw").items.filter(x=>String(x.id)===String(id))[0]||null}
+const okUrl=u=>/^https?:\/\/[^\s<>"']{3,}$/i.test(String(u||""));
+function rHw(){
+  const box=$("#hwbody");if(!box)return;const x=st.hw?hwOne(st.hw):null;
+  if(!x){box.innerHTML="";$("#hwhead").innerHTML="";if(location.hash==="#hw")go("study");return}
+  const a=document.activeElement;if(a&&a.closest&&a.closest("#v-hw")&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=="checkbox")return;
+  const id=esc(String(x.id)),cl=closed(x),n=DATE_RE.test(x.due||"")?daysTo(x.due):null,ln=Array.isArray(x.links)?x.links:[],stp=Array.isArray(x.steps)?x.steps:[],dn=stp.filter(r=>r.d).length;
+  $("#hwhead").innerHTML='<h1><span>'+esc((x.course||"Homework")+(cl?" · submitted":n===null?"":n<0?" · overdue "+(-n)+(n===-1?" day":" days"):n===0?" · due today":n===1?" · due tomorrow":" · due in "+n+" days"))+'</span>'+esc(x.title||"Homework")+'</h1><a class="btn" href="#study" style="text-decoration:none;color:inherit">‹ Back</a>';
+  box.innerHTML=
+   '<div class="card c6 k4"><p class="eyebrow">The basics</p>'+
+    '<label class="exl">Assignment<input class="field" data-in="hwTitle" data-id="'+id+'" value="'+esc(x.title||"")+'" maxlength="200"></label>'+
+    '<label class="exl">Course<input class="field" data-ch="hwCourse" data-id="'+id+'" value="'+esc(x.course||"")+'" list="courses" maxlength="60" autocomplete="off"></label>'+
+    '<div class="exrow"><label class="exl">Due<input class="field" type="date" data-in="hwDue" data-id="'+id+'" min="'+MIN+'" value="'+(DATE_RE.test(x.due||"")?x.due:"")+'"></label><label class="exl">Time<input class="field" type="time" data-in="hwTime" data-id="'+id+'" value="'+(okT(x.time)?x.time:"")+'"></label></div>'+
+    '<div class="hwchk" style="margin-top:16px"><label><input type="checkbox" class="check" data-act="hwDone" data-id="'+id+'"'+(x.done||cl?" checked":"")+'>Done</label><label><input type="checkbox" class="check" data-act="hwSub" data-id="'+id+'"'+(cl?" checked":"")+'>Submitted</label></div></div>'+
+   '<div class="card c6 k6"><p class="eyebrow">Details</p><textarea class="field exta" data-in="hwNote" data-id="'+id+'" maxlength="4000" placeholder="what exactly to do, requirements, word count, how to submit">'+esc(x.note||"")+'</textarea></div>'+
+   '<div class="card c6 k3"><p class="eyebrow">Links <span class="sp">'+(ln.length||"")+'</span></p>'+
+    ln.map(l=>{const li=esc(String(l.id));return '<div class="lnk">'+(okUrl(l.u)?'<a href="'+esc(l.u)+'" target="_blank" rel="noopener noreferrer">'+esc(l.t||l.u.replace(/^https?:\/\//i,"").slice(0,60))+'<small>open</small></a>':'<span>'+esc(l.t||"")+'</span>')+'<button class="x" data-act="hwLinkDel" data-id="'+id+'" data-x="'+li+'" aria-label="Remove link">×</button></div>'}).join("")+
+    '<form class="lnkadd" data-form="hwLink" data-id="'+id+'"><input class="field" id="hwLinkU" name="u" inputmode="url" autocapitalize="off" placeholder="paste a link: Moodle, Drive, the task file" maxlength="600" autocomplete="off"><input class="field" name="t" placeholder="what it is (optional)" maxlength="80" autocomplete="off"><button class="btn">Add link</button></form><p class="small" id="hwLinkErr" hidden style="margin:8px 0 0">That doesn’t look like a link. It should start with https://</p>'+
+    '<p class="small" style="margin:10px 0 0">The planner keeps the link, not the file. Anyone opening it needs access to where the file lives.</p></div>'+
+   '<div class="card c6 k1"><p class="eyebrow">Steps <span class="sp">'+(stp.length?dn+" of "+stp.length:"")+'</span></p>'+
+    stp.map(r=>{const ri=esc(String(r.id));return '<div class="row"><input type="checkbox" class="check" data-act="hwStepDone" data-id="'+id+'" data-x="'+ri+'" aria-label="Done"'+(r.d?" checked":"")+'><input class="line'+(r.d?" done":"")+'" data-in="hwStepText" data-id="'+id+'" data-x="'+ri+'" value="'+esc(r.t||"")+'"><button class="x" data-act="hwStepDel" data-id="'+id+'" data-x="'+ri+'" aria-label="Remove">×</button></div>'}).join("")+
+    '<form class="addrow" data-form="hwStep" data-id="'+id+'"><input class="field" id="hwStepNew" name="t" placeholder="+ a step: read, outline, write, check" maxlength="200" autocomplete="off"><button class="btn">Add</button></form>'+
+    '<div class="addrow" style="margin-top:14px"><button class="btn" data-act="hwDel" data-id="'+id+'">Delete this homework</button></div></div>'}
 function daysTo(ds){return Math.round((parse(ds)-parse(TODAY))/864e5)}
 function dayBlocks(ds){
   const day=dayR(ds),sc=day.sched||{},gc=day.gc||{},tms=day.times||{},ends=day.ends||{},out=[],all=[],mine={};
@@ -900,6 +993,10 @@ let HWSORT="course";try{if(localStorage.getItem(LS+"uiHw")==="date")HWSORT="date
 /* open items under a heading per group, groups in the order of their nearest deadline */
 function byGroup(a,grp,row){const gs=[],by={};a.forEach(x=>{const n=String(grp(x)||"").trim(),k=n.toLowerCase();if(!by[k])gs.push(by[k]={n:n,items:[]});by[k].items.push(x)});
   return gs.map(g=>'<section class="hwgrp"><h3>'+esc(g.n||"No course")+'<span>'+g.items.length+(g.items.length===1?" task":" tasks")+'</span></h3>'+g.items.map(row).join("")+'</section>').join("")}
+/* date and time of a deadline: shown as plain fields once set, and as "+ date" / "+ time" while empty (phones draw an empty date field as nothing at all) */
+function whenCtl(w,id,due,time){const D=w==="hw"?["hd","hwDue","ht","hwTime"]:["wq","wdDue","wt","wdTime"],i=esc(String(id)),hasD=DATE_RE.test(due||""),hasT=okT(time),
+    di='<input type="date" class="tm dt" id="'+D[0]+i+'" data-in="'+D[1]+'" data-id="'+i+'" value="'+(hasD?due:"")+'" min="'+MIN+'" aria-label="Deadline date">',ti='<input type="time" class="tm" id="'+D[2]+i+'" data-in="'+D[3]+'" data-id="'+i+'" value="'+(hasT?time:"")+'" aria-label="Deadline time">';
+  return (hasD?di:'<label class="addt">+ date'+di+'</label>')+' '+(hasD?(hasT?ti:'<label class="addt">+ time'+ti+'</label>'):"")}
 function finList(k,list,isFin,row,grp){const a=list.filter(x=>!isFin(x)),b=list.filter(isFin),w=k==="hw"?"Submitted":"Done";
   return (a.length?(grp?byGroup(a,grp,row):a.map(row).join("")):'<div class="empty">Nothing open right now.</div>')+(b.length?'<button class="fintg" data-act="finTg" data-k="'+k+'" aria-expanded="'+(FIN[k]?"true":"false")+'"><span>'+w+' · '+b.length+'</span><i>'+(FIN[k]?"hide":"show")+'</i></button>'+(FIN[k]?'<div class="finbox">'+b.map(row).join("")+'</div>':''):'')}
 function rWork(){
@@ -915,7 +1012,7 @@ function rWork(){
     (dl.length?finList("wd",dl,x=>!!x.done,x=>{let lab="No deadline",cls="";const id=esc(String(x.id));
       if(x.due){const n=diffDays(x.due,TODAY),nowT=pad(new Date().getHours())+":"+pad(new Date().getMinutes()),past=n===0&&okT(x.time)&&x.time<nowT;lab=n<0?"Overdue "+(-n)+(n===-1?" day":" days"):past?"Overdue":"Due "+inDays(n);cls=n<0||past?" late":n<=3?" soon":""}
       if(x.done){lab="Done";cls=""}
-      return '<div class="hwrow"><div class="tx'+(x.done?" done":"")+'">'+(x.done?'<b>'+esc(x.title)+'</b>':'<input class="line hwt" id="wx'+id+'" data-in="wdTitle" data-id="'+id+'" value="'+esc(x.title)+'" maxlength="200" aria-label="Deadline">')+'<span class="small muted">'+(x.done?esc(x.proj||""):'<input class="tm hwc" id="wp'+id+'" data-in="wdProj" data-id="'+id+'" value="'+esc(x.proj||"")+'" placeholder="project" maxlength="60" autocomplete="off" aria-label="Project"> ')+(!x.done?'<input type="date" class="tm dt" id="wq'+id+'" data-in="wdDue" data-id="'+id+'" value="'+esc(x.due||"")+'" min="'+MIN+'" aria-label="Deadline date"> <input type="time" class="tm" id="wt'+id+'" data-in="wdTime" data-id="'+id+'" value="'+(okT(x.time)?x.time:"")+'" aria-label="Deadline time">':"")+'</span></div><span class="chip due'+cls+'">'+lab+'</span>'+(GC.mcp&&x.due&&!x.done?'<button class="cb" data-act="wdCal" data-id="'+id+'"'+(x.gc?' disabled aria-label="Already sent to Google">'+(GC.tasks?"✓ task":"✓ cal"):' aria-label="Send deadline to Google">'+(GC.tasks?"+ task":"+ cal"))+'</button>':'')+'<button class="x" data-act="wdDel" data-id="'+id+'" aria-label="Delete">×</button><div class="hwchk"><label for="wd'+id+'"><input type="checkbox" class="check" id="wd'+id+'" data-act="wdDone" data-id="'+id+'"'+(x.done?" checked":"")+'>Done</label></div></div>'})
+      return '<div class="hwrow"><div class="tx'+(x.done?" done":"")+'">'+(x.done?'<b>'+esc(x.title)+'</b>':'<input class="line hwt" id="wx'+id+'" data-in="wdTitle" data-id="'+id+'" value="'+esc(x.title)+'" maxlength="200" aria-label="Deadline">')+'<span class="small muted">'+(x.done?esc(x.proj||""):'<input class="tm hwc" id="wp'+id+'" data-in="wdProj" data-id="'+id+'" value="'+esc(x.proj||"")+'" placeholder="project" maxlength="60" autocomplete="off" aria-label="Project"> ')+(!x.done?whenCtl("wd",id,x.due,x.time):"")+'</span></div><span class="chip due'+cls+'">'+lab+'</span>'+(GC.mcp&&x.due&&!x.done?'<button class="cb" data-act="wdCal" data-id="'+id+'"'+(x.gc?' disabled aria-label="Already sent to Google">'+(GC.tasks?"✓ task":"✓ cal"):' aria-label="Send deadline to Google">'+(GC.tasks?"+ task":"+ cal"))+'</button>':'')+'<button class="x" data-act="wdDel" data-id="'+id+'" aria-label="Delete">×</button><div class="hwchk"><label for="wd'+id+'"><input type="checkbox" class="check" id="wd'+id+'" data-act="wdDone" data-id="'+id+'"'+(x.done?" checked":"")+'>Done</label></div></div>'})
     :'<div class="empty">No work deadlines yet. Add one and it will show up on the day it’s due and in the month view.</div>');
   const ts=wItems("tasks");
   $("#wtsum").textContent=ts.length?ts.filter(x=>x.d).length+" of "+ts.length+" done":"";
@@ -935,7 +1032,7 @@ function rStudy(){
     (hw.length?finList("hw",hw,closed,x=>{let lab="No deadline",cls="";
       if(x.due){const n=diffDays(x.due,TODAY);const nowT=pad(new Date().getHours())+":"+pad(new Date().getMinutes()),past=n===0&&okT(x.time)&&x.time<nowT;lab=n<0?"Overdue "+(-n)+(n===-1?" day":" days"):past?"Overdue":"Due "+inDays(n);cls=n<0||past?" late":n<=3?" soon":"";if(closed(x)){lab="Submitted";cls=""}else if(x.done)lab="Done · "+lab.replace(/^Due /,"submit ")}else if(closed(x))lab="Submitted";
       const cl=closed(x);
-      return '<div class="hwrow"><div class="tx'+(cl?" done":"")+'">'+(cl?'<b>'+esc(x.title)+'</b>':'<input class="line hwt" id="hx'+x.id+'" data-in="hwTitle" data-id="'+x.id+'" value="'+esc(x.title)+'" maxlength="200" aria-label="Homework">')+'<span class="small muted">'+(cl?'<span class="crs">'+esc(x.course||"")+'</span>':'<input class="tm hwc" id="hc'+x.id+'" data-ch="hwCourse" data-id="'+x.id+'" value="'+esc(x.course||"")+'" list="courses" placeholder="course" maxlength="60" autocomplete="off" aria-label="Course"> ')+(!cl?'<input type="date" class="tm dt" id="hd'+x.id+'" data-in="hwDue" data-id="'+x.id+'" value="'+esc(x.due||"")+'" min="'+MIN+'" aria-label="Deadline date"> <input type="time" class="tm" id="ht'+x.id+'" data-in="hwTime" data-id="'+x.id+'" value="'+(okT(x.time)?x.time:"")+'" aria-label="Deadline time">':"")+'</span></div><span class="chip due'+cls+'">'+lab+'</span>'+(GC.mcp&&x.due&&!cl?'<button class="cb" data-act="hwCal" data-id="'+x.id+'"'+(x.gc?' disabled aria-label="Already sent to Google">'+(GC.tasks?"✓ task":"✓ cal"):' aria-label="Send deadline to Google">'+(GC.tasks?"+ task":"+ cal"))+'</button>':'')+'<button class="x" data-act="hwDel" data-id="'+x.id+'" aria-label="Delete">×</button><div class="hwchk"><label for="hw'+x.id+'"><input type="checkbox" class="check" id="hw'+x.id+'" data-act="hwDone" data-id="'+x.id+'"'+(x.done||cl?" checked":"")+'>Done</label><label for="hs'+x.id+'"><input type="checkbox" class="check" id="hs'+x.id+'" data-act="hwSub" data-id="'+x.id+'"'+(cl?" checked":"")+'>Submitted</label></div></div>'},HWSORT==="course"?x=>x.course:null)
+      return '<div class="hwrow"><div class="tx'+(cl?" done":"")+'">'+(cl?'<b>'+esc(x.title)+'</b>':'<input class="line hwt" id="hx'+x.id+'" data-in="hwTitle" data-id="'+x.id+'" value="'+esc(x.title)+'" maxlength="200" aria-label="Homework">')+'<span class="small muted">'+(cl?'<span class="crs">'+esc(x.course||"")+'</span>':'<input class="tm hwc" id="hc'+x.id+'" data-ch="hwCourse" data-id="'+x.id+'" value="'+esc(x.course||"")+'" list="courses" placeholder="course" maxlength="60" autocomplete="off" aria-label="Course"> ')+(!cl?whenCtl("hw",x.id,x.due,x.time):"")+'</span></div><span class="chip due'+cls+'">'+lab+'</span><button class="cb" data-act="hwOpen" data-id="'+x.id+'" aria-label="Open details">'+((x.note?1:0)+(Array.isArray(x.links)?x.links.length:0)+(Array.isArray(x.steps)?x.steps.length:0)?"details · "+((x.note?1:0)+(Array.isArray(x.links)?x.links.length:0)+(Array.isArray(x.steps)?x.steps.length:0)):"details")+'</button>'+(GC.mcp&&x.due&&!cl?'<button class="cb" data-act="hwCal" data-id="'+x.id+'"'+(x.gc?' disabled aria-label="Already sent to Google">'+(GC.tasks?"✓ task":"✓ cal"):' aria-label="Send deadline to Google">'+(GC.tasks?"+ task":"+ cal"))+'</button>':'')+'<button class="x" data-act="hwDel" data-id="'+x.id+'" aria-label="Delete">×</button><div class="hwchk"><label for="hw'+x.id+'"><input type="checkbox" class="check" id="hw'+x.id+'" data-act="hwDone" data-id="'+x.id+'"'+(x.done||cl?" checked":"")+'>Done</label><label for="hs'+x.id+'"><input type="checkbox" class="check" id="hs'+x.id+'" data-act="hwSub" data-id="'+x.id+'"'+(cl?" checked":"")+'>Submitted</label></div></div>'},HWSORT==="course"?x=>x.course:null)
     :'<div class="empty">No homework logged. Add an assignment with its deadline and it will show up on the calendar and on the day it’s due.</div>');
   const gr=get("grades").items,by={};gr.forEach(x=>{(by[x.course]=by[x.course]||[]).push(x)});
   const avg=list=>{const w=list.every(x=>x.weight>0);let s=0,t=0;list.forEach(x=>{const k=w?+x.weight||0:1;s+=(+x.score||0)*k;t+=k});return{v:t?s/t:0,w:w,cover:w?t:null}};
@@ -1292,7 +1389,7 @@ function rSetMore(){
     '<form class="srow" data-form="repeat"><input class="field" id="repNew" name="t" placeholder="e.g. anki" maxlength="120" autocomplete="off"><button class="btn">Add</button></form><p class="small" style="margin:6px 0 0">New ones start on weekdays; tap the letters to change the days. Dates are optional. The task appears in the to-do list of each matching day.</p>';
 }
 function rSet(){rSetMore();const f=$("#setFood");if(f)f.setAttribute("aria-checked",get("core").foodOn?"true":"false");const m=wsMode();document.querySelectorAll("#setWs button").forEach(b=>b.classList.toggle("on",b.dataset.v===m))}
-function render(){applyTheme();rSet();rExam();rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
+function render(){remSoon();applyTheme();rSet();rExam();rHw();rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
 
 /* ---------- link titles: asks YouTube / Spotify for the title and cover ---------- */
 const titleTried={};
@@ -1386,6 +1483,10 @@ document.addEventListener("click",e=>{
     case"carryDrop":carryTake(el.dataset.d,el.dataset.k,id,false);break;
     case"carryAll":carried().forEach(x=>carryTake(x.d,x.k,x.id,true));break;
     case"exDel":{const x=exOne(id);if(x)exSyncGrade(x,null);core.exams=exList().filter(x=>String(x.id)!==id);touch("core");if(el.dataset.back){st.exam=null;go("home")}break}
+    case"hwOpen":st.hw=id;rHw();go("hw");window.scrollTo(0,0);return;
+    case"hwLinkDel":{const x=hwOne(id);if(x){x.links=(x.links||[]).filter(l=>String(l.id)!==el.dataset.x);touch("hw")}break}
+    case"hwStepDone":{const x=hwOne(id);if(x){(x.steps||[]).forEach(r=>{if(String(r.id)===el.dataset.x)r.d=el.checked});touch("hw")}break}
+    case"hwStepDel":{const x=hwOne(id);if(x){x.steps=(x.steps||[]).filter(r=>String(r.id)!==el.dataset.x);touch("hw")}break}
     case"exOpen":st.exam=id;st.cdOpen=false;rExam();go("exam");window.scrollTo(0,0);return;
     case"exReadDone":{const x=exOne(id);if(x){(x.read||[]).forEach(r=>{if(String(r.id)===el.dataset.x)r.d=el.checked});touch("core")}break}
     case"exReadDel":{const x=exOne(id);if(x){x.read=(x.read||[]).filter(r=>String(r.id)!==el.dataset.x);touch("core")}break}
@@ -1511,6 +1612,8 @@ document.addEventListener("input",e=>{
     case"foodX":{const it=foodItemsW(st.date).filter(x=>String(x.id)===el.dataset.id)[0];if(it&&v){it.x=v.slice(0,300);saveDay(st.date)}break}
     case"foodT":{const ids=gIds(el),gi=foodItemsW(st.date).filter(x=>ids.indexOf(String(x.id))>=0);if(gi.length&&okT(v)){const keep=gi.length>1?mealOf(gi[0]):"";gi.forEach(x=>{x.t=v;if(keep){if(keep===mealName(v))delete x.m;else x.m=keep}});saveDay(st.date)}break}
     case"hwDue":if(/^\d{4}-\d\d-\d\d$/.test(v)||v===""){get("hw").items.forEach(x=>{if(x.id===el.dataset.id){x.due=v;if(!v)x.time="";delete x.gc}});touch("hw")}break;
+    case"hwNote":{const x=hwOne(el.dataset.id);if(x){x.note=String(el.value).slice(0,4000);touch("hw")}break}
+    case"hwStepText":{const x=hwOne(el.dataset.id);if(x){(x.steps||[]).forEach(r=>{if(String(r.id)===el.dataset.x)r.t=v.slice(0,200)});touch("hw")}break}
     case"hwTitle":if(v){get("hw").items.forEach(x=>{if(x.id===el.dataset.id)x.title=v.slice(0,200)});touch("hw")}break;
     case"wdDue":if(/^\d{4}-\d\d-\d\d$/.test(v)||v===""){wItems("dl").forEach(x=>{if(String(x.id)===el.dataset.id){x.due=v;if(!v)x.time="";delete x.gc}});touch("work")}break;
     case"wdTitle":if(v){wItems("dl").forEach(x=>{if(String(x.id)===el.dataset.id)x.title=v.slice(0,200)});touch("work")}break;
@@ -1547,6 +1650,8 @@ document.addEventListener("submit",e=>{
   const f=e.target.closest("[data-form]");if(!f)return;e.preventDefault();
   const val=n=>(f.elements[n]?f.elements[n].value:"").trim(),core=get("core");let refocus=null;
   switch(f.dataset.form){
+    case"hwLink":{const x=hwOne(f.dataset.id);let u=val("u").trim();if(u&&!/^https?:\/\//i.test(u)&&/^[\w-]+(\.[\w-]+)+/.test(u))u="https://"+u;const er=$("#hwLinkErr");if(!x||!okUrl(u)){if(er)er.hidden=false;return}x.links=Array.isArray(x.links)?x.links:[];x.links.push({id:uid6(),u:u.slice(0,600),t:val("t").slice(0,80)});touch("hw");if(document.activeElement)document.activeElement.blur();break}
+    case"hwStep":{const x=hwOne(f.dataset.id),t=val("t").slice(0,200);if(!x||!t)return;x.steps=Array.isArray(x.steps)?x.steps:[];x.steps.push({id:uid6(),t:t,d:false});touch("hw");if(document.activeElement)document.activeElement.blur();refocus="#hwStepNew";break}
     case"exRead":{const x=exOne(f.dataset.id),t=val("t").slice(0,200);if(!x||!t)return;x.read=Array.isArray(x.read)?x.read:[];x.read.push({id:uid6(),t:t,d:false});touch("core");if(document.activeElement)document.activeElement.blur();refocus="#exReadNew";break}
     case"exam":{const n=val("n").slice(0,60),d=val("d");if(!n||!DATE_RE.test(d))return;st.cdOpen=false;const nid=uid6();if(f.closest("#cdRow"))st.examNew=nid;exList().push({id:nid,name:n,date:d});touch("core");if(document.activeElement)document.activeElement.blur();refocus="#exNew";break}
     case"repeat":{const t=val("t").slice(0,120);if(!t)return;repList().push({id:uid6(),t:t,days:[1,2,3,4,5],from:"",to:""});touch("core");if(document.activeElement)document.activeElement.blur();refocus="#repNew";break}
@@ -1573,6 +1678,8 @@ document.addEventListener("submit",e=>{
   if(refocus){const r=$(refocus);if(r)r.focus()}
 });
 
+/* once "+ date" or "+ time" has a value and the picker is closed, redraw so it turns into a normal field */
+document.addEventListener("focusout",e=>{if(e.target&&e.target.closest&&e.target.closest(".addt")&&e.target.value){pendingRender=false;setTimeout(render,0)}});
 document.addEventListener("change",e=>{
   if(e.target&&e.target.dataset&&e.target.dataset.ch==="hwCourse"){const v=String(e.target.value||"").trim().slice(0,60);get("hw").items.forEach(x=>{if(x.id===e.target.dataset.id)x.course=v});touch("hw");e.target.blur();pendingRender=false;requestRender();return}
   if(e.target&&e.target.dataset&&e.target.dataset.ch==="foodM"){const ids=gIds(e.target),gi=foodItemsW(st.date).filter(x=>ids.indexOf(String(x.id))>=0);if(gi.length&&MEALN.indexOf(e.target.value)>=0){gi.forEach(it=>{if(e.target.value===mealName(it.t))delete it.m;else it.m=e.target.value});saveDay(st.date)}e.target.blur();pendingRender=false;requestRender();return}
@@ -1586,7 +1693,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#setPanel").hid
 gReturn();gSilent();
 window.addEventListener("hashchange",route);
 ["core","hw","grades","cycle","work"].forEach(get);
-route();render();pwaCalInit();driveInit();
+route();render();pwaCalInit();driveInit();remInit();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 (get("core").playlists||[]).forEach(p=>{if(!p.thumb||!p.name)fetchTitle(p.id,p.url)});
 

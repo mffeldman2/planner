@@ -162,6 +162,10 @@ footer.ok i{background:var(--green)}
 .cds{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .cd{border:1px solid var(--line);border-radius:18px;padding:12px 16px;background:rgba(255,255,255,.55);display:flex;flex-direction:column;gap:2px;min-width:0}
 .cd{position:relative}.cdo{display:flex;flex-direction:column;gap:2px;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;min-width:0;width:100%}
+.lnk{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--line);min-width:0}
+.lnk a{flex:1;min-width:0;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}.lnk a small{margin-left:8px;font-weight:400;opacity:.7;text-decoration:none;display:inline-block}
+.lnkadd{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}.lnkadd .field{min-width:0}.lnkadd .btn{justify-self:start}
+@media(max-width:760px){#hwbody .c6{grid-column:1/-1}}
 .exl{display:block;font:700 11px var(--head);letter-spacing:.1em;text-transform:uppercase;margin-top:12px}.exl .field{display:block;width:100%;box-sizing:border-box;margin-top:5px;font:400 15px Arial,sans-serif;letter-spacing:0;text-transform:none;min-width:0}
 .exrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.exta{display:block;width:100%;box-sizing:border-box;min-height:190px;resize:vertical;line-height:1.45}
 @media(max-width:760px){#exambody .c6{grid-column:1/-1}}.cd>.x{position:absolute;top:6px;right:6px;opacity:.6}.cdadd{border-style:dashed;gap:6px}.cdbtn{cursor:pointer;color:inherit;font:inherit;text-align:left;justify-content:center;opacity:.8}.cdadd b{font-size:15px!important;letter-spacing:0!important}.cdadd .field{padding:7px 10px;font-size:13px;min-width:0}
@@ -295,6 +299,10 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
 .dot.on{background:var(--green);border-color:var(--green)}
 .sport .dot.on{background:var(--ink2);border-color:transparent}
 </style>
+<section class="view" id="v-hw">
+  <div class="pagehead" id="hwhead"></div>
+  <div class="grid" id="hwbody"></div>
+</section>
 <section class="view" id="v-exam">
   <div class="pagehead" id="examhead"></div>
   <div class="grid" id="exambody"></div>
@@ -508,6 +516,8 @@ html[data-theme=glass] .sheet .box{background:linear-gradient(135deg,rgba(255,25
 .hwchk{flex:1 1 100%;display:flex;gap:18px}
 .hwchk label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;cursor:pointer}
 .hwrow .tx{flex:1;min-width:0}
+.addt{position:relative;display:inline-block;border:1px dashed currentColor;border-radius:999px;padding:3px 11px;font-weight:700;font-size:12px;opacity:.85;cursor:pointer;vertical-align:middle;margin:2px 0}
+.addt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-width:0;padding:0;border:0;font-size:16px}
 .hwrow .hwt{display:block;width:100%;font-weight:700;font-size:15px;padding:2px 0;min-width:0}
 .hwrow .hwc{width:110px;max-width:40%;border:0;border-bottom:1px dashed var(--line);background:transparent;color:inherit;font:inherit;padding:2px 0}
 .hwgrp .hwc{width:86px;opacity:.75}
@@ -759,6 +769,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
   <div id="setEx"></div>
   <p class="sub sgap">Repeating tasks</p>
   <div id="setRep"></div>
+  <div id="setRem"></div>
   <p class="sub sgap">Sync between devices</p>
   <p class="small" id="setSync" style="margin:0 0 8px"></p>
   <div class="addrow"><button class="btn" id="setSyncBtn" data-pw="sync" hidden></button><button class="btn" id="setSyncPw" data-pw="change" hidden>Change sync password</button></div>
@@ -771,7 +782,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 4.33</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 4.34</p>
 
 </div>
 
