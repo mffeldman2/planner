@@ -27,7 +27,7 @@ Everything is saved in the browser's `localStorage` on the device, unencrypted. 
 
 Nothing is stored in this repository or on any server of the app's own.
 
-Reminders, once switched on, are the one exception: the app seals each reminder on the device and gives the reminder server in `push-worker/` only the sealed bytes and the time to send them. The server cannot read them. See `push-worker/README.md`.
+Reminders (Settings → Reminders, turned on per device, with a choice of 2 days before, 1 day before and at the time) are the one exception: the app seals each reminder on the device and gives the reminder server in `push-worker/` only the sealed bytes and the time to send them. The server cannot read them. See `push-worker/README.md`.
 
 Other requests the app makes: Google Calendar and Google Tasks when connected (events and tasks you send there are stored by Google as usual), and a title lookup straight to YouTube or Spotify when you save one of their links. Fonts are served from the app itself.
 
@@ -40,7 +40,7 @@ Other requests the app makes: Google Calendar and Google Tasks when connected (e
 | `sw.js` | Service worker for offline use |
 | `manifest.webmanifest`, icons | Home-screen install |
 | `fonts/` | Manrope and Outfit, served locally (SIL Open Font License) |
-| `push-worker/` | Optional reminder server (a Cloudflare Worker). Not switched on in the app yet |
+| `push-worker/` | Reminder server (a Cloudflare Worker) |
 
 ## Running your own copy
 

@@ -560,7 +560,7 @@ function driveInit(){
 }
 
 /* ---------- reminders: sealed on this device, sent on time by a small postman server that cannot read them ---------- */
-const PUSH="__PUSH_URL__",pushOn=()=>/^https:\/\//.test(PUSH);
+const PUSH="https://planner-reminders.4maryfeldman.workers.dev",pushOn=()=>/^https:\/\//.test(PUSH);
 const pb64=b=>btoa(String.fromCharCode.apply(null,new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const pun64=s=>Uint8Array.from(atob(String(s).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
 const pcat=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;a.forEach(x=>{o.set(x,i);i+=x.length});return o};
