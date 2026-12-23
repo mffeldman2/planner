@@ -589,7 +589,11 @@ function remList(){const now=Date.now(),o=remOpts(),out=[];
   return out.sort((a,b)=>a.at-b.at).slice(0,60)}
 const RM={timer:0,busy:false,msg:""};
 async function remSub(){if(!("serviceWorker" in navigator)||!("PushManager" in window))return null;const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
-async function remPost(path,body){const r=await fetch(PUSH+path,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});if(!r.ok)throw new Error("server "+r.status);return r.json()}
+async function remPost(path,body){const r=await fetch(PUSH+path,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error("the server answered "+r.status+(j&&(j.why||j.error)?": "+String(j.why||j.error).slice(0,120):""));if(j)remInfo(j);return j||{}}
+/* what the server reports about itself: when its once-a-minute timer last ran, and how the last send to this device went */
+function remInfo(j){if("tick" in j)lsSet(LS+"ptick",j.tick==null?"never":String(Date.now()-j.tick*1000))}
+const pushName=u=>/apple\.com/.test(u)?"Apple":/googleapis\.com/.test(u)?"Google":/mozilla\.com/.test(u)?"Mozilla":"The push service";
 async function remSend(force,extra){
   if(!pushOn()||!lsGet(LS+"pon")||RM.busy)return;RM.busy=true;
   try{const sub=await remSub();if(!sub){RM.msg="Reminders stopped on this device. Turn them on again.";lsSet(LS+"pon",null);remDraw();return}
@@ -598,7 +602,7 @@ async function remSend(force,extra){
     const items=[];for(const x of list)items.push({at:x.at,body:pb64(await pushSeal(sub.getKey("p256dh"),sub.getKey("auth"),JSON.stringify({t:x.t,b:x.b,g:x.g})))});
     await remPost("/set",{endpoint:sub.endpoint,token:lsGet(LS+"ptok"),items:items});
     lsSet(LS+"psig",extra?"":sig);RM.msg="";lsSet(LS+"pn",String(list.length-(extra?extra.length:0)))}
-  catch(e){RM.msg="Couldn’t reach the reminder server. It will try again."}
+  catch(e){RM.msg="Reminder server problem: "+String(e&&e.message||e).slice(0,160)}
   finally{RM.busy=false;remDraw()}}
 function remSoon(){if(!pushOn()||!lsGet(LS+"pon"))return;clearTimeout(RM.timer);RM.timer=setTimeout(()=>remSend(false),5000)}
 async function remEnable(){
@@ -613,6 +617,15 @@ async function remEnable(){
   catch(e){RM.msg="Couldn’t turn reminders on: "+String(e&&e.message||e).slice(0,80);remDraw()}}
 async function remDisable(){try{const sub=await remSub();if(sub){try{await remPost("/off",{endpoint:sub.endpoint,token:lsGet(LS+"ptok")})}catch(e){}await sub.unsubscribe()}}catch(e){}
   lsSet(LS+"pon",null);lsSet(LS+"psig",null);lsSet(LS+"pn",null);RM.msg="";remDraw()}
+async function remTest(){RM.msg="Sending a test…";remDraw();
+  try{const sub=await remSub();if(!sub){RM.msg="Reminders stopped on this device. Turn them on again.";lsSet(LS+"pon",null);remDraw();return}
+    await remSend(true);
+    const body=pb64(await pushSeal(sub.getKey("p256dh"),sub.getKey("auth"),JSON.stringify({t:"Test reminder",b:"Reminders work on this device",g:"test"})));
+    const j=await remPost("/test",{endpoint:sub.endpoint,token:lsGet(LS+"ptok"),body:body}),s=j.sent||{},who=pushName(sub.endpoint);
+    RM.msg=(s.status>=200&&s.status<300?who+" accepted the test ("+s.status+"). It should show within seconds. If it doesn’t, look in Notification Centre and check that no Focus mode is on.":who+" refused the test: "+(s.status||"no answer")+(s.text?" "+s.text:"")+".")+
+      (j.tick==null?" The server’s timer has not run yet.":j.tick>180?" The server’s timer last ran "+Math.round(j.tick/60)+" min ago, it should run every minute.":" The server’s timer is running.")}
+  catch(e){RM.msg="Test failed: "+String(e&&e.message||e).slice(0,160)}
+  remDraw()}
 function remDraw(){const box=$("#setRem");if(!box)return;if(!pushOn()){box.innerHTML="";return}
   const on=!!lsGet(LS+"pon"),o=remOpts(),n=+lsGet(LS+"pn")||0;
   box.innerHTML='<p class="sub sgap">Reminders</p><p class="small" style="margin:0 0 8px">'+esc(RM.msg||(on?"On for this device. "+(n?n+" reminder"+(n===1?"":"s")+" waiting.":"Nothing to remind about yet."):"A notification for homework, work deadlines and countdowns. Turned on separately on each device."))+'</p>'+
@@ -622,7 +635,7 @@ function remDraw(){const box=$("#setRem");if(!box)return;if(!pushOn()){box.inner
 function remInit(){if(!pushOn())return;remDraw();
   document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-rm]");if(!b)return;const a=b.dataset.rm;
     if(a==="on")remEnable();else if(a==="off")remDisable();
-    else if(a==="test"){RM.msg="Sent. It should arrive within a minute or two. Lock the phone to see it.";remSend(true,[{at:Math.floor(Date.now()/1000),t:"Test reminder",b:"Reminders work on this device",g:"test"}])}
+    else if(a==="test")remTest()
     else if(a==="opt"){const c=get("core"),o=remOpts();o[b.dataset.k]=b.checked;c.remind=o;touch("core");remDraw();remSoon()}});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)remSoon()});remSoon()}
 
