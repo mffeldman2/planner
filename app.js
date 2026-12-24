@@ -651,6 +651,11 @@ function dayTick(){
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)dayTick()});
 setInterval(dayTick,60000);
 const VIEWS=["home","today","week","month","habits","focus","study","body","exam","hw"],PLANV=["today","week","month"];
+/* text boxes that grow with what is in them (food names) */
+function growTx(){document.querySelectorAll("textarea.tx").forEach(t=>{if(!t.offsetParent)return;t.style.height="auto";if(t.scrollHeight>0)t.style.height=t.scrollHeight+"px"})}
+document.addEventListener("input",e=>{if(e.target&&e.target.matches&&e.target.matches("textarea.tx")){if(/[\r\n]/.test(e.target.value))e.target.value=e.target.value.replace(/[\r\n]+/g," ");growTx()}},true);
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.matches&&e.target.matches("textarea.tx")){e.preventDefault();e.target.blur()}});
+window.addEventListener("resize",()=>growTx());
 function route(){
   const h=(location.hash||"").slice(1),v=VIEWS.indexOf(h)>=0?h:"home";
   /* Home and Plan > Day share one section: Home is always today and hides the hour list, Day leads with it */
@@ -663,7 +668,7 @@ function route(){
   document.querySelectorAll("nav a").forEach(a=>{a.classList.toggle("on",a.dataset.g===g);if(a.dataset.g==="plan"&&g==="plan")a.setAttribute("href","#"+v)});
   if(typeof wsNav==="function"&&mem.core)wsNav();
   const sg=$("#planseg");sg.hidden=g!=="plan";sg.querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+v));
-  
+   setTimeout(growTx,0);
 }
 function go(v){if(location.hash==="#"+v)route();else location.hash=v}
 function requestRender(){
@@ -1316,7 +1321,7 @@ const myFeels=()=>(Array.isArray(get("core").feels)?get("core").feels:[]).filter
 /* entries of the same meal sit in one card, ordered by the first one\u2019s time */
 function foodGroups(its){const gs=[],by={};its.forEach(it=>{const n=mealOf(it);if(!by[n])gs.push(by[n]={n:n,items:[]});by[n].items.push(it)});return gs}
 const gIds=el=>String(el.dataset.g||el.dataset.id||"").split(",").filter(Boolean);
-function rFood(){
+function rFood(){setTimeout(growTx,0);
   const on=!!get("core").foodOn;
   $("#foodCard").hidden=!on;if(!on)return;
   const a=document.activeElement;if(a&&a.dataset&&/^food/.test(a.dataset.in||"")&&a.closest("#food"))return;
@@ -1325,7 +1330,7 @@ function rFood(){
   $("#food").innerHTML='<form class="addrow" data-form="foodAdd" style="margin-top:0"><input class="field" id="foodNew" name="x" placeholder="What did you eat?" maxlength="300" autocomplete="off"><button class="btn">Add</button></form>'+
     (its.length?'<div style="margin-top:12px">'+foodGroups(its).map(g=>{const it=g.items[0],ids=g.items.map(x=>x.id).join(","),multi=g.items.length>1,op=st.fopen===it.id,has=k=>g.items.some(x=>x.f.indexOf(k)>=0),sel=all.map(x=>x[0]).filter(k=>has(k)&&feelName(k));
       return '<div class="fe'+(multi?" grp":"")+'"><div class="top"><input type="time" class="tm" id="ft'+it.id+'" data-in="foodT" data-id="'+it.id+'" data-g="'+ids+'" value="'+it.t+'" aria-label="Time"><select class="ml" data-ch="foodM" data-id="'+it.id+'" data-g="'+ids+'" aria-label="Which meal">'+MEALN.map(n=>'<option'+(g.n===n?" selected":"")+'>'+n+'</option>').join("")+'</select>'+(multi?'':'<button class="x" data-act="foodDel" data-id="'+it.id+'" aria-label="Delete">×</button>')+'</div>'+
-        g.items.map(x=>multi?'<div class="gi"><input class="line tx" id="fx'+x.id+'" data-in="foodX" data-id="'+x.id+'" value="'+esc(x.x)+'" aria-label="What you ate"><label class="mvw">move<select class="mv" data-ch="foodM" data-id="'+x.id+'" aria-label="Move this one to another meal">'+MEALN.map(n=>'<option'+(g.n===n?" selected":"")+'>'+n+'</option>').join("")+'</select></label><button class="x" data-act="foodDel" data-id="'+x.id+'" aria-label="Delete">×</button></div>':'<input class="line tx" id="fx'+x.id+'" data-in="foodX" data-id="'+x.id+'" value="'+esc(x.x)+'" aria-label="What you ate">').join("")+
+        g.items.map(x=>multi?'<div class="gi"><textarea class="line tx" rows="1" id="fx'+x.id+'" data-in="foodX" data-id="'+x.id+'" aria-label="What you ate">'+esc(x.x)+'</textarea><label class="mvw">move<select class="mv" data-ch="foodM" data-id="'+x.id+'" aria-label="Move this one to another meal">'+MEALN.map(n=>'<option'+(g.n===n?" selected":"")+'>'+n+'</option>').join("")+'</select></label><button class="x" data-act="foodDel" data-id="'+x.id+'" aria-label="Delete">×</button></div>':'<textarea class="line tx" rows="1" id="fx'+x.id+'" data-in="foodX" data-id="'+x.id+'" aria-label="What you ate">'+esc(x.x)+'</textarea>').join("")+
         '<div class="fl">'+(op?all.map(x=>{const o=has(x[0]);return '<button class="tg'+(o?" on":"")+'" data-act="ifeel" data-id="'+it.id+'" data-g="'+ids+'" data-k="'+x[0]+'" aria-pressed="'+o+'">'+esc(x[1])+'</button>'}).join("")+'<button class="ask" data-act="feelOpen" data-id="'+it.id+'">close</button>'
           :sel.map(k=>'<button class="tg on" data-act="ifeel" data-id="'+it.id+'" data-g="'+ids+'" data-k="'+k+'" aria-pressed="true">'+esc(feelName(k))+'</button>').join("")+'<button class="ask" data-act="feelOpen" data-id="'+it.id+'">'+(sel.length?"+ feeling":"how did it sit?")+'</button>')+'</div>'+
         (op?'<form class="addrow" data-form="feel" style="margin-top:8px"><input class="field" id="feelNew" name="name" placeholder="+ add your own feeling" maxlength="30" autocomplete="off"><button class="btn">Add</button></form>':'')+'</div>'}).join("")+'</div>':'')+
@@ -1402,7 +1407,7 @@ function rSetMore(){
     '<form class="srow" data-form="repeat"><input class="field" id="repNew" name="t" placeholder="e.g. anki" maxlength="120" autocomplete="off"><button class="btn">Add</button></form><p class="small" style="margin:6px 0 0">New ones start on weekdays; tap the letters to change the days. Dates are optional. The task appears in the to-do list of each matching day.</p>';
 }
 function rSet(){rSetMore();const f=$("#setFood");if(f)f.setAttribute("aria-checked",get("core").foodOn?"true":"false");const m=wsMode();document.querySelectorAll("#setWs button").forEach(b=>b.classList.toggle("on",b.dataset.v===m))}
-function render(){remSoon();applyTheme();rSet();rExam();rHw();rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
+function render(){remSoon();applyTheme();setTimeout(growTx,0);rSet();rExam();rHw();rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
 
 /* ---------- link titles: asks YouTube / Spotify for the title and cover ---------- */
 const titleTried={};
