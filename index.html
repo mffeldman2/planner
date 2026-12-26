@@ -63,8 +63,8 @@ details.card{align-self:start}details.card>summary{list-style:none;cursor:pointe
 .grid{display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
 .card{grid-column:span 12;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}
 @media(min-width:760px){.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}}
-.eyebrow{font-family:var(--wid);font-weight:800;font-size:26px;line-height:1;letter-spacing:-.01em;text-transform:lowercase;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin:0 0 16px;text-align:left}
-.eyebrow .sp{margin-left:auto;font:700 11px var(--head);letter-spacing:.08em;text-transform:uppercase;color:var(--coffee)}
+.eyebrow{font-family:var(--wid);font-weight:800;font-size:26px;line-height:1;letter-spacing:-.01em;text-transform:lowercase;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 10px;margin:0 0 16px;text-align:left}
+.eyebrow .sp{font:700 11px var(--head);letter-spacing:.08em;text-transform:uppercase;color:var(--coffee)}
 /* widget colour pairs: card background + heading colour */
 .k1{background:#93ABD8}.k1 .eyebrow{color:#FAF4CD}
 .k2{background:#F3619C}.k2 .eyebrow{color:#EDE986}
@@ -142,8 +142,17 @@ footer.ok i{background:var(--green)}
 </style>
 </head>
 <body>
-<nav aria-label="Planner sections"><button class="burger" data-act="setOpen" aria-label="Open settings"><i></i><i></i><i></i></button><div class="in">
-  <a href="#home" data-g="home">Home</a><a href="#today" data-g="plan">Plan</a><a href="#habits" data-g="habits">Habits</a><a href="#focus" data-g="focus">Focus</a><a href="#study" data-g="study" id="navWs">Work / Study</a><a href="#body" data-g="body">Body</a>
+<div class="qpop" id="addPop" hidden data-act="addClose"><form class="qpin" data-form="readAdd" data-kind="book"><p class="sub" style="margin:0 0 10px">Add to the shelf</p>
+<div class="kseg"><button type="button" data-act="addKind" data-v="book" class="on">Book</button><button type="button" data-act="addKind" data-v="article">Article</button></div>
+<input class="field" id="addTitle" name="title" placeholder="Title" maxlength="200" autocomplete="off">
+<div class="onlyb"><input class="field" name="genre" placeholder="Genre" maxlength="40" autocomplete="off"><input class="field" name="why" list="addWhy" placeholder="What for: fun, study, work…" maxlength="40" autocomplete="off"><datalist id="addWhy"><option value="For fun"><option value="For study"><option value="For work"></datalist><input class="field" name="pages" type="number" min="1" max="99999" placeholder="Pages" inputmode="numeric"></div>
+<div class="onlya"><input class="field" name="u" inputmode="url" autocapitalize="off" placeholder="link (optional)" maxlength="600" autocomplete="off"><label class="aread"><input type="checkbox" class="check" name="done">Already read</label></div>
+<div class="qf"><span style="margin-right:auto"></span><button type="button" class="btn" data-act="addClose" data-x="1">Cancel</button><button class="btn solid">Add</button></div></form></div>
+<div class="qpop" id="quotePop" hidden data-act="quoteClose"><form class="qpin" data-form="quote" data-id=""><p class="sub" style="margin:0 0 10px">New quote</p><textarea class="field" id="quoteText" name="q" maxlength="700" rows="5" placeholder="a line worth keeping"></textarea><div class="qf"><input class="field" name="p" inputmode="numeric" maxlength="6" placeholder="page" aria-label="Page"><button type="button" class="btn" data-act="quoteClose" data-x="1">Cancel</button><button class="btn solid">Save</button></div></form></div>
+<div class="bsheet" id="bookSheet" hidden data-act="bookClose"><div class="bsin" role="dialog" aria-label="Book"><button class="x bsx" data-act="bookClose" aria-label="Close">×</button><div id="bookBody"></div></div></div>
+<button class="burger" data-act="setOpen" aria-label="Open settings"><i></i><i></i><i></i></button>
+<nav aria-label="Planner sections"><div class="in">
+  <a href="#home" data-g="home"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9.5h11V10"/></svg><b>Home</b></a><a href="#today" data-g="plan"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg><b>Plan</b></a><a href="#habits" data-g="habits"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.3 12.3 2.6 2.6 4.9-5.4"/></svg><b>Habits</b></a><a href="#focus" data-g="focus"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.6 1.6M9.5 3h5"/></svg><b>Focus</b></a><a href="#study" data-g="study" id="navWs"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5c-2-1.4-4.6-1.8-8-1.5v13c3.4-.3 6 .1 8 1.5 2-1.4 4.6-1.8 8-1.5V5c-3.4-.3-6 .1-8 1.5Z"/><path d="M12 6.5v13"/></svg><b>Work / Study</b></a><a href="#body" data-g="body"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.4-7.5-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.3C19.500 15.6 12 20 12 20Z"/></svg><b>Body</b></a>
 </div></nav>
 <button id="syncWarn" hidden style="width:100%;border:0;border-radius:0;padding:10px 16px;background:#E5484D;color:#fff;font:700 13px Arial,sans-serif;text-align:center;cursor:pointer">Sync is paused on this device. Tap to reconnect Google — until then, changes made here stay here.</button>
 <div class="wrap">
@@ -156,8 +165,7 @@ footer.ok i{background:var(--green)}
 #v-today.ishome #sched{display:none}
 #v-today.ishome .today2,#v-today.isday:not(.more) .today2{grid-template-columns:minmax(0,1fr)}
 #v-today.ishome .today2 .lists{border-left:0;padding-left:0}
-#v-today.isday:not(.more) .scorec,#v-today.isday:not(.more) #lists,#v-today.isday:not(.more) .stack{display:none}
-#v-today.isday:not(.more) .planc{grid-column:1/-1}
+#v-today.isday:not(.more) .scorec,#v-today.isday:not(.more) #lists{display:none}
 .nextc{padding-top:14px;padding-bottom:14px}
 .cds{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .cd{border:1px solid var(--line);border-radius:18px;padding:12px 16px;background:rgba(255,255,255,.55);display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -166,6 +174,121 @@ footer.ok i{background:var(--green)}
 .lnk a{flex:1;min-width:0;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}.lnk a small{margin-left:8px;font-weight:400;opacity:.7;text-decoration:none;display:inline-block}
 .lnkadd{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}.lnkadd .field{min-width:0}.lnkadd .btn{justify-self:start}
 @media(max-width:760px){#hwbody .c6{grid-column:1/-1}}
+/* phones: the menu is a bar of icons at the bottom, settings sit top right */
+.burger{position:fixed;top:8px;left:10px;z-index:6;margin:0!important}nav .in{padding-left:58px}
+.ni{display:none;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav a b{font-weight:inherit}
+@media(max-width:759px){
+  nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:20;border-bottom:0;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);background:var(--bg);}
+  nav .in{padding:6px 6px 7px;gap:2px;overflow:visible;max-width:none}
+  nav a,nav a.on{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 4px;border:0!important;background:none!important;border-radius:14px;font-size:10px;letter-spacing:.02em;opacity:.62;color:var(--coffee)!important;overflow:visible}
+  nav a b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  nav a.on{opacity:1}nav a.on .ni{stroke-width:2.3}
+  .ni{display:block}
+  .burger{top:calc(10px + env(safe-area-inset-top));left:auto;right:12px;z-index:21;width:42px!important;height:42px;border-radius:50%;background:var(--bg);border:1px solid var(--line);gap:4px}
+  .burger i{width:17px;height:2px}
+  body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+  .pagehead h1{padding-right:50px}.wrap{padding-top:10px}
+}
+@media(max-width:759px){html[data-theme=aura] nav,html[data-theme=dark] nav{background:color-mix(in srgb,var(--bg) 86%,transparent)}}
+@media(min-width:760px){.pondhead{margin-top:16px}}
+/* home: a pond, then what today asks for */
+.pondhead{position:relative;height:clamp(190px,30vw,270px);border-radius:26px;overflow:hidden;border:1px solid var(--line);margin:4px 0 14px;background:#0B4A63}
+.pondhead canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.pondhead .pt{position:absolute;left:20px;top:16px;right:64px;color:#fff;pointer-events:none;text-shadow:0 1px 12px rgba(6,8,36,.55)}
+.pondhead .pt span{font:700 11px var(--head);letter-spacing:.14em;text-transform:uppercase;opacity:.92}
+.pondhead .pt h1{font-family:var(--wid);font-weight:800;font-size:clamp(28px,7vw,40px);letter-spacing:-.02em;line-height:1.05;margin:4px 0 8px;text-transform:lowercase;color:#fff}
+.pondhead .pt a{pointer-events:auto;display:inline-block;font:700 11px var(--head);letter-spacing:.06em;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:4px 11px;background:rgba(6,8,36,.22)}
+#v-today.ishome #dayhead,#v-today.ishome .scorec,#v-today.ishome .stack{display:none}
+#v-today.ishome .grid>*{grid-column:1/-1}
+#v-today.ishome #dueNow{order:1}#v-today.ishome .planc{order:2}#v-today.ishome .nextc{order:3}#v-today.ishome .tiles{order:4}#v-today.ishome #cdRow{order:5}
+@media(min-width:900px){#v-today.ishome .planc{grid-column:span 7;grid-row:span 2}#v-today.ishome .nextc,#v-today.ishome .tiles{grid-column:span 5}}
+#v-today.ishome .nextc{background:var(--oat)!important;box-shadow:none!important;padding:14px 18px}
+#v-today.ishome .nextc .eyebrow{font-size:17px;margin-bottom:8px;color:inherit}
+#v-today.isday:not(.more) .encard{display:none}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
+.tile{position:relative;border:1px solid var(--line);border-radius:18px;background:var(--oat);min-width:0}
+.tile .tgo{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;background:none;border:0;padding:13px 15px;color:inherit;font:inherit;cursor:pointer;min-width:0}
+.tile small{font:700 10px var(--head);letter-spacing:.14em;text-transform:uppercase;opacity:.78}
+.tile b{font:800 22px/1.1 var(--head);letter-spacing:-.02em;overflow-wrap:anywhere}.tile span{font-size:13px;opacity:.85;overflow-wrap:anywhere;padding-right:34px}
+.tile .plus{position:absolute;right:10px;bottom:10px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--oat);color:inherit;font:700 18px/1 var(--head);display:grid;place-items:center;cursor:pointer;padding:0}
+.cd span{overflow-wrap:anywhere}
+/* sub-tabs inside the bigger pages: one thing on screen at a time */
+.subseg{margin:0 0 14px}.subseg[hidden]{display:none}
+.subseg a{white-space:nowrap}@media(max-width:420px){.subseg a{padding:7px 13px}}
+#v-body[data-sub=cycle] .bgrid>.card:not([data-sub=cycle]),#v-body[data-sub=food] .bgrid>.card:not([data-sub=food]),#v-body[data-sub=sleep] .bgrid>.card:not([data-sub=sleep]){display:none!important}
+#v-study[data-sub=hw] #wsWork,#v-study[data-sub=gr] #wsWork,#v-study[data-sub=work] #wsStudy{display:none!important}
+#v-study[data-sub=hw] #wsStudy>.card:nth-child(2),#v-study[data-sub=gr] #wsStudy>.card:nth-child(1){display:none!important}
+#v-study[data-sub=hw] #wsStudy>.card,#v-study[data-sub=gr] #wsStudy>.card{grid-column:1/-1}
+.fday{display:flex;align-items:center;gap:8px;margin:0 0 12px}.fday b{font:700 13px var(--head);letter-spacing:.04em;margin-right:auto}
+/* books on a shelf */
+.shelf{position:relative;border-radius:18px;padding:16px 12px 0;margin:0 0 12px;background:var(--oat);border:1px solid var(--line);overflow:hidden}
+.shrow{display:flex;align-items:flex-end;gap:3px;min-height:132px;padding:0 4px;overflow-x:auto;scrollbar-width:none}
+.shrow::-webkit-scrollbar{display:none}
+.plank{height:5px;margin:0 -12px 14px;background:var(--coffee);opacity:.5;box-shadow:0 6px 12px rgba(0,0,0,.18)}
+.shrow.low{min-height:100px}
+.spine{flex:none;border:0;padding:8px 0;border-radius:3px 3px 1px 1px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset -3px 0 0 rgba(0,0,0,.16),inset 2px 0 0 rgba(255,255,255,.22);position:relative;overflow:hidden}
+.spine span{writing-mode:vertical-rl;transform:rotate(180deg);font:700 11px/1.1 var(--head);letter-spacing:.03em;max-height:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.spine::before,.spine::after{content:"";position:absolute;left:0;right:0;height:2px;background:rgba(255,255,255,.4)}.spine::before{top:7px}.spine::after{bottom:7px}
+.spine.on{outline:2px solid #fff;outline-offset:1px}
+.spine.fin2{filter:saturate(.85)}.spine.pic span{text-shadow:0 1px 4px rgba(0,0,0,.6)}.spine.own span{visibility:hidden}.spine.own::before,.spine.own::after{display:none}.zine.pic{width:22px!important}
+.cover{flex:none;width:92px;height:128px;border:0;border-radius:4px 7px 7px 4px;padding:10px 9px;margin:0 8px 0 4px;display:flex;flex-direction:column;text-align:left;cursor:pointer;position:relative;box-shadow:inset 5px 0 0 rgba(0,0,0,.14),3px 4px 10px rgba(0,0,0,.35);overflow:hidden}
+.cover b{font:800 12.5px/1.15 var(--head);overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.cover small{margin-top:auto;font:700 9.5px var(--head);letter-spacing:.06em;opacity:.85}
+.cover i{position:absolute;right:9px;top:0;width:9px;background:#FB4645;border-radius:0 0 2px 2px;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.shdeco{flex:none;margin-left:auto;display:flex;align-items:flex-end;gap:10px;padding-left:10px}
+.plant{position:relative;width:34px;height:52px}.plant::before{content:"";position:absolute;left:7px;bottom:0;width:20px;height:18px;border-radius:3px 3px 8px 8px;background:#E7BEF8}
+.plant i{position:absolute;bottom:15px;left:14px;width:7px;height:30px;border-radius:50% 50% 0 0;background:#3F8F5E;transform-origin:50% 100%}
+.plant i:nth-child(1){transform:rotate(-28deg)}.plant i:nth-child(2){height:36px}.plant i:nth-child(3){transform:rotate(28deg);background:#5FB07C}
+.cover.pic b{display:none}.cover.pic small{background:rgba(10,10,30,.62);color:#fff;border-radius:6px;padding:3px 6px;align-self:flex-start}
+.bcov{position:relative;overflow:hidden;cursor:pointer}.bcov input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+/* quotes: cards that slide sideways and settle one at a time */
+.qrow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 8px 6px;margin:0 -8px;overscroll-behavior-x:contain}
+.qrow::-webkit-scrollbar{display:none}
+.qcard{flex:0 0 86%;scroll-snap-align:center;scroll-snap-stop:always;border:1px solid var(--line);border-radius:18px;background:var(--oat);padding:16px 16px 10px;display:flex;flex-direction:column;gap:10px;min-height:150px;min-width:0;position:relative}
+.qcard:only-child{flex-basis:100%}
+.qcard p{font-size:16px;line-height:1.45;font-weight:700;overflow-wrap:anywhere;margin:0;padding-left:14px;border-left:3px solid currentColor}
+.qcard .qf{margin-top:auto;display:flex;align-items:center;gap:8px}.qcard .qf small{margin-right:auto;font:700 11px var(--head);letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+.kseg{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--oat);width:max-content;margin:0 0 12px}
+.kseg button{border:0;background:none;color:inherit;font:700 13px var(--head);letter-spacing:.04em;padding:7px 18px;border-radius:999px;cursor:pointer;opacity:.75}
+.kseg button.on{background:#fff;color:#1F2A5C;opacity:1}
+.qpin>.field,.qpin .onlyb .field,.qpin .onlya .field{width:100%;margin-bottom:8px}
+.qpin[data-kind=book] .onlya,.qpin[data-kind=article] .onlyb{display:none}
+.aread{display:flex;align-items:center;gap:10px;font-weight:700;margin:4px 0 2px}
+.atb{background:none;border:0;padding:6px 0;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.qpop{position:fixed;inset:0;z-index:50;background:rgba(8,8,26,.5);display:flex;align-items:center;justify-content:center;padding:18px}
+.qpop[hidden]{display:none}
+.qpin{width:100%;max-width:460px;background:radial-gradient(120% 90% at 0% 0%,rgba(180,148,248,.55) 0,transparent 60%),radial-gradient(110% 80% at 100% 100%,rgba(243,97,156,.4) 0,transparent 60%),var(--bg);color:var(--coffee);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.3);animation:bsup .22s cubic-bezier(.2,.8,.2,1)}
+.qpin textarea{resize:none;width:100%;min-height:120px;font-size:16px}.qpin .qf{display:flex;align-items:center;gap:8px;margin-top:10px}.qpin .qf .field{flex:1;min-width:0;max-width:110px;margin-right:auto}
+@media(max-width:759px){.qpop{align-items:flex-start;padding-top:12vh}}
+.qnav{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:8px}.qnav b{font:700 12px var(--head);letter-spacing:.08em;min-width:52px;text-align:center}
+@media(min-width:760px){.qcard{flex-basis:70%}}
+.art .at{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}.art .at.done{text-decoration:none;opacity:.8}.art .at a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.art .at small{display:inline-block;margin-left:8px;font:700 10px var(--head);letter-spacing:.1em;text-transform:uppercase;opacity:.7}
+.artform .field{flex:1 1 150px}.artform #artT{flex:2 1 220px}
+/* a book opens as a sheet over the page: its pages, cover and quotes to swipe through */
+html.lock,html.lock body{overflow:hidden}
+.bsheet{position:fixed;inset:0;z-index:40;background:rgba(8,8,26,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center}
+.bsheet[hidden]{display:none}
+.bsin{position:relative;width:100%;max-width:620px;max-height:90vh;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(120% 70% at 12% 0%,color-mix(in srgb,var(--bc,#B494F8) 70%,transparent) 0,transparent 62%),radial-gradient(100% 60% at 100% 38%,rgba(243,97,156,.42) 0,transparent 60%),radial-gradient(120% 60% at 30% 100%,rgba(98,84,232,.5) 0,transparent 65%),var(--bg);color:var(--coffee);box-shadow:0 -18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.3);border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));animation:bsup .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes bsup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.bsin{animation:none}}
+@media(min-width:760px){.bsheet{align-items:center}.bsin{border-radius:28px;border-bottom:1px solid var(--line);padding:26px}}
+.bsx{position:absolute;right:14px;top:14px;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--oat);display:grid;place-items:center;font-size:20px}
+.bsin .book{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:0}.bsin .book .chead{padding-right:44px}.bsin .book .chead .x{display:none}
+.bcv{width:96px;height:144px;border-radius:5px 9px 9px 5px;background:center/cover;margin:0 0 14px;box-shadow:inset 5px 0 0 rgba(0,0,0,.14),4px 6px 16px rgba(0,0,0,.4)}
+.bsin .book .cn{font:800 22px/1.15 var(--head);letter-spacing:-.01em}
+.bsin .qcard{min-height:230px;flex-basis:88%}.bsin .qcard p{font-size:18px;line-height:1.5}
+.zine{width:15px!important;padding:5px 0;border-radius:2px;text-decoration:none;box-shadow:inset -2px 0 0 rgba(0,0,0,.14),inset 1px 0 0 rgba(255,255,255,.25)}
+.zine::before,.zine::after{display:none}.zine span{font-size:8.5px;letter-spacing:.02em}
+
+.pilew{flex:none;margin-left:14px;display:flex;flex-direction:column;justify-content:flex-end}.pilew small{font:700 9.5px var(--head);letter-spacing:.1em;text-transform:uppercase;opacity:.85;margin:0 0 6px;white-space:nowrap}
+.piles{display:flex;align-items:flex-end;gap:12px}.pile{display:flex;flex-direction:column-reverse;align-items:flex-start;gap:2px}
+.slab{display:flex;align-items:center;height:21px;border:0;border-radius:3px;padding:0 9px;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.16),inset 0 2px 0 rgba(255,255,255,.25);min-width:0;max-width:100%}
+.slab span{font:700 10px/1 var(--head);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slab.pic span{text-shadow:0 1px 3px rgba(0,0,0,.6)}
+
+.shnote{color:inherit;font:700 11px var(--head);letter-spacing:.1em;text-transform:uppercase;padding:0 4px 8px;opacity:.9}
+.shempty{color:inherit;opacity:.8;font:700 11px/1.5 var(--head);letter-spacing:.1em;text-transform:uppercase;align-self:center;padding:0 4px;max-width:70%}
 .exl{display:block;font:700 11px var(--head);letter-spacing:.1em;text-transform:uppercase;margin-top:12px}.exl .field{display:block;width:100%;box-sizing:border-box;margin-top:5px;font:400 15px Arial,sans-serif;letter-spacing:0;text-transform:none;min-width:0}
 .exrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.exta{display:block;width:100%;box-sizing:border-box;min-height:190px;resize:vertical;line-height:1.45}
 @media(max-width:760px){#exambody .c6{grid-column:1/-1}}.cd>.x{position:absolute;top:6px;right:6px;opacity:.6}.cdadd{border-style:dashed;gap:6px}.cdbtn{cursor:pointer;color:inherit;font:inherit;text-align:left;justify-content:center;opacity:.8}.cdadd b{font-size:15px!important;letter-spacing:0!important}.cdadd .field{padding:7px 10px;font-size:13px;min-width:0}
@@ -188,7 +311,10 @@ html[data-theme=aura] .duenow{border-radius:26px;padding:16px 22px;background:ra
 html[data-theme=dark] .duenow,html[data-theme=glass] .duenow{border-radius:24px;padding:15px 20px;background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.03) 45%,rgba(255,255,255,.1)),rgba(229,72,77,.55);border:1px solid rgba(255,140,145,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 html[data-theme=glass] .duenow{color:#fff}
 .duenow b{font:800 11px var(--head);letter-spacing:.14em;text-transform:uppercase}
-.duenow a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.duenow a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+/* the urgent line stays calm under the pond: glass with a faint warm tint and one small coral dot */
+html .duenow,html[data-theme] .duenow{background:linear-gradient(120deg,rgba(243,97,156,.2),rgba(124,107,224,.18)),var(--oat);color:inherit;border:1px solid var(--line);box-shadow:none;border-radius:20px;padding:13px 18px}
+.duenow b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#F3619C;margin-right:8px;vertical-align:1px}
 .phline{flex:1 1 100%;margin:6px 0 0;font-size:14px;opacity:.9}.phline a{color:inherit;font-weight:700}
 nav a .sm{display:none}@media(max-width:560px){nav a .lg{display:none}nav a .sm{display:inline}}
 @media(min-width:760px){.today2{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.today2 .lists{border-left:1px solid var(--line);padding-left:18px}}
@@ -251,8 +377,10 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
 .ev span{overflow-wrap:anywhere;min-width:0}
 </style>
 <section class="view" id="v-today">
+  <div class="pondhead homeonly"><canvas id="pondCv" aria-hidden="true"></canvas><div class="pt" id="pondText"></div></div>
   <div class="pagehead" id="dayhead"></div>
   <div class="grid">
+    <div class="tiles homeonly" id="homeTiles"></div>
     <div class="card k5 scorec"><div id="dayScore"></div></div>
     <div class="duenow homeonly" id="dueNow" hidden></div>
     <div class="cds homeonly" id="cdRow" hidden></div>
@@ -260,15 +388,14 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
     <div class="card c8 k4 planc">
       <p class="eyebrow" id="planEy">Today's plan</p>
       <div class="today2"><div id="sched"></div><div class="lists" id="lists"></div></div>
-      <div class="addrow dayonly" style="margin-top:14px"><button class="btn" data-act="dayMore" id="dayMoreBtn" aria-expanded="false">Tasks, energy and food for this day</button></div>
+      <div class="addrow dayonly" style="margin-top:14px"><button class="btn" data-act="dayMore" id="dayMoreBtn" aria-expanded="false">Tasks and energy for this day</button></div>
     </div>
     <div class="stack c4">
-      <div class="card k1">
+      <div class="card k1 encard">
         <p class="eyebrow">Energy battery</p>
         <div id="energy"></div>
       </div>
       <div class="card k3"><p class="eyebrow">Coming up <span class="sp">next 7 days</span></p><div id="coming"></div></div>
-      <div class="card k6" id="foodCard" hidden><p class="eyebrow">Food log <span class="sp" id="foodsum"></span></p><div id="food"></div></div>
     </div>
   </div>
 </section>
@@ -566,6 +693,7 @@ html[data-theme=dark] .hwgrp,html[data-theme=aura] .hwgrp{background:rgba(255,25
 </style>
 <section class="view" id="v-study">
   <div class="pagehead" id="wshead"></div>
+  <div class="seg subseg" id="wsSeg" role="tablist" aria-label="Work and study sections" hidden></div>
   <div class="grid" id="wsAsk" hidden><div class="card k1 askc"><h2>do you have deadlines for work or study?</h2><p class="small" style="margin:0">The tab shows only what you pick. You can change it any time in Settings, and nothing you wrote is deleted.</p>
     <div class="opts"><button data-act="wsSet" data-v="work">Work<small>deadlines, tasks, ideas</small></button><button data-act="wsSet" data-v="study">Study<small>homework, grades</small></button><button data-act="wsSet" data-v="both">Both<small>everything</small></button><button data-act="wsSet" data-v="none">Neither<small>hide this tab</small></button></div></div></div>
   <div class="grid" id="wsWork" hidden>
@@ -722,7 +850,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 .slrow label{display:block;font:700 12px var(--head)}.slrow .field{margin-top:4px}
 .slbig{font:800 34px/1 var(--head);margin:12px 0 2px}.slbig small{font:700 13px var(--head);opacity:.7}
 .rd{display:flex;align-items:center;gap:10px}
-.book{margin-bottom:8px}.book.fin{opacity:.7}.book .chead .x{margin-left:6px}
+.book{margin-bottom:8px}.book .chead .x{margin-left:6px}
 .pgl{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font:700 13px var(--head);white-space:nowrap}.pgl .field{width:74px;padding:6px 8px;text-align:center}
 .bookform .field{flex:1 1 130px}.bookform #bkTitle{flex:2 1 200px}
 .rd .num2{font:800 40px/1 var(--head);min-width:2ch;text-align:center;flex:1}
@@ -739,17 +867,19 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 .set label{flex:1 1 120px;font-size:12.5px;font-weight:700}
 </style>
 <section class="view" id="v-body">
-  <div class="pagehead"><h1><span>Cycle</span>Body</h1></div>
+  <div class="pagehead"><h1><span>Cycle, food, sleep</span>Body</h1></div>
+  <div class="seg subseg" id="bodySeg" role="tablist" aria-label="Body sections"></div>
   <div class="grid bgrid">
-    <div class="card c8 k1 nowcard"><p class="eyebrow">Where you are now</p><div id="cycleNow"></div></div>
-    <div class="card c6 k3"><p class="eyebrow">Mark your days</p><div id="bodyCal"></div></div>
-    <div class="card c4 k2"><p class="eyebrow">Period log</p><div id="cycleLog"></div></div>
-    <div class="card c6 k5"><p class="eyebrow">Symptoms</p><div id="symptoms"></div></div>
-    <div class="card c6 k2"><p class="eyebrow">Medication <span class="sp" id="medsum"></span></p><div id="meds"></div></div>
-    <div class="card c6 k4"><p class="eyebrow">Period history <span class="sp" id="histsum"></span></p><div id="history"></div></div>
-    <div class="card c6 k1"><p class="eyebrow">Water <span class="sp" id="watsum"></span></p><div id="water"></div></div>
-    <div class="card c6 k5"><p class="eyebrow">Sleep <span class="sp" id="slsum"></span></p><div id="sleep"></div></div>
-    <div class="card k1"><p class="eyebrow">Energy this week <span class="sp" id="ewsum"></span></p><div id="energyWeek"></div></div>
+    <div class="card c7 k6" id="foodCard" data-sub="food" hidden><p class="eyebrow">Food log <span class="sp" id="foodsum"></span></p><div id="food"></div></div>
+    <div data-sub="cycle" class="card c8 k1 nowcard"><p class="eyebrow">Where you are now</p><div id="cycleNow"></div></div>
+    <div data-sub="cycle" class="card c6 k3"><p class="eyebrow">Mark your days</p><div id="bodyCal"></div></div>
+    <div data-sub="cycle" class="card c4 k2"><p class="eyebrow">Period log</p><div id="cycleLog"></div></div>
+    <div data-sub="cycle" class="card c6 k5"><p class="eyebrow">Symptoms</p><div id="symptoms"></div></div>
+    <div data-sub="cycle" class="card c6 k2"><p class="eyebrow">Medication <span class="sp" id="medsum"></span></p><div id="meds"></div></div>
+    <div data-sub="cycle" class="card c6 k4"><p class="eyebrow">Period history <span class="sp" id="histsum"></span></p><div id="history"></div></div>
+    <div data-sub="food" class="card c5 k1"><p class="eyebrow">Water <span class="sp" id="watsum"></span></p><div id="water"></div></div>
+    <div data-sub="sleep" class="card c6 k5"><p class="eyebrow">Sleep <span class="sp" id="slsum"></span></p><div id="sleep"></div></div>
+    <div data-sub="sleep" class="card k1"><p class="eyebrow">Energy this week <span class="sp" id="ewsum"></span></p><div id="energyWeek"></div></div>
   </div>
 </section>
 
@@ -782,7 +912,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 4.37</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 5</p>
 
 </div>
 
