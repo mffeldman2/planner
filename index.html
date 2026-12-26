@@ -194,6 +194,7 @@ nav a b{font-weight:inherit}
   .ni{display:block}
   .burger{top:calc(10px + env(safe-area-inset-top));left:auto;right:12px;z-index:21;width:42px!important;height:42px;border-radius:50%;background:var(--bg);border:1px solid var(--line);gap:4px}
   .burger i{width:17px;height:2px}
+  #setPanel{justify-content:flex-end}#setPanel .box{border-right:0;border-left:1px solid var(--coffee);border-radius:22px 0 0 22px;animation-name:drawerR}
   body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
   /* on an iPhone home-screen app the bar has to clear the swipe-home line even when the phone reports no safe area */
   @supports(-webkit-touch-callout:none){@media(display-mode:standalone){nav{padding-bottom:max(env(safe-area-inset-bottom),22px)}body{padding-bottom:calc(88px + max(env(safe-area-inset-bottom),22px))}}}
@@ -205,6 +206,8 @@ nav a b{font-weight:inherit}
 .pondhead{position:relative;height:clamp(190px,30vw,270px);border-radius:26px;overflow:hidden;border:1px solid var(--line);margin:4px 0 14px;background:#0B4A63}
 .pondhead canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
 .pondhead .pt{position:absolute;left:20px;top:16px;right:64px;color:#fff;pointer-events:none;text-shadow:0 1px 12px rgba(6,8,36,.55)}
+.pondhead[data-scene=paws] .pt,.pondhead[data-scene=paws] .pt h1,.pondhead[data-scene=paws] .pt a{color:#A30410;text-shadow:0 1px 10px rgba(255,255,255,.7)}.pondhead[data-scene=paws] .pt a{border-color:rgba(163,4,16,.45);background:rgba(255,255,255,.5)}
+.pondhead[data-scene=pixel] .pt,.pondhead[data-scene=pixel] .pt h1,.pondhead[data-scene=pixel] .pt a{color:#0B0A0C;text-shadow:none}.pondhead[data-scene=pixel] .pt a{border-color:rgba(0,0,0,.5);background:rgba(255,255,255,.25)}
 .pondhead .pt span{font:700 11px var(--head);letter-spacing:.14em;text-transform:uppercase;opacity:.92}
 .pondhead .pt h1{font-family:var(--wid);font-weight:800;font-size:clamp(28px,7vw,40px);letter-spacing:-.02em;line-height:1.05;margin:4px 0 8px;text-transform:lowercase;color:#fff}
 .pondhead .pt a{pointer-events:auto;display:inline-block;font:700 11px var(--head);letter-spacing:.06em;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:4px 11px;background:rgba(6,8,36,.22)}
@@ -542,6 +545,7 @@ input[type=range]:focus-visible{outline:2px solid var(--coffee);outline-offset:3
 .sheet[hidden]{display:none}
 .sheet .box{background:var(--bg);border-right:1px solid var(--coffee);border-radius:0 22px 22px 0;padding:22px 18px;width:86%;max-width:340px;height:100%;overflow-y:auto;animation:drawer .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes drawer{from{transform:translateX(-100%)}to{transform:none}}
+@keyframes drawerR{from{transform:translateX(100%)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.sheet .box{animation:none}}
 .shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.shead h2{font:800 26px/1 var(--wid);margin:0;text-transform:lowercase}
 .sgap{margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)}
@@ -904,6 +908,8 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
   <p class="sub" style="margin-top:0">Theme</p>
   <div class="themes"><button data-act="theme" data-v="colour"><span class="sw sw1"><i></i><i></i><i></i><i></i></span><b>Colour</b><small>bright cards from your palette</small></button><button data-act="theme" data-v="glass"><span class="sw sw2"><i></i><i></i><i></i><i></i></span><b>Glass</b><small>see-through panes, soft light</small></button><button data-act="theme" data-v="dark"><span class="sw sw3"><i></i><i></i><i></i><i></i></span><b>Dark</b><small>smoked glass on deep colour</small></button><button data-act="theme" data-v="aura"><span class="sw sw4"><i></i><i></i><i></i><i></i></span><b>Aura</b><small>colour cards that glow from inside</small></button></div>
   <p class="small" style="margin:12px 0 0">The theme is saved with your planner and follows you to your other devices.</p>
+  <p class="sub sgap">Home picture</p>
+  <div class="themes"><button data-act="scene" data-v="pond"><b>Koi pond</b><small>koi swim after your finger</small></button><button data-act="scene" data-v="cat"><b>Cat and goldfish</b><small>a cat peeks into the aquarium</small></button><button data-act="scene" data-v="pixel"><b>Pixel cat</b><small>a tiny cat lives in its room</small></button><button data-act="scene" data-v="paws"><b>Paws</b><small>a cat walks across the glass</small></button></div>
   <p class="sub sgap">Food log</p>
   <div class="setrow"><span>Meals and how they sat, no calories. Turning it off only hides the card.</span><button class="swt" id="setFood" role="switch" aria-checked="false" aria-label="Food log" data-act="foodTg"><i></i></button></div>
   <p class="sub sgap">Work / Study tab</p>
@@ -928,7 +934,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 5.6</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 5.7</p>
 
 </div>
 
