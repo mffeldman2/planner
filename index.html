@@ -289,6 +289,13 @@ html.lock,html.lock body{overflow:hidden}
 
 .shnote{color:inherit;font:700 11px var(--head);letter-spacing:.1em;text-transform:uppercase;padding:0 4px 8px;opacity:.9}
 .shempty{color:inherit;opacity:.8;font:700 11px/1.5 var(--head);letter-spacing:.1em;text-transform:uppercase;align-self:center;padding:0 4px;max-width:70%}
+/* one corner for every block on a page, one smaller corner for boxes inside a block */
+html{--rad:18px;--rad2:12px}html[data-theme=dark],html[data-theme=glass],html[data-theme=aura]{--rad:22px;--rad2:14px}
+html:root:root .card,html:root:root .card,html:root:root .pondhead,html:root:root .duenow,html:root:root .duenow,html:root:root .tile,html:root:root .cd,html:root:root .cd,html:root:root .optrow,html:root:root .optrow{border-radius:var(--rad)}
+html:root:root .shelf,html:root:root .qcard,html:root:root .fe,html:root:root .hwgrp,html:root:root .course,html:root:root .day,html:root:root .empty,html:root:root .cal button,html:root:root .presets button,html:root:root .irow,html:root:root .two div,html:root:root .tip2,html:root:root .stats div,html:root:root .field,html:root:root .plaid .row{border-radius:var(--rad2)}html:root:root .qpin{border-radius:var(--rad)}
+/* aura: the same thin edge on all four sides, so every corner of a card reads the same */
+html:root:root[data-theme=aura] .card,html:root:root[data-theme=aura] .optrow{box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 18px 40px rgba(0,0,0,.4)}
+html:root:root .tile .tgo{padding:15px 18px}html:root:root .cd{padding:15px 18px}@media(max-width:759px){.bsin{border-radius:var(--rad) var(--rad) 0 0}}@media(min-width:760px){.bsin{border-radius:var(--rad)}}
 .exl{display:block;font:700 11px var(--head);letter-spacing:.1em;text-transform:uppercase;margin-top:12px}.exl .field{display:block;width:100%;box-sizing:border-box;margin-top:5px;font:400 15px Arial,sans-serif;letter-spacing:0;text-transform:none;min-width:0}
 .exrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.exta{display:block;width:100%;box-sizing:border-box;min-height:190px;resize:vertical;line-height:1.45}
 @media(max-width:760px){#exambody .c6{grid-column:1/-1}}.cd>.x{position:absolute;top:6px;right:6px;opacity:.6}.cdadd{border-style:dashed;gap:6px}.cdbtn{cursor:pointer;color:inherit;font:inherit;text-align:left;justify-content:center;opacity:.8}.cdadd b{font-size:15px!important;letter-spacing:0!important}.cdadd .field{padding:7px 10px;font-size:13px;min-width:0}
@@ -313,7 +320,7 @@ html[data-theme=glass] .duenow{color:#fff}
 .duenow b{font:800 11px var(--head);letter-spacing:.14em;text-transform:uppercase}
 .duenow a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 /* the urgent line stays calm under the pond: glass with a faint warm tint and one small coral dot */
-html .duenow,html[data-theme] .duenow{background:linear-gradient(120deg,rgba(243,97,156,.2),rgba(124,107,224,.18)),var(--oat);color:inherit;border:1px solid var(--line);box-shadow:none;border-radius:20px;padding:13px 18px}
+html .duenow,html[data-theme] .duenow{background:linear-gradient(120deg,rgba(243,97,156,.2),rgba(124,107,224,.18)),var(--oat);color:inherit;border:1px solid var(--line);box-shadow:none;border-radius:var(--rad);padding:13px 20px}
 .duenow b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#F3619C;margin-right:8px;vertical-align:1px}
 .phline{flex:1 1 100%;margin:6px 0 0;font-size:14px;opacity:.9}.phline a{color:inherit;font-weight:700}
 nav a .sm{display:none}@media(max-width:560px){nav a .lg{display:none}nav a .sm{display:inline}}
@@ -912,7 +919,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 5.1</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 5.2</p>
 
 </div>
 
