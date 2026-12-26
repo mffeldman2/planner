@@ -146,7 +146,7 @@ footer.ok i{background:var(--green)}
 <div class="kseg"><button type="button" data-act="addKind" data-v="book" class="on">Book</button><button type="button" data-act="addKind" data-v="article">Article</button></div>
 <input class="field" id="addTitle" name="title" placeholder="Title" maxlength="200" autocomplete="off">
 <div class="onlyb"><input class="field" name="genre" placeholder="Genre" maxlength="40" autocomplete="off"><input class="field" name="why" list="addWhy" placeholder="What for: fun, study, work…" maxlength="40" autocomplete="off"><datalist id="addWhy"><option value="For fun"><option value="For study"><option value="For work"></datalist><input class="field" name="pages" type="number" min="1" max="99999" placeholder="Pages" inputmode="numeric"></div>
-<div class="onlya"><input class="field" name="u" inputmode="url" autocapitalize="off" placeholder="link (optional)" maxlength="600" autocomplete="off"><label class="aread"><input type="checkbox" class="check" name="done">Already read</label></div>
+<div class="onlya"><input class="field" name="u" inputmode="url" autocapitalize="off" placeholder="link (optional)" maxlength="600" autocomplete="off"><input class="field" name="apages" type="number" min="1" max="99999" placeholder="Pages (optional, for long ones)" inputmode="numeric"><label class="aread"><input type="checkbox" class="check" name="done">Already read</label></div>
 <div class="qf"><span style="margin-right:auto"></span><button type="button" class="btn" data-act="addClose" data-x="1">Cancel</button><button class="btn solid">Add</button></div></form></div>
 <div class="qpop" id="quotePop" hidden data-act="quoteClose"><form class="qpin" data-form="quote" data-id=""><p class="sub" style="margin:0 0 10px">New quote</p><textarea class="field" id="quoteText" name="q" maxlength="700" rows="5" placeholder="a line worth keeping"></textarea><div class="qf"><input class="field" name="p" inputmode="numeric" maxlength="6" placeholder="page" aria-label="Page"><button type="button" class="btn" data-act="quoteClose" data-x="1">Cancel</button><button class="btn solid">Save</button></div></form></div>
 <div class="bsheet" id="bookSheet" hidden data-act="bookClose"><div class="bsin" role="dialog" aria-label="Book"><button class="x bsx" data-act="bookClose" aria-label="Close">×</button><div id="bookBody"></div></div></div>
@@ -912,7 +912,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 5</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 5.1</p>
 
 </div>
 
