@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Planner</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://i.ytimg.com https://*.scdn.co https://*.spotifycdn.com; connect-src 'self' https://www.googleapis.com https://tasks.googleapis.com https://www.youtube.com https://open.spotify.com https://planner-reminders.4maryfeldman.workers.dev; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
@@ -176,18 +176,21 @@ footer.ok i{background:var(--green)}
 @media(max-width:760px){#hwbody .c6{grid-column:1/-1}}
 /* phones: the menu is a bar of icons at the bottom, settings sit top right */
 .burger{position:fixed;top:8px;left:10px;z-index:6;margin:0!important}nav .in{padding-left:58px}
-.ni{display:none;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ni{display:none;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 nav a b{font-weight:inherit}
 @media(max-width:759px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:20;border-bottom:0;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);background:var(--bg);}
-  nav .in{padding:6px 6px 7px;gap:2px;overflow:visible;max-width:none}
-  nav a,nav a.on{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 4px;border:0!important;background:none!important;border-radius:14px;font-size:10px;letter-spacing:.02em;opacity:.62;color:var(--coffee)!important;overflow:visible}
+  nav .in{padding:8px 6px 6px;gap:2px;overflow:visible;max-width:none}
+  nav a,nav a.on{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 6px;border:0!important;background:none!important;border-radius:16px;font-size:11px;letter-spacing:.02em;opacity:.62;color:var(--coffee)!important;overflow:visible}
   nav a b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  nav a:not(.on){box-shadow:none!important}
   nav a.on{opacity:1}nav a.on .ni{stroke-width:2.3}
   .ni{display:block}
   .burger{top:calc(10px + env(safe-area-inset-top));left:auto;right:12px;z-index:21;width:42px!important;height:42px;border-radius:50%;background:var(--bg);border:1px solid var(--line);gap:4px}
   .burger i{width:17px;height:2px}
-  body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+  body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  /* on an iPhone home-screen app the bar has to clear the swipe-home line even when the phone reports no safe area */
+  @supports(-webkit-touch-callout:none){@media(display-mode:standalone){nav{padding-bottom:max(env(safe-area-inset-bottom),22px)}body{padding-bottom:calc(88px + max(env(safe-area-inset-bottom),22px))}}}
   .pagehead h1{padding-right:50px}.wrap{padding-top:10px}
 }
 @media(max-width:759px){html[data-theme=aura] nav,html[data-theme=dark] nav{background:color-mix(in srgb,var(--bg) 86%,transparent)}}
@@ -919,7 +922,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 5.2</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 5.3</p>
 
 </div>
 
