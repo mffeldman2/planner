@@ -175,7 +175,11 @@ footer.ok i{background:var(--green)}
 .lnkadd{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}.lnkadd .field{min-width:0}.lnkadd .btn{justify-self:start}
 @media(max-width:760px){#hwbody .c6{grid-column:1/-1}}
 body{padding-top:env(safe-area-inset-top)}
-body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);z-index:19;background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);pointer-events:none}
+/* under the clock the page blurs away in three steps, strongest at the very top, so there is no visible line where it ends */
+body::after,html::before,html::after{content:"";position:fixed;top:0;left:0;right:0;z-index:19;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 0,rgba(0,0,0,.92) 18%,rgba(0,0,0,.74) 34%,rgba(0,0,0,.5) 50%,rgba(0,0,0,.28) 66%,rgba(0,0,0,.11) 82%,transparent);mask-image:linear-gradient(to bottom,#000 0,rgba(0,0,0,.92) 18%,rgba(0,0,0,.74) 34%,rgba(0,0,0,.5) 50%,rgba(0,0,0,.28) 66%,rgba(0,0,0,.11) 82%,transparent)}
+body::after{height:calc(env(safe-area-inset-top)*1.15);-webkit-backdrop-filter:blur(9.5px);backdrop-filter:blur(9.5px)}
+html::before{height:calc(env(safe-area-inset-top)*1.9);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+html::after{height:calc(env(safe-area-inset-top)*2.7);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 34%,transparent),transparent 70%)}
 /* phones: the menu is a bar of icons at the bottom, settings sit top right */
 .burger{position:fixed;top:8px;left:10px;z-index:6;margin:0!important}nav .in{padding-left:58px}
 .ni{display:none;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -924,7 +928,7 @@ html[data-theme=glass] .wseg i,html[data-theme=dark] .wseg i{border-color:transp
 <div class="addrow"><button class="btn solid">Save</button><button class="btn" type="button" data-pw="close">Not now</button><button class="btn" type="button" id="pwForgot" data-pw="forgot" hidden>I forgot it</button></div></form></div>
 <div id="fx" aria-hidden="true"></div>
 <footer id="status"><i></i><span>Saved on this device</span></footer>
-<p class="small" style="margin:6px 0 0;text-align:right">version 5.5</p>
+<p class="small" style="margin:6px 0 0;text-align:right">version 5.6</p>
 
 </div>
 
