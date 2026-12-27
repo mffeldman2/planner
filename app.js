@@ -22,7 +22,7 @@ const weekStart=s=>addDays(s,-parse(s).getDay());
 const numIn=(v,lo,hi,def)=>{v=Number(v);return isFinite(v)&&v>=lo&&v<=hi?Math.round(v):def};
 
 /* ---------- storage: this browser first, account sync when available ---------- */
-const LS="planner1:";try{const t0=localStorage.getItem(LS+"uiTheme");if(t0==="glass"||t0==="dark"||t0==="aura")document.documentElement.dataset.theme=t0}catch(e){}
+const LS="planner1:";try{const t0=localStorage.getItem(LS+"uiTheme");if(t0==="glass"||t0==="dark"||t0==="aura"||t0==="auralight")document.documentElement.dataset.theme=t0}catch(e){}
 const mem={},pulled={},pulling={},timers={},busy={},dirty={};
 let db=null,me=null,pendingRender=false;
 function defaults(key){
@@ -1516,7 +1516,7 @@ let OPENC={};try{const o=JSON.parse(localStorage.getItem(LS+"uiCourses")||"{}");
 const wsMode=()=>{const m=get("core").ws;return["work","study","both","none"].indexOf(m)>=0?m:null};
 const wsHas=k=>{const m=wsMode();return m===k||m==="both"||(k==="study"&&m===null)};
 const wItems=k=>{const w=get("work");if(!Array.isArray(w[k]))w[k]=[];return w[k].filter(x=>x&&typeof x==="object")};
-function applyTheme(){const c0=get("core").theme,t=c0==="glass"||c0==="dark"||c0==="aura"?c0:"colour";document.documentElement.dataset.theme=t;try{localStorage.setItem(LS+"uiTheme",t)}catch(e){}
+function applyTheme(){const c0=get("core").theme,t=c0==="glass"||c0==="dark"||c0==="aura"||c0==="auralight"?c0:"colour";document.documentElement.dataset.theme=t;try{localStorage.setItem(LS+"uiTheme",t)}catch(e){}
   document.querySelectorAll(".themes button[data-act=theme]").forEach(b=>b.classList.toggle("on",b.dataset.v===t));
   const sc1=get("core").scene,sc0=SCENES[sc1]?sc1:"pond";document.querySelectorAll("[data-act=scene]").forEach(b=>b.classList.toggle("on",b.dataset.v===sc0))}
 const NAVIC='<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5c-2-1.4-4.6-1.8-8-1.5v13c3.4-.3 6 .1 8 1.5 2-1.4 4.6-1.8 8-1.5V5c-3.4-.3-6 .1-8 1.5Z"/><path d="M12 6.5v13"/></svg>';
@@ -2091,7 +2091,7 @@ document.addEventListener("click",e=>{
     case"setBack":if(e.target===el)$("#setPanel").hidden=true;return;
     case"setClose":$("#setPanel").hidden=true;return;
     case"scene":core.scene=SCENES[el.dataset.v]?el.dataset.v:"pond";touch("core");applyTheme();pondOn();return;
-    case"theme":core.theme=["glass","dark","aura"].indexOf(el.dataset.v)>=0?el.dataset.v:"colour";touch("core");applyTheme();return;
+    case"theme":core.theme=["glass","dark","aura","auralight"].indexOf(el.dataset.v)>=0?el.dataset.v:"colour";touch("core");applyTheme();return;
     case"wgEdit":{const ae=document.activeElement;if(ae&&ae.blur)ae.blur();st.wedit={d:el.dataset.d,h:+el.dataset.h};st.wfocus=true;break}
     case"wgNew":{if(e.target!==el)return;const ae=document.activeElement;if(ae&&ae.blur)ae.blur();const r=el.getBoundingClientRect();let h=Math.max(6,Math.min(23,6+Math.floor((e.clientY-r.top)/30)));
       const sc=dayR(el.dataset.d).sched||{};if(sc[h]){for(let k=h;k<=23;k++){if(!sc[k]){h=k;break}}}

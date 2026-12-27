@@ -19,7 +19,7 @@ Live app: https://mffeldman2.github.io/planner/
 
 On phones the menu is a bar of icons at the bottom and Settings is the round button at the top right.
 
-**Settings** (the three-line button at the left of the menu) open as a side drawer. It holds the food log switch, the Work / Study choice, the Google Calendar connection, sync status with the sync password, and four themes: Colour, the bright cards; Glass, see-through panes over a soft colour wash; Dark, smoked glass over deep colour; and Aura, saturated cards lit from inside with thin white type. The choice syncs with the rest of the planner.
+**Settings** (the three-line button at the left of the menu) open as a side drawer. It holds the food log switch, the Work / Study choice, the Google Calendar connection, sync status with the sync password, and five themes: Colour, the bright cards; Glass, see-through panes over a soft colour wash; Dark, smoked glass over deep colour; and Aura, saturated cards lit from inside with thin white type; Light aura, the same glow on a warm white page, each card two palette colours round a bright centre. The choice syncs with the rest of the planner.
 
 The food log is a timed list: add what you ate, then mark how it sat on that entry. It shows which food groups the day has and lacks, one tip, and foods that keep coming with the same feeling.
 
