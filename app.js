@@ -45,7 +45,7 @@ function get(key){
   }
   return mem[key];
 }
-function touch(key){const o=get(key);stampFields(key,o);o._t=Date.now();lsSave(key);schedulePush(key);driveSoon();remSoon()}
+function touch(key){const o=get(key);stampFields(key,o);o._t=Date.now();lsSave(key);schedulePush(key);driveSoon();remSoon();if(key==="hw")hwcSoon()}
 const ref=key=>db.collection("data/users/"+me).doc(key);
 function schedulePush(key){if(!db||!me||!pulled[key])return;clearTimeout(timers[key]);timers[key]=setTimeout(()=>push(key),1500)}
 async function push(key){
@@ -640,6 +640,39 @@ function remInit(){if(!pushOn())return;remDraw();
     else if(a==="test")remTest()
     else if(a==="opt"){const c=get("core"),o=remOpts();o[b.dataset.k]=b.checked;c.remind=o;touch("core");remDraw();remSoon()}});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)remSoon()});remSoon()}
+
+/* ---------- homework in a calendar of its own (site only) ----------
+   Open homework with a due date is mirrored as events in the Google calendar named "Homework", so that a Home Screen widget can read it.
+   The planner only writes there; it never reads the calendar back. Off until the user has made such a calendar, and theirs to hide in Google Calendar.
+   Only the title, the course and the due date go: nothing from Body, the food log or notes. */
+const HWC={timer:0,busy:false,id:"",state:"",n:0},HWC_API="https://www.googleapis.com/calendar/v3";
+const hwcPad=n=>String(n).padStart(2,"0"),hwcDay=d=>d.getFullYear()+"-"+hwcPad(d.getMonth()+1)+"-"+hwcPad(d.getDate());
+function hwcWant(){const out={};try{get("hw").items.forEach(x=>{if(!x||closed(x)||x.done||!DATE_RE.test(x.due||"")||!String(x.title||"").trim())return;const p=x.due.split("-").map(Number);
+    const summary=(String(x.title).trim()+(x.course?" · "+String(x.course).trim():"")).slice(0,300);let start,end;
+    if(okT(x.time)){const t=x.time.split(":").map(Number),a=new Date(p[0],p[1]-1,p[2],t[0],t[1]),b=new Date(a.getTime()+30*60000),tz=Intl.DateTimeFormat().resolvedOptions().timeZone,f=d=>hwcDay(d)+"T"+hwcPad(d.getHours())+":"+hwcPad(d.getMinutes())+":00";start={dateTime:f(a),timeZone:tz};end={dateTime:f(b),timeZone:tz}}
+    else{start={date:x.due};end={date:hwcDay(new Date(p[0],p[1]-1,p[2]+1))}}
+    out[String(x.id)]={summary:summary,start:start,end:end}})}catch(e){}return out}
+const hwcSame=(e,w)=>e.summary===w.summary&&(w.start.date?(e.start&&e.start.date===w.start.date):(e.start&&e.start.dateTime&&new Date(e.start.dateTime).getTime()===new Date(w.start.dateTime).getTime()));
+async function hwcSync(force){if(HWC.busy||!gToken())return;const want=hwcWant(),sig=JSON.stringify(want);if(!force&&sig===lsGet(LS+"hwcsig")&&Date.now()-(+lsGet(LS+"hwcat")||0)<6*3600e3)return;
+  HWC.busy=true;try{
+    const l=await gReq(HWC_API+"/users/me/calendarList?maxResults=250"),c=(l.items||[]).filter(c=>c&&/^homework$/i.test(String(c.summaryOverride||c.summary||"").trim())&&(c.accessRole==="owner"||c.accessRole==="writer"))[0];
+    if(!c){HWC.id="";HWC.state="none";return}HWC.id=String(c.id);
+    const base=HWC_API+"/calendars/"+encodeURIComponent(HWC.id)+"/events",J={"Content-Type":"application/json"},have=[];let tok="",pages=0;
+    do{const j=await gReq(base+"?maxResults=250&privateExtendedProperty="+encodeURIComponent("planner=hw")+(tok?"&pageToken="+encodeURIComponent(tok):""));(j.items||[]).forEach(e=>{if(e&&e.id&&e.status!=="cancelled")have.push(e)});tok=j.nextPageToken||""}while(tok&&++pages<8);
+    const seen={};let ops=0;
+    for(const e of have.sort((a,b)=>a.id<b.id?-1:1)){const hid=e.extendedProperties&&e.extendedProperties.private&&e.extendedProperties.private.hid,w=hid&&want[hid];if(ops>=60)break;
+      if(!w||seen[hid]){await gReq(base+"/"+encodeURIComponent(e.id),{method:"DELETE"}).catch(x=>{if(!x||x.code!=="not_found")throw x});ops++}
+      else{seen[hid]=1;if(!hwcSame(e,w)){await gReq(base+"/"+encodeURIComponent(e.id),{method:"PATCH",headers:J,body:JSON.stringify(w)});ops++}}}
+    for(const hid of Object.keys(want)){if(seen[hid]||ops>=60)continue;await gReq(base,{method:"POST",headers:J,body:JSON.stringify(Object.assign({transparency:"transparent",reminders:{useDefault:false},extendedProperties:{private:{planner:"hw",hid:hid}}},want[hid]))});seen[hid]=1;ops++}
+    HWC.n=Object.keys(want).length;HWC.state="on";if(ops<60){lsSet(LS+"hwcsig",sig);lsSet(LS+"hwcat",String(Date.now()))}
+  }catch(e){HWC.state=e&&e.code==="forbidden"?"forbidden":"error"}finally{HWC.busy=false;hwcDraw()}}
+function hwcSoon(){if(!gToken())return;clearTimeout(HWC.timer);HWC.timer=setTimeout(()=>hwcSync(false),6000)}
+function hwcDraw(){const el=$("#hwcInfo");if(!el)return;if(!gToken()){el.textContent="";return}
+  el.innerHTML=HWC.state==="on"?"Homework for the widget: "+HWC.n+" open "+(HWC.n===1?"item":"items")+" in your Google calendar “Homework”. <button class=\"btn\" data-hwc=\"now\">Update now</button>"
+    :HWC.state==="none"?"To see homework in a Home Screen widget, make a calendar named <b>Homework</b> in Google Calendar (on the web: Other calendars, +, Create new calendar). The planner will keep your open homework there; hide that calendar in Google Calendar if you do not want to see it. <button class=\"btn\" data-hwc=\"now\">Check again</button>"
+    :HWC.state==="forbidden"?"Google did not let the planner write to the calendar “Homework”. <button class=\"btn\" data-hwc=\"now\">Try again</button>"
+    :HWC.state==="error"?"Could not reach the calendar “Homework” just now. <button class=\"btn\" data-hwc=\"now\">Try again</button>":""}
+function hwcInit(){document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-hwc]");if(b)hwcSync(true)});if(lsGet(LS+"hwcsig")){HWC.state="on";HWC.n=Object.keys(hwcWant()).length;hwcDraw()}setTimeout(()=>hwcSync(false),4000)}
 
 /* ---------- view state ---------- */
 const st={food:TODAY,bm:TODAY.slice(0,7),bmode:"per",sym:TODAY,date:clamp(TODAY),week:weekStart(clamp(TODAY)),month:clamp(TODAY).slice(0,7)};
@@ -1927,7 +1960,7 @@ function rSetMore(){
     '<form class="srow" data-form="repeat"><input class="field" id="repNew" name="t" placeholder="e.g. anki" maxlength="120" autocomplete="off"><button class="btn">Add</button></form><p class="small" style="margin:6px 0 0">New ones start on weekdays; tap the letters to change the days. Dates are optional. The task appears in the to-do list of each matching day.</p>';
 }
 function rSet(){rSetMore();const f=$("#setFood");if(f)f.setAttribute("aria-checked",get("core").foodOn?"true":"false");const m=wsMode();document.querySelectorAll("#setWs button").forEach(b=>b.classList.toggle("on",b.dataset.v===m))}
-function render(){remSoon();applyTheme();subSeg();setTimeout(growTx,0);rSet();rExam();rHw();rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
+function render(){remSoon();hwcSoon();applyTheme();subSeg();setTimeout(growTx,0);rSet();rExam();rHw();rToday();rWeek();rMonth();rStudy();rBody();rCal();ensureCal();fixRanges()}
 
 /* ---------- link titles: asks YouTube / Spotify for the title and cover ---------- */
 const titleTried={};
@@ -2266,7 +2299,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#addPop").hidde
 gReturn();gSilent();
 window.addEventListener("hashchange",route);
 ["core","hw","grades","cycle","work","covers"].forEach(get);
-route();render();pwaCalInit();driveInit();remInit();
+route();render();pwaCalInit();driveInit();remInit();hwcInit();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 (get("core").playlists||[]).forEach(p=>{if(!p.thumb||!p.name)fetchTitle(p.id,p.url)});
 
